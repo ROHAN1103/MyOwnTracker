@@ -15,19 +15,23 @@ button,input,select,textarea{font:inherit;color:inherit;background:var(--card);b
 nav{position:fixed;left:14px;right:90px;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);display:flex;padding:6px;gap:4px;background:var(--card);border:1px solid var(--acc);border-radius:40px}nav button{flex:1;border:0;border-radius:30px}
 #add{position:fixed;right:14px;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);width:64px;height:64px;border-radius:20px;font-size:30px}
 dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--ink)}dialog label{display:block;margin:8px 0}dialog :is(input:not([type=checkbox]),select,textarea){width:100%}[hidden]{display:none!important}
-</style></head><body>
+</style><link rel="stylesheet" href="glass.css"></head><body>
 <header class="row"><h2 class="grow" id="title"></h2><button data-a="settings" aria-label="Settings">⚙</button></header><main id="main"></main>
 <nav id="nav"></nav><button id="add" class="on" data-a="new" aria-label="Add">+</button>
-<dialog id="dlg"><form method="dialog" id="form">
-<label>Name<input name="title" required></label>
-<div class="row"><label class="grow">Icon (emoji)<input name="icon" maxlength="4"></label><label class="grow">Colour<input name="color" type="color"></label></div>
+<dialog id="dlg"><form method="dialog" id="form" novalidate><div id="bar"></div>
+<section data-s="0"><label>Name<input name="title" placeholder="What are you working on?"></label>
 <label>Type<select name="type"><option value="check">Yes / No</option><option value="measure">Measurable</option></select></label>
-<div id="m" class="row"><label class="grow">Target<input name="target" type="number" min="0.1" step="any"></label><label class="grow">Unit<input name="unit"></label></div>
-<label>Repeat<select name="repeat"><option value="once">One particular day</option><option value="daily">Every day</option><option value="days">Selected weekdays</option><option value="week">Times per week</option></select></label>
-<div id="wd"></div><label id="pw">Times per week<input name="times" type="number" min="1" max="7"></label>
-<label>Date / start date<input name="date" type="date" required></label><label>Time (shows on Plan)<input name="time" type="time"></label>
-<label>Category<input name="cat" placeholder="Health, Me, Social"></label><label>Subtasks, one per line<textarea name="subs" rows="3"></textarea></label>
-<div class="row"><button class="on grow">Save</button><button type="button" data-a="close">Cancel</button><button type="button" data-a="del" id="del">Delete</button></div></form></dialog>
+<div class="chips" data-for="icon"></div><input name="icon" maxlength="4" aria-label="Icon"><div class="chips dots" data-for="color"></div><input name="color" type="color" aria-label="Colour"></section>
+<section data-s="1"><div id="m"><div class="chips" data-for="unit"></div><div class="row"><label class="grow">Target<input name="target" type="number" min="0.1" step="any"></label><label class="grow">Unit<input name="unit"></label></div></div>
+<label>Repeat<select name="repeat"><option value="once">One particular day</option><option value="daily">Every day</option><option value="days">Selected weekdays</option><option value="week">Times per week</option></select></label><div id="wd"></div><label id="pw">Times per week<input name="times" type="number" min="1" max="7"></label>
+<label>Date / start date<input name="date" type="date"></label></section>
+<section data-s="2"><div class="row"><label class="grow">Time<input name="time" type="time"></label><label class="grow">Duration<select name="dur"><option value="">None</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="180">3 hours</option></select></label></div>
+<label>Reminder (needs a time)<select name="remind"><option value="">None</option><option value="0">On time</option><option value="5">5 min early</option><option value="30">30 min early</option><option value="60">1 hour early</option><option value="1440">1 day early</option></select></label>
+<div class="chips" data-for="cat"></div><label>Category<input name="cat"></label>
+<div class="row"><label class="grow">List<input name="list" placeholder="My Tasks"></label><label class="grow">Priority<select name="priority"><option value="">None</option><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select></label></div>
+<label>Subtasks, one per line<textarea name="subs" rows="3"></textarea></label><label>Notes<textarea name="notes" rows="2"></textarea></label>
+<label><input type="checkbox" name="note"> Note only (no tick box)</label></section>
+<div class="row"><button type="button" data-w="back">Back</button><button type="button" class="on grow" data-w="next">Continue</button><button class="on grow" id="ok">Save</button><button type="button" data-a="close">Cancel</button><button type="button" data-a="del" id="del">Delete</button></div></form></dialog>
 <dialog id="set"><label>Schedule start date<input type="date" id="start"></label><label>Wake up<input type="time" id="wake"></label><label>Wind down<input type="time" id="sleep"></label>
 <label><button data-a="backup">Share backup</button></label><label>Restore backup<input type="file" id="restore"></label><button data-a="shut" class="on">Done</button></dialog>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script><script src="ui.js"></script></body></html>

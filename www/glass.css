@@ -1,0 +1,14 @@
+body{background:radial-gradient(circle at 0 0,#4b32a8 0,transparent 45%),radial-gradient(circle at 100% 40%,#0d6e7a 0,transparent 45%),radial-gradient(circle at 20% 100%,#8a2c66 0,transparent 40%),#0b0c18;background-attachment:fixed;min-height:100vh}
+.card,nav,dialog,.glass{background:rgba(255,255,255,.08);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 28px #0005}
+.card{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+button,input,select,textarea{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);transition:transform .15s,background .25s}button:active{transform:scale(.9)}option{background:#1b1d30}
+.on,#add{background:linear-gradient(135deg,#a78bfa,#5eead4);color:#0b0c18;border:0}
+.ico{background:color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--c) 60%,transparent)}
+nav svg{width:20px;height:20px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+dialog{max-height:88vh;margin:auto auto 0;width:100%;max-width:520px;border-radius:28px 28px 0 0;background:rgba(27,29,48,.92)}dialog[open]{animation:up .3s ease-out}dialog::backdrop{background:#0008;backdrop-filter:blur(4px)}
+.enter{animation:in .3s ease-out}@keyframes up{from{transform:translateY(60%);opacity:0}}@keyframes in{from{transform:translateY(14px);opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.chips .sel{outline:2px solid #5eead4}.dots button{width:34px;height:34px;min-height:34px;border-radius:50%}
+#bar{height:5px;border-radius:5px;background:linear-gradient(90deg,#5eead4 var(--p),#ffffff22 var(--p));transition:.3s}
+.rail{border-left:2px solid #ffffff26;margin-left:8px;padding:0 0 14px 16px;position:relative}.rail:before{content:"";position:absolute;left:-8px;top:8px;width:14px;height:14px;border-radius:50%;background:#1b1d30;border:2px solid #5eead4}.rail.today:before{background:#5eead4;box-shadow:0 0 14px #5eead4}
+.glass{border-radius:16px;padding:2px 12px 10px;margin:8px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
