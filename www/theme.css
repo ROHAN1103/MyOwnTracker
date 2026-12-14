@@ -29,3 +29,23 @@ body,dialog{font-family:RS,sans-serif}#title,#ft,.seg button{font-family:Hand,RS
 .seg{display:flex;background:var(--card);border-radius:16px;margin:12px 0}.seg button{flex:1;border:0;background:none;font-size:20px}.seg .sel{background:var(--acc);color:var(--on)}
 .icons{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.icons button{padding:0;height:44px;border-color:transparent;background:none;font-size:24px}.icons .sel{border-color:var(--tint);background:var(--card);color:var(--tint)}
 .sw{display:flex;flex-wrap:wrap;gap:8px}.sw button{width:32px;height:32px;min-height:32px;border-radius:50%}.sw .sel{outline:2px solid var(--ink);outline-offset:2px}
+button{font:600 15px RS,sans-serif;border-radius:14px;min-height:44px}.circ{border-radius:50%}
+nav{right:auto;width:min(250px,calc(100vw - 100px));height:56px;padding:5px;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:0;height:44px;padding:0;font-size:13px;white-space:nowrap;border-radius:22px}#add{width:56px;height:56px;border-radius:18px}
+#main{touch-action:pan-y;min-height:65vh}
+#form input:not([type=checkbox]):not([type=radio]),#form textarea{text-align:left!important}
+#dlg.full{margin:0;width:100%;max-width:none;height:100%;max-height:100%;border:0;border-radius:0;padding-top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 18px)}
+#form>.row{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0;flex-wrap:wrap}
+#dlg.task form,#dlg.planslot form{display:flex;flex-direction:column}#dlg.task section[data-s="2"]{order:1}#dlg.task section[data-s="1"]{order:2}#dlg.task #form>.row,#dlg.planslot #form>.row{order:3}
+.pick{flex:1;margin-left:auto;text-align:right;border:0;background:none}
+#opt{margin:auto;width:88vw;max-width:360px;border-radius:24px}#opt .o{display:flex;gap:12px;width:100%;border:0;background:none;text-align:left;align-items:center}#opt .o.sel{background:var(--card)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:0;min-height:40px}
+#form .subrow{display:flex;gap:10px;align-items:center;padding:4px 0}.subrow span{flex:1}.subrow i{width:22px;height:22px;border:2px solid var(--line);border-radius:50%}
+#form .sublist{padding:8px 0;border-bottom:1px solid var(--line)}#form .noteslab{flex-wrap:wrap}#form .noteslab textarea{flex-basis:100%;margin:0}
+#dlg.expand{height:92vh}#dlg.expand #form>*:not(section[data-s="2"]),#dlg.expand section[data-s="2"]>*:not(.noteslab){display:none!important}#dlg.expand textarea[name=notes]{height:65vh}
+#what{display:none}#dlg.planslot #what{display:block;order:2}#form #what label{border:0;align-items:flex-start}#what input{accent-color:var(--acc);width:22px;height:22px}
+#dlg.planslot section[data-s="1"],#dlg.planslot section[data-s="0"]>:not(label:first-child),#dlg.planslot section[data-s="2"]>:not(#timebtn):not(.datelab){display:none!important}
+.toast{position:fixed;left:10vw;right:10vw;bottom:90px;background:var(--acc);color:var(--on);padding:12px;border-radius:14px;text-align:center;z-index:99}
+input[type=file]::file-selector-button{font:600 14px RS;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);color:var(--ink)}
+#form #timebtn{border:0;background:none;border-bottom:1px solid var(--line);border-radius:0;align-items:center;gap:12px;margin:0;padding:10px 0;font-weight:400}#timebtn:before{content:'◷';width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:var(--bg)}#timebtn span{flex:1;text-align:left;font-size:0}#timebtn span:after{content:'Time';font-size:15px}
+#dlg.task [data-for=cat],#dlg.task label:has([name=cat]),#dlg.planslot [data-for=cat]{display:none}
+#form #what label input[type=radio]{flex:none;width:22px;margin:2px 0 0}#what span{text-align:left}
