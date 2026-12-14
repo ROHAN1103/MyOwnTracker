@@ -49,3 +49,18 @@ input[type=file]::file-selector-button{font:600 14px RS;border:1px solid var(--l
 #form #timebtn{border:0;background:none;border-bottom:1px solid var(--line);border-radius:0;align-items:center;gap:12px;margin:0;padding:10px 0;font-weight:400}#timebtn:before{content:'◷';width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:var(--bg)}#timebtn span{flex:1;text-align:left;font-size:0}#timebtn span:after{content:'Time';font-size:15px}
 #dlg.task [data-for=cat],#dlg.task label:has([name=cat]),#dlg.planslot [data-for=cat]{display:none}
 #form #what label input[type=radio]{flex:none;width:22px;margin:2px 0 0}#what span{text-align:left}
+.off{display:none!important}
+.card{background:color-mix(in srgb,var(--c) 9%,var(--card));border-color:color-mix(in srgb,var(--c) 55%,var(--bg))}
+.card .g button,.hm button{background:color-mix(in srgb,var(--c) 18%,var(--bg));border-color:color-mix(in srgb,var(--c) 28%,var(--bg))}
+.card .g button.done,.hm button.done{background:var(--c);color:var(--on)}.card:has(.tint) .done{color:#1A1A1A}
+.card .g button[style]:not(.done){background:linear-gradient(to top,color-mix(in srgb,var(--c) 60%,var(--bg)) var(--f),color-mix(in srgb,var(--c) 18%,var(--bg)) var(--f))}
+.hmwrap{display:flex;gap:6px;margin-top:10px}.hm,.days{display:grid;grid-auto-flow:column;grid-template-rows:30px repeat(7,24px);gap:4px}.hm{overflow-x:auto;grid-auto-columns:30px;overscroll-behavior:contain}.days{font-size:11px;color:var(--mute);align-items:center}
+.hm small{font-size:10px;line-height:14px;text-align:center}.hm button{min-height:0;padding:0;border-radius:6px}.hm .now{outline:2px solid var(--ink);outline-offset:-2px}
+#backbtn{display:none;border:0;background:none;font-size:26px;width:44px;padding:0;text-align:left}
+#dlg.wiz #backbtn{display:block}#dlg.wiz form{display:flex;flex-direction:column;min-height:100%}#dlg.wiz #bar{order:-1;margin-bottom:8px}#dlg.wiz #backbtn{order:-2}
+#dlg.wiz #ft{font:700 28px RS,sans-serif;margin:18px 0}#dlg.wiz #form section{background:none;padding:0;margin:0}
+#dlg.wiz #form>.row{margin-top:auto}#dlg.wiz [data-w=back],#dlg.wiz [data-a=close],#dlg.wiz #del,#dlg:not(.wiz) #goal{display:none}
+#dlg.wiz [data-w=next],#dlg.wiz #ok{flex:1;min-height:56px;font-size:17px}
+#dlg.wiz .chips button{border-radius:24px;padding:0 16px}#dlg.wiz #wd{display:flex;flex-wrap:wrap;gap:8px}
+.goals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.goals button{min-height:68px;background:none}.goals .sel{border:2px solid var(--acc);background:var(--card)}
+.step{display:flex;justify-content:center;align-items:center;gap:24px;margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:18px}.step button{width:56px;height:56px;border-radius:50%;font-size:26px}.step b{font-size:40px}

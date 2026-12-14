@@ -21,7 +21,7 @@ dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--i
 <dialog id="dlg"><form method="dialog" id="form" novalidate><h2 id="ft"></h2><div id="bar"></div>
 <section data-s="0"><label>Name<input name="title" placeholder="What are you working on?"></label>
 <label>Type<select name="type"><option value="check">Yes / No</option><option value="measure">Measurable</option></select></label>
-<button type="button" id="iconbtn" data-x="icons"></button><input name="icon" type="hidden"><input name="color" type="hidden"></section>
+<button type="button" id="iconbtn" data-x="icons"></button><input name="icon" type="hidden"><input name="color" type="hidden"><input name="multi" type="hidden"></section>
 <section data-s="1"><div id="m"><div class="chips" data-for="unit"></div><div class="row"><label class="grow">Target<input name="target" type="number" min="0.1" step="any"></label><label class="grow">Unit<input name="unit"></label></div></div>
 <label>Repeat<select name="repeat"><option value="once">One particular day</option><option value="daily">Every day</option><option value="days">Selected weekdays</option><option value="week">Times per week</option></select></label><div id="wd"></div><label id="pw">Times per week<input name="times" type="number" min="1" max="7"></label>
 <label>Date / start date<input name="date" type="date"></label></section>
@@ -34,4 +34,4 @@ dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--i
 <div class="row"><button type="button" data-w="back">Back</button><button type="button" class="on grow" data-w="next">Continue</button><button class="on grow" id="ok">Save</button><button type="button" data-a="close">Cancel</button><button type="button" data-a="del" id="del">Delete</button></div></form></dialog>
 <dialog id="set"><label>Schedule start date<input type="date" id="start"></label><label>Wake up<input type="time" id="wake"></label><label>Wind down<input type="time" id="sleep"></label>
 <label><button data-a="backup">Share backup</button></label><label>Restore backup<input type="file" id="restore"></label><button data-a="shut" class="on">Done</button></dialog>
-<script src="app.js"></script><script src="ui.js"></script><script src="v3.js"></script><script src="icons.js"></script><script src="v4.js"></script><script src="v5.js"></script></body></html>
+<script src="app.js"></script><script src="ui.js"></script><script src="v3.js"></script><script src="icons.js"></script><script src="v4.js"></script><script src="v5.js"></script><script src="v6.js"></script></body></html>

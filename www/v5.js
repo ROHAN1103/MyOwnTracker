@@ -1,6 +1,6 @@
 const toast=m=>{document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(t);setTimeout(()=>t.remove(),2500)};
 window.alert=toast;let asked='',when=0;
-window.confirm=m=>{if(m===asked&&Date.now()-when<8000){asked='';return true}asked=m;when=Date.now();toast(/Replace/.test(m)?'Choose the file again to replace your data':'Tap again to confirm');return false};
+window.confirm=m=>{if(m===asked&&Date.now()-when<8000){asked='';return true}asked=m;when=Date.now();toast(/Discard/.test(m)?'Go back again to discard':/Replace/.test(m)?'Choose the file again to replace your data':'Tap again to confirm');return false};
 $('#restore').addEventListener('change',e=>setTimeout(()=>e.target.value='',500));
 document.body.insertAdjacentHTML('beforeend','<dialog id="opt"></dialog>');
 const dlg=$('#dlg'),form=$('#form'),FLAG=['','#60a5fa','#fbbf24','#f87171'];
@@ -9,7 +9,7 @@ const label=c=>c.tagName==='SELECT'?(c.selectedOptions[0]?.text||'Select')+' ›
 function enhance(){document.querySelectorAll('select,input[type=date],input[type=time]:not([name=time])').forEach(c=>{if(c.tagName!=='SELECT'){c.dataset.kind=c.type;c.type='hidden'}c.hidden=true;c.style.display='none';if(!c.nextElementSibling?.classList.contains('pick'))c.insertAdjacentHTML('afterend','<button type="button" class="pick" data-q="open"></button>')});
  document.querySelectorAll('.pick').forEach(b=>b.textContent=label(b.previousElementSibling))}
 const head=t=>`<div class="row"><h3 class="grow">${t}</h3><button data-q="close">✕</button></div>`;
-function calendar(){const first=month+'-01',start=add(first,-dow(first));$('#opt').innerHTML=head(fmt(first,{month:'long',year:'numeric'}))+`<div class="row"><button class="grow" data-q="mon" data-v="-1">‹</button><button class="grow" data-q="set" data-v="${today()}">Today</button><button class="grow" data-q="mon" data-v="1">›</button></div><div class="cal">${W.map(w=>`<small>${w[0]}</small>`).join('')}${Array.from({length:42},(_,k)=>{const d=add(start,k);return d.slice(0,7)===month?`<button data-q="set" data-v="${d}" class="${d===ctl.value?'on':''}">${date(d).getDate()}</button>`:'<span></span>'}).join('')}</div>`}
+function calendar(){const first=month+'-01',start=monday(first);$('#opt').innerHTML=head(fmt(first,{month:'long',year:'numeric'}))+`<div class="row"><button class="grow" data-q="mon" data-v="-1">‹</button><button class="grow" data-q="set" data-v="${today()}">Today</button><button class="grow" data-q="mon" data-v="1">›</button></div><div class="cal">${W.map((_,k)=>`<small>${fmt(add(start,k),{weekday:'narrow'})}</small>`).join('')}${Array.from({length:42},(_,k)=>{const d=add(start,k);return d.slice(0,7)===month?`<button data-q="set" data-v="${d}" class="${d===ctl.value?'on':''}">${date(d).getDate()}</button>`:'<span></span>'}).join('')}</div>`}
 function choose(c){ctl=c;const o=$('#opt');
  if(c.tagName==='SELECT'){let l=[...c.options];if(c.name==='priority')l.reverse();o.innerHTML=head('Choose')+l.map(x=>`<button class="o ${x.value===c.value?'sel':''}" data-q="set" data-v="${x.value}">${c.name==='priority'?`<span style="color:${FLAG[x.value]||'inherit'}">⚑</span>`:''}<span class="grow">${x.text}</span>${x.value===c.value?'✓':''}</button>`).join('')}
  else if(c.dataset.kind==='date'){month=(c.value||today()).slice(0,7);calendar()}
@@ -47,7 +47,7 @@ document.addEventListener('click',e=>{
 
 const TABS=['Measure','Tick','Weekly'];let x0=null,y0=0;
 $('#main').addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
-$('#main').addEventListener('pointerup',e=>{if(x0===null||tab!=='Habits')return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return;const n=TABS.indexOf(sub)+(dx>0?1:-1);if(TABS[n]){sub=TABS[n];render()}});
+$('#main').addEventListener('pointerup',e=>{if(x0===null||tab!=='Habits'||e.target.closest('.hm'))return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return;const n=TABS.indexOf(sub)+(dx<0?1:-1);if(TABS[n]){sub=TABS[n];render()}});
 const render4=render;render=()=>{render4();enhance()};render();
 F3().title.closest('label').firstChild.textContent='';F3().title.placeholder='Name';
 dateLab.firstChild.textContent='Date';F3().remind.closest('label').firstChild.textContent='Reminder';

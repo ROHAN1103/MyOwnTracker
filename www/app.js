@@ -1,12 +1,12 @@
 const KEY='daytrack',$=s=>document.querySelector(s),P=globalThis.Capacitor?.isNativePlatform?.()?Capacitor.Plugins:null;
 const W=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const date=s=>new Date(s+'T12:00'),add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)},dow=s=>(date(s).getDay()+6)%7,monday=s=>add(s,-dow(s));
+const date=s=>new Date(s+'T12:00'),add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)},dow=s=>(date(s).getDay()+6)%7;function monday(s){return add(s,-((dow(s)-(db.week||0)+7)%7))}
 const fmt=(s,o={day:'numeric',month:'short'})=>date(s).toLocaleDateString('en-GB',o),today=()=>iso(new Date());
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let db={start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[]},broken=false,tab='Habits',sub='Measure',view='Timeline',q='',cat='',sel=today(),editing=null;
 async function load(){try{const s=P?(await P.Preferences.get({key:KEY})).value:localStorage.getItem(KEY);if(s)db={...db,...JSON.parse(s)}}catch(e){broken=true;alert('Saved data could not be read. It will not be overwritten.')}render()}
 async function save(){if(broken)return;try{const value=JSON.stringify(db);P?await P.Preferences.set({key:KEY,value}):localStorage.setItem(KEY,value)}catch(e){alert('Could not save your change.')}}
-const val=(i,d)=>i.log[d]||0,done=(i,d)=>val(i,d)>=(i.type==='measure'?i.target:1);
+const val=(i,d)=>i.log[d]||0,done=(i,d)=>val(i,d)>=(i.type==='measure'||i.multi?i.target:1);
 const count=(i,d)=>W.filter((_,n)=>done(i,add(monday(d),n))).length;
 function due(i,d){if(i.repeat==='once')return i.date===d;if(d<i.date)return false;if(i.repeat==='days')return i.days.includes(dow(d));return i.repeat!=='week'||done(i,d)||count(i,d)<i.times}
 function streak(i){let n=0,d=today();if(i.repeat==='week'){d=monday(d);if(count(i,d)<i.times)d=add(d,-7);while(d>=monday(i.date)&&count(i,d)>=i.times){n++;d=add(d,-7)}return n+' weeks'}
@@ -17,9 +17,9 @@ function cell(i,d,text){return `<button data-a="${i.type==='measure'?'set':'tick
 function habit(i){const t=today(),m=i.type==='measure',mon=monday(t);let ctl='',body,info=streak(i);
  if(sub!=='Weekly')ctl=`<button data-a="minus" ${at(i,t)}>−</button><button data-a="${m?'plus':'tick'}" ${at(i,t)}>${m?'+':'✓'}</button>`;
  if(sub==='Measure'){const ws=[5,4,3,2,1,0].map(n=>add(mon,-7*n));
-  body=`<div class="g" style="grid-template-columns:30px repeat(6,1fr)"><span></span>${ws.map(w=>`<small>${fmt(w)}</small>`).join('')}${W.map((n,k)=>`<small>${n}</small>`+ws.map(w=>cell(i,add(w,k),`${val(i,add(w,k))}<br>${esc(i.unit)}`)).join('')).join('')}<small>Total</small>${ws.map(w=>`<b>${+W.reduce((s,_,k)=>s+val(i,add(w,k)),0).toFixed(1)}</b>`).join('')}</div>`}
+  body=`<div class="g" style="grid-template-columns:30px repeat(6,1fr)"><span></span>${ws.map(w=>`<small>${fmt(w)}</small>`).join('')}${W.map((n,k)=>`<small>${fmt(add(mon,k),{weekday:'short'})}</small>`+ws.map(w=>cell(i,add(w,k),`${val(i,add(w,k))}<br>${esc(i.unit)}`)).join('')).join('')}<small>Total</small>${ws.map(w=>`<b>${+W.reduce((s,_,k)=>s+val(i,add(w,k)),0).toFixed(1)}</b>`).join('')}</div>`}
  else if(sub==='Tick'){const first=add(mon,-140);body=`<div class="row"><small class="grow">${fmt(first,{month:'short',year:'2-digit'})}</small><small>${fmt(t,{month:'short',year:'2-digit'})}</small></div><div class="g heat">${Array.from({length:147},(_,k)=>{const d=add(first,k);return `<i class="${done(i,d)?'done':''} ${d===t?'now':''}"></i>`}).join('')}</div>`}
- else{info+=` · ${count(i,t)}/${i.repeat==='week'?i.times:i.repeat==='days'?i.days.length:7} this week`;body=`<div class="g" style="grid-template-columns:repeat(7,1fr)">${W.map(n=>`<small>${n}</small>`).join('')}${W.map((_,k)=>{const d=add(mon,k);return cell(i,d,m?val(i,d):done(i,d)?'✓':'&nbsp;')}).join('')}</div>`}
+ else{info+=` · ${count(i,t)}/${i.repeat==='week'?i.times:i.repeat==='days'?i.days.length:7} this week`;body=`<div class="g" style="grid-template-columns:repeat(7,1fr)">${W.map((_,k)=>`<small>${fmt(add(mon,k),{weekday:'short'})}</small>`).join('')}${W.map((_,k)=>{const d=add(mon,k);return cell(i,d,m?val(i,d):done(i,d)?'✓':'&nbsp;')}).join('')}</div>`}
  return `<div class="card" style="--c:${i.color}"><div class="row"><span class="ico">${esc(i.icon)}</span><div class="grow" data-a="edit" data-id="${i.id}"><b>${esc(i.title)}</b><br><small>🔥 ${info} ⋮</small></div>${ctl}</div>${body}</div>`}
 function habits(){const all=db.items.filter(i=>i.repeat!=='once'),cats=[...new Set(all.map(i=>i.cat).filter(Boolean))];if(!cats.includes(cat))cat='';
  const l=all.filter(i=>(!cat||i.cat===cat)&&(sub!=='Measure'||i.type==='measure')&&(sub!=='Tick'||i.type==='check'));
@@ -43,8 +43,8 @@ function render(){$('#title').textContent='Today, '+fmt(today());$('#nav').inner
 const F=()=>$('#form').elements,sync=()=>{const f=F();$('#m').hidden=f.type.value!=='measure';$('#wd').hidden=f.repeat.value!=='days';$('#pw').hidden=f.repeat.value!=='week'};
 function open(i,time,day){editing=i;const f=F();$('#form').reset();$('#wd').innerHTML=W.map((w,n)=>`<span><input type="checkbox" name="wd" value="${n}" ${i?.days?.includes(n)?'checked':''}>${w} </span>`).join('');
  const v=i||{icon:'⭐',color:'#8f8cff',type:'check',repeat:tab==='Habits'?'daily':'once',target:1,times:5,date:day||[sel,db.start].sort()[1],time:time||''};
- for(const k of ['title','icon','color','type','target','unit','repeat','times','date','time','cat','dur','remind','list','priority','notes'])f[k].value=v[k]??'';f.subs.value=(i?.subs||[]).join('\n');$('#del').hidden=!i;sync();$('#dlg').showModal()}
-$('#form').onsubmit=e=>{const f=F(),o={};for(const k of ['title','icon','color','type','unit','repeat','date','time','cat','dur','remind','list','priority','notes'])o[k]=f[k].value.trim();o.note=f.note.checked;o.target=+f.target.value||1;o.times=+f.times.value||1;o.days=[...document.querySelectorAll('[name=wd]:checked')].map(x=>+x.value);o.subs=f.subs.value.split('\n').map(s=>s.trim()).filter(Boolean);
+ for(const k of ['title','icon','color','type','target','unit','repeat','times','date','time','cat','dur','remind','list','priority','notes','multi'])f[k].value=v[k]??'';f.subs.value=(i?.subs||[]).join('\n');$('#del').hidden=!i;sync();$('#dlg').showModal()}
+$('#form').onsubmit=e=>{const f=F(),o={};for(const k of ['title','icon','color','type','unit','repeat','date','time','cat','dur','remind','list','priority','notes','multi'])o[k]=f[k].value.trim();o.note=f.note.checked;o.target=+f.target.value||1;o.times=+f.times.value||1;o.days=[...document.querySelectorAll('[name=wd]:checked')].map(x=>+x.value);o.subs=f.subs.value.split('\n').map(s=>s.trim()).filter(Boolean);
  if(!o.title||(o.repeat==='days'&&!o.days.length)){e.preventDefault();return alert('Add a name and at least one weekday if selected.')}
  if(editing)Object.assign(editing,o);else db.items.push({id:String(Date.now()),log:{},sd:{},...o});save();render()};
 async function share(name,text,file){try{if(!P)return alert(text);if(!file)return await P.Share.share({text});const r=await P.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await P.Share.share({files:[r.uri]})}catch(e){if(!/cancel/i.test(e.message))alert('Sharing failed.')}}
@@ -58,7 +58,7 @@ document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,
  else if(a==='anchor'){db.anchors[v]=!db.anchors[v];save()}
  else if(a==='move'){db.items.filter(x=>x.repeat==='once'&&x.date===v&&!done(x,v)).forEach(x=>{const to=add(v,1);if(x.log[v])x.log[to]=x.log[v];(x.subs||[]).forEach(s=>x.sd[to+'|'+s]=x.sd[v+'|'+s]);x.date=to});save()}
  else{if(d>today())return alert('That day has not arrived yet.');
-  if(a==='tick')i.log[d]=done(i,d)?0:1;if(a==='plus')i.log[d]=val(i,d)+1;if(a==='minus')i.log[d]=Math.max(0,val(i,d)-1);
+  if(a==='tick')i.log[d]=done(i,d)?0:val(i,d)+1;if(a==='plus')i.log[d]=val(i,d)+1;if(a==='minus')i.log[d]=Math.max(0,val(i,d)-1);
   if(a==='set'){const x=prompt(`${i.title} (${i.unit})`,val(i,d));if(x===null||!(+x>=0))return;i.log[d]=+x}
   if(a==='box')i.sd[d+'|'+i.subs[n]]=b.checked;save()}
  render()};
