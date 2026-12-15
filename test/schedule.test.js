@@ -270,3 +270,28 @@ test('weekdayRates: finds the strong and weak weekdays', () => {
   assert.ok(r.slice(1).every(x => x.due >= 9 && x.done === x.due));       // every other day always done
   s.ctx.__i = item({ repeat: 'week', times: 3 }); assert.ok(JSON.parse(run('JSON.stringify(weekdayRates(__i))')).every(x => x.due === 0));
 });
+
+test('uid(): unique, and always accepted as an item id', () => {
+  const ids = Array.from({ length: 2000 }, () => run('uid()'));
+  assert.equal(new Set(ids).size, 2000);
+  assert.ok(ids.every(id => /^[\w-]{1,64}$/.test(id)));
+  // an item with a missing or duplicate id gets a fresh one instead of colliding
+  s.ctx.__o = { items: [{ id: 'same', title: 'A', date: '2024-01-01' }, { id: 'same', title: 'B', date: '2024-01-01' }, { title: 'C', date: '2024-01-01' }] };
+  const r = JSON.parse(run('JSON.stringify(sanitize(__o).data.items.map(i=>i.id))'));
+  assert.equal(new Set(r).size, 3); assert.equal(r[0], 'same');
+});
+
+test('fmt() and add() are cached but give exactly the uncached answers, fast', () => {
+  const ref = (d, o) => new Date(d + 'T12:00').toLocaleDateString(run('LOCALE'), o);
+  for (const d of ['2024-02-29', '2026-12-15', '2025-01-01'])
+    for (const o of [undefined, { weekday: 'short' }, { weekday: 'narrow' }, { month: 'short', year: '2-digit' }, { day: 'numeric', month: 'long', year: 'numeric' }]) {
+      const got = o ? run(`fmt('${d}',${JSON.stringify(o)})`) : run(`fmt('${d}')`);
+      const want = ref(d, o ?? { day: 'numeric', month: 'short' });
+      assert.equal(got, want, d + JSON.stringify(o));
+    }
+  assert.equal(run("add('2024-02-28',2)"), '2024-03-01'); assert.equal(run("add('2024-02-28',2)"), '2024-03-01');   // second call served from cache
+  const t0 = process.hrtime.bigint();
+  run('for(let k=0;k<20000;k++)fmt(add("2026-01-01",k%140),{weekday:"short"})');
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  assert.ok(ms < 150, `20,000 formatted dates took ${ms.toFixed(0)} ms (uncached this took well over a second)`);
+});

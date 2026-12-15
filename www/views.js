@@ -6,20 +6,26 @@ const tick=(i,d)=>`<button class="circ ${done(i,d)?'on':''}" data-a="${i.type===
 const tint=i=>custom(i.color),tintStyle=i=>tint(i)?`--c: ${i.color} !important;`:null;
 
 // ---- Habits ----
-const unit8=(i,n)=>`${+n.toFixed(1)}<i>${esc(i.unit)}</i>`;
+const unit8=(i,n)=>`${+n.toFixed(1)}<i>${esc(i.unit)}</i>`,cellVal=(i,n)=>n?unit8(i,n):'<span class="zero">–</span>';
 const cellLabel=(i,d)=>`${fmt(d)}: ${i.type==='measure'?`${val(i,d)} ${esc(i.unit)}`:done(i,d)?'done':'not done'}`;
 const skipClass=(i,d)=>d>=i.date&&skipped(i,d)&&!done(i,d)?' skip':'';
 function cell(i,d,text){if(d>today())return '<span class="e"></span>';const m=i.type==='measure';
  return `<button data-a="${m?'set':'tick'}" ${at(i,d)} class="${done(i,d)?'done':''} ${d===today()?'now':''}${skipClass(i,d)}" aria-label="${cellLabel(i,d)}"${m?` style="--f: ${Math.min(100,val(i,d)/i.target*100)}%;"`:''}>${text}</button>`}
 function habit(i){const t=today(),m=i.type==='measure',mon=monday(t),days=W.map((_,k)=>fmt(add(mon,k),{weekday:'short'}));const sk=streakOf(i);let ctl='',body,info=sk.n?`🔥 ${sk.n} ${sk.unit}`:'No streak yet';
  if(sub!=='Weekly')ctl=m?`<button data-a="reset" ${at(i,t)} class="icon" aria-label="Reset today">${svg('refresh')}</button><button data-a="set" ${at(i,t)} class="icon" aria-label="Log today">${svg('add')}</button>`:`<button data-a="minus" ${at(i,t)} class="icon" aria-label="Remove one for today">${svg('remove')}</button><button data-a="tick" ${at(i,t)} class="icon" aria-label="Mark done today">${svg('check')}</button>`;
- if(sub==='Measure'){const ws=[6,5,4,3,2,1,0].map(n=>add(mon,-7*n));
-  body=`<div class="g" style="grid-template-columns:28px repeat(7,minmax(0,1fr))"><span></span>${ws.map(w=>`<small>${fmt(w)}</small>`).join('')}${days.map((n,k)=>`<small>${n}</small>`+ws.map(w=>{const d=add(w,k);return cell(i,d,unit8(i,val(i,d)))}).join('')).join('')}<small>Total</small>${ws.map(w=>`<b>${unit8(i,W.reduce((s,_,k)=>s+val(i,add(w,k)),0))}</b>`).join('')}</div>`}
- else if(sub==='Tick'){const first=add(mon,-133);let prev='';
-  body=`<div class="hm2"><small></small>${W.map((_,k)=>`<small>${k%2?'':fmt(add(mon,k),{weekday:'narrow'})}</small>`).join('')}${Array.from({length:20},(_,c)=>{const w=add(first,c*7),mo=fmt(w,{month:'short'}),start=mo!==prev;const head=start&&c<19||c===0?mo:'';prev=mo;
-   return `<small>${head}</small>`+W.map((_,k)=>{const d=add(w,k);return d>t?'<span></span>':`<button data-a="tick" ${at(i,d)} class="${done(i,d)?'done':''} ${d===t?'now':''} ${start&&c?'ms':''}${skipClass(i,d)}" aria-label="${cellLabel(i,d)}"></button>`}).join('')}).join('')}</div>`}
+ if(sub==='Measure'){const ws=[6,5,4,3,2,1,0].map(n=>add(mon,-7*n)),tot=ws.map(w=>W.reduce((s,_,k)=>s+val(i,add(w,k)),0)),live=tot.filter((_,k)=>add(ws[k],6)>=i.date);
+  const foot=live.length>1&&Math.max(...live)>0?`<div class="gfoot"><small>Average <b>${+(live.reduce((x,y)=>x+y,0)/live.length).toFixed(1)}</b> ${esc(i.unit)} a week</small><small>Best week <b>${+Math.max(...live).toFixed(1)}</b> ${esc(i.unit)}</small></div>`:'';
+  body=`<div class="g mg" style="grid-template-columns:34px repeat(7,minmax(0,1fr))"><span></span>${ws.map(w=>`<small class="wk${w===mon?' cur':''}">${w===mon?'This wk':fmt(w)}</small>`).join('')}${days.map((n,k)=>`<small class="dn">${n}</small>`+ws.map(w=>{const d=add(w,k);return cell(i,d,cellVal(i,val(i,d)))}).join('')).join('')}<small class="dn tot">Total</small>${tot.map((n,k)=>`<b class="tot${ws[k]===mon?' cur':''}">${unit8(i,n)}</b>`).join('')}</div>${foot}`}
+ else if(sub==='Tick'){const weeks=18,first=add(mon,-7*(weeks-1));let prev='',got=0,span=0;
+  const cols=Array.from({length:weeks},(_,c)=>{const w=add(first,c*7),mo=fmt(w,{month:'short'}),start=mo!==prev,head=start&&c<weeks-1||c===0?mo:'';prev=mo;
+   return `<small class="mo">${head}</small>`+W.map((_,k)=>{const d=add(w,k);if(d>t)return '<span></span>';
+    if(d>=i.date){span++;if(done(i,d))got++}const x=val(i,d),part=i.multi&&x>0&&!done(i,d);
+    const cl=[done(i,d)?'done':'',part?'part':'',d===t?'now':'',start&&c?'ms':'',d<i.date?'pre':'',skipped(i,d)&&!done(i,d)&&d>=i.date?'skip':''].filter(Boolean).join(' ');
+    return `<button data-a="tick" ${at(i,d)}${cl?` class="${cl}"`:''}${part?` style="--p:${Math.round(x/i.target*100)}%"`:''} aria-label="${cellLabel(i,d)}"></button>`}).join('')}).join('');
+  const foot=span?`<div class="hmfoot"><small><b>${got}</b> of ${span} days</small><span class="legend"><small>Missed</small><i></i><small>Done</small><i class="d"></i>${i.multi?'<small>Part</small><i class="p"></i>':''}</span></div>`:'';
+  body=`<div class="hm2"><small></small>${W.map((_,k)=>`<small>${k%2?'':fmt(add(mon,k),{weekday:'narrow'})}</small>`).join('')}${cols}</div>${foot}`}
  else{info+=` · ${count(i,t)}/${i.repeat==='week'?i.times:i.repeat==='days'?i.days.length:7} this week`;
-  body=`<div class="rule"></div><div class="g" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px">${days.map(n=>`<small>${n}</small>`).join('')}${W.map((_,k)=>{const d=add(mon,k);return cell(i,d,m?unit8(i,val(i,d)):done(i,d)?'✓':'&nbsp;')}).join('')}</div>`}
+  body=`<div class="rule"></div><div class="g" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px">${days.map(n=>`<small>${n}</small>`).join('')}${W.map((_,k)=>{const d=add(mon,k);return cell(i,d,m?cellVal(i,val(i,d)):done(i,d)?'✓':'&nbsp;')}).join('')}</div>`}
  if(m)info+=` · ${val(i,t)}/${i.target} ${i.unit}`;if(i.multi)info+=` · ${val(i,t)}/${i.target} today`;
  const pz=pausedOn(i,t);if(pz)info+=` · ⏸ paused${pz.to?' until '+fmt(pz.to):''}`;else if((i.skips||[]).includes(t))info+=' · skipped today';
  return `<div class="card${pz?' paused':''}" style="${tintStyle(i)||`--c:${i.color}`}"><div class="row"><span class="ico${tint(i)?' tint':''}">${glyph(i.icon)}</span><div class="grow" data-a="edit" data-id="${i.id}"><b>${esc(i.title)}</b><br><small>${esc(info)}</small></div>${ctl}<button data-x="menu" data-id="${i.id}" class="icon" aria-label="More options">${svg('more_vert')}</button></div>${body}</div>`}
@@ -40,7 +46,7 @@ function plan(){const l=db.items.filter(i=>due(i,sel)),now=new Date(),nm=now.get
 
 // ---- Tasks ----
 function task(i,d){const s=i.subs||[],n=s.filter(x=>i.sd[d+'|'+x]).length;
- return `<div class="tcard" ${tint(i)?`style="--c:${i.color}"`:''}><div class="row" style="margin-top:10px">${i.note?'<span class="circ">📝</span>':tick(i,d)}<span class="grow" data-a="edit" data-id="${i.id}">${esc(i.title)} ${flag(i)}<br><small>${[i.time,view==='All tasks'?fmt(d):'',isRecurring(i)?'↻ '+recurText(i.recur):'',i.notes?'🗒':''].filter(Boolean).join(' · ')}</small></span><small>${s.length?n+'/'+s.length:''} ›</small></div>`+s.map((x,k)=>`<label class="row" style="margin:8px 0 0 44px"><input type="checkbox" data-a="box" data-n="${k}" ${at(i,d)} ${i.sd[d+'|'+x]?'checked':''}>${esc(x)}</label>`).join('')+'</div>'}
+ return `<div class="tcard" ${tint(i)?`style="--c:${i.color}"`:''}><div class="row" style="margin-top:10px">${i.note?'<span class="circ">📝</span>':tick(i,d)}<span class="grow" data-a="edit" data-id="${i.id}">${esc(i.title)} ${flag(i)}<br><small>${[i.time,view==='All tasks'?fmt(d):'',isRecurring(i)?'↻ '+recurText(i.recur):'',i.notes?'🗒':''].filter(Boolean).join(' · ')}</small></span><small>${s.length?n+'/'+s.length:''} ›</small></div>`+(s.length?`<div class="prog" aria-hidden="true"><i style="width:${Math.round(n/s.length*100)}%"></i></div>`:'')+s.map((x,k)=>`<label class="row sub"><input type="checkbox" data-a="box" data-n="${k}" ${at(i,d)} ${i.sd[d+'|'+x]?'checked':''}><span>${esc(x)}</span></label>`).join('')+'</div>'}
 const group=(name,l,d)=>l.length?`<details open><summary><small>${esc(name)} ${l.length}</small></summary>${l.map(i=>task(i,d||i.date)).join('')}</details>`:'';
 function list(){const all=db.items.filter(i=>!i.slot&&!i.note&&(i.repeat==='once'||view==='Timeline')&&i.title.toLowerCase().includes(q.toLowerCase()));
  if(view==='All tasks'){const open_=all.filter(i=>!done(i,i.date));return ['High','Medium','Low','No'].map((n,k)=>group(n+' priority',open_.filter(i=>(+i.priority||0)===3-k))).join('')+group('Completed',all.filter(i=>done(i,i.date)))||'<p>No tasks yet. Tap + to add one.</p>'}

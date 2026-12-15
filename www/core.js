@@ -1,13 +1,18 @@
 // core.js: utilities, state, storage, backup validation and schedule logic. No DOM work happens here.
 const KEY='daytrack',$=s=>document.querySelector(s),P=globalThis.Capacitor?.isNativePlatform?.()?Capacitor.Plugins:null;
 const W=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const date=s=>new Date(s+'T12:00'),add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)},dow=s=>(date(s).getDay()+6)%7;
+const date=s=>new Date(s+'T12:00');
+// add() and fmt() are called thousands of times per render (every grid cell), so their results are cached.
+const addCache=new Map(),add=(s,n)=>{const k=s+'|'+n;let v=addCache.get(k);if(v===undefined){const d=date(s);d.setDate(d.getDate()+n);v=iso(d);if(addCache.size>20000)addCache.clear();addCache.set(k,v)}return v},dow=s=>(date(s).getDay()+6)%7;
 function monday(s){return add(s,-((dow(s)-(db.week||0)+7)%7))}
-const LOCALE=globalThis.navigator?.language||'en-GB';
-const fmt=(s,o={day:'numeric',month:'short'})=>date(s).toLocaleDateString(LOCALE,o),today=()=>iso(new Date());
+const LOCALE=globalThis.navigator?.language||'en-GB',DAY_MONTH={day:'numeric',month:'short'},fmtCache=new Map(),formatters=new Map();
+function fmt(s,o=DAY_MONTH){const ok=o===DAY_MONTH?'':JSON.stringify(o),k=s+'|'+ok;let v=fmtCache.get(k);
+ if(v===undefined){let f=formatters.get(ok);if(!f)formatters.set(ok,f=new Intl.DateTimeFormat(LOCALE,o));v=f.format(date(s));if(fmtCache.size>20000)fmtCache.clear();fmtCache.set(k,v)}return v}
+const today=()=>iso(new Date());
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const two=n=>String(n).padStart(2,'0'),clock=m=>`${two(Math.floor(m/60)%24)}:${two(m%60)}`;
 const length=m=>[Math.floor(m/60)?Math.floor(m/60)+'h':'',m%60?m%60+'m':''].join(' ').trim();
+const uid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`;
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
 // Minutes since midnight for sorting the day plan. A wind-down time at or before wake-up means after midnight.
 const pos=i=>mins(i.time)+(i.a==='sleep'&&mins(i.time)<=mins(db.wake)?1440:0);
@@ -61,7 +66,7 @@ async function save(){await persist();scheduleReminders()}
 const DATE=/^\d{4}-\d\d-\d\d$/,HM=/^([01]\d|2[0-3]):[0-5]\d$/,obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},str=v=>typeof v==='string'?v.slice(0,2000):typeof v==='number'?String(v):'';
 function cleanItem(r,seen){r=obj(r);const num=(v,d)=>Number.isFinite(+v)&&+v>0?+v:d;
  if(!str(r.title).trim()||!DATE.test(r.date)||isNaN(date(r.date)))return null;
- let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=Date.now()+'-'+seen.size;seen.add(id);
+ let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
  const meas=r.type==='measure',log={},sd={};
  for(const [k,v] of Object.entries(obj(r.log)))if(DATE.test(k)&&Number.isFinite(+v)&&+v>=0)log[k]=+v;
  for(const [k,v] of Object.entries(obj(r.sd)))if(DATE.test(k.slice(0,10))&&k[10]==='|')sd[k]=v===true;

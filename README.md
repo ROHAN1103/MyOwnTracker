@@ -7,7 +7,7 @@
 4. Settings > Secrets and variables > Actions: add KEYSTORE_B64 and KEYSTORE_PASSWORD, run again, download play-bundle (.aab).
 5. Play Console: create the app, upload the .aab, add the privacy policy link, Data safety, content rating, screenshots, 512px icon, 1024x500 feature graphic.
 6. New personal accounts: closed test with 12+ testers for 14 days before production.
-For each update, raise versionCode in android/app/build.gradle.
+The CI build sets versionCode automatically (100 + the run number), and runs `npm test` first. Local builds use 8 unless you pass `-PversionCode=N`.
 
 ## Code layout (www/)
 Plain scripts, no build step. Load order is in `index.html`.

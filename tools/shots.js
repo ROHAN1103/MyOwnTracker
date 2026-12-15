@@ -12,6 +12,8 @@ const scenes = {
   onboarding: "db.items=[];db.onboarded=false;render();firstRun()", empty: "db.items=[];render()",
   stats: "tab='Habits';sub='Measure';render();document.querySelector('[data-x=menu]').click();document.querySelector('#pop [data-x=stats]').click()", plan_next: "tab='Plan';sel=add(today(),1);render()",
   themes: "render();themesSheet()",
+  edit_habit: "tab='Habits';render();open(db.items.find(x=>x.id==='h1'))",
+  subtasks: "tab='Tasks';render();open(db.items.find(x=>x.id==='t1'));document.querySelector('.sublist').scrollIntoView({block:'center'})",
   menu: "tab='Habits';sub='Measure';render();document.querySelector('[data-x=menu]').click()", icons: "render();open(null);picker();$('#icons').showModal()",
 };
 const only = process.argv[4];

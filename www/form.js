@@ -36,38 +36,52 @@ const rep=F().repeat.closest('label'),listRow=()=>F().list.closest('.row'),recur
 const recurSync=()=>{fromLab.hidden=!F().recur.value};
 
 // ---- sub-tasks ----
-const subs=()=>F().subs.value.split('\n').filter(Boolean);
-function subList(){$('.sublist').innerHTML=`<b>☑ Sub-tasks</b>${subs().map((s,k)=>`<div class="subrow"><i></i><span>${esc(s)}</span><button type="button" data-q="unsub" data-v="${k}" aria-label="Remove">✕</button></div>`).join('')}<div class="subrow"><input id="newsub" placeholder="Add sub-task" style="flex:1;min-width:0"><button type="button" data-q="sub">+</button></div>`}
-function addSub(){const v=$('#newsub').value.trim();if(!v)return;F().subs.value=[...subs(),v].join('\n');subList();$('#newsub').focus()}
+// One step per line in the hidden "subs" field. Rows can be edited in place, moved up and removed; pasting several lines adds several steps.
+let subEdit=-1;
+const subs=()=>F().subs.value.split('\n').filter(Boolean),setSubs=l=>{F().subs.value=l.join('\n')};
+const subRow=(s,k)=>k===subEdit
+ ?`<div class="subrow editing"><i></i><input id="editsub" value="${esc(s)}" enterkeyhint="done" autocomplete="off"><button type="button" class="btn-save icon sm" data-q="subsave" aria-label="Save">${svg('check')}</button></div>`
+ :`<div class="subrow"><i></i><button type="button" class="subtext" data-q="editsub" data-v="${k}" aria-label="Edit: ${esc(s)}">${esc(s)}</button>${k?`<button type="button" class="icon sm ghost" data-q="subup" data-v="${k}" aria-label="Move up">${svg('arrow_up')}</button>`:''}<button type="button" class="icon sm ghost" data-q="unsub" data-v="${k}" aria-label="Remove sub-task">${svg('close')}</button></div>`;
+function subList(){const l=subs();
+ $('.sublist').innerHTML=`<div class="subhead"><span class="tile8" style="--t:#57c278">${svg('checklist')}</span><b>Sub-tasks</b>${l.length?`<span class="count">${l.length}</span>`:''}</div>`+
+  (l.length?`<div class="subs">${l.map(subRow).join('')}</div>`:'<p class="subhint">Break it into small steps. Paste a list to add several at once.</p>')+
+  `<div class="subadd"><input id="newsub" placeholder="Add a sub-task" enterkeyhint="done" autocomplete="off"><button type="button" class="btn-save icon sm" data-q="sub" aria-label="Add sub-task">${svg('add')}</button></div>`}
+// Adds the typed step, or every non-empty line of pasted text (a text input strips line breaks, so paste passes the raw text).
+function addSub(raw){const lines=(raw??$('#newsub').value).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;setSubs([...subs(),...lines]);subList();$('#newsub').focus()}
+function commitSub(){if(subEdit<0)return;const v=$('#editsub')?.value.trim(),k=subEdit,l=subs();subEdit=-1;if(v)l[k]=v;else l.splice(k,1);setSubs(l);subList()}
+function moveSub(k){commitSub();const l=subs();if(k>0&&k<l.length){[l[k-1],l[k]]=[l[k],l[k-1]];setSubs(l);subList()}}
 
 // ---- open / slot / submit ----
-function open(i,time,day){editing=i;const f=F();form.reset();
+function open(i,time,day){editing=i;subEdit=-1;const f=F();form.reset();const habitForm=i?i.repeat!=='once':tab==='Habits';
  $('#wd').innerHTML=W.map((_,n)=>`<span><input type="checkbox" name="wd" value="${n}" ${i?.days?.includes(n)?'checked':''}>${fmt(add('2024-01-01',n),{weekday:'short'})} </span>`).join('');
- const v=i||{icon:'⭐',color:'#8f8cff',type:'check',repeat:tab==='Habits'?'daily':'once',target:1,times:5,date:day||[sel,db.start].sort()[1],time:time||''};
+ const v=i||{icon:'⭐',color:'#8f8cff',type:'check',repeat:tab==='Habits'?'daily':'once',target:1,times:5,date:day||[habitForm?today():sel,db.start].sort()[1],time:time||''};
  for(const k of ['title','icon','color','type','target','unit','repeat','times','date','time','cat','dur','remind','list','priority','notes','multi','recur'])f[k].value=v[k]??'';
  f.subs.value=(i?.subs||[]).join('\n');$('#del').hidden=!i;sync();dlg.showModal();
  f.note.checked=!!i?.note;f.recurfrom.checked=i?.recurFrom==='completion';
- const habitForm=i?i.repeat!=='once':tab==='Habits';
  if(!i)f.icon.value='i:star';$('#ft').textContent=(i?'Edit ':'New ')+(i?(i.repeat==='once'?'task':'habit'):habitForm?'habit':'task');
  dlg.className=habitForm?'full':'task';habitForm?sec(1).append(dateLab):sec(2).insertBefore(dateLab,$('#timebtn'));
- f.type.closest('label').style.display=habitForm&&!i?'none':'';subList();
+ f.type.closest('label').style.display=habitForm?'none':'';subList();
  f.multi.value=i?.multi||'';
  habitForm?sec(1).append(catChips,catLab):(sec(2).insertBefore(catChips,listRow()),sec(2).insertBefore(catLab,listRow()));
- $('#what').classList.remove('off');wizard=habitForm;step=0;steps();chips();
+ $('#what').classList.remove('off');wizard=habitForm&&!i;step=0;steps();chips();
  habitForm?sec(1).insertBefore(rep,$('#wd')):sec(2).insertBefore(rep,listRow());
  // Tasks repeat through the "Repeat" select below; habits use the goal wizard instead.
- rep.style.display=habitForm?'':'none';recurLab.style.display=fromLab.style.display=habitForm?'none':'';
+ // New habits go through the wizard. Editing one shows everything on a single page, with the goal picker in place of the Repeat select.
+ const editHabit=habitForm&&!!i;dlg.classList.toggle('hedit',editHabit);rep.style.display=habitForm&&!editHabit?'':'none';recurLab.style.display=fromLab.style.display=habitForm?'none':'';
  if(!habitForm){sec(2).insertBefore(recurLab,listRow());sec(2).insertBefore(fromLab,listRow())}
- recurSync();
+ recurSync();if(editHabit){goal();$('#pw').hidden=true}
  if(!i)f.color.value=COLORS[1+db.items.length%7];
  timeText();preview();flagTile();enhance();setTimeout(()=>snap=shot())}
 function slot(time){open(null,time||'',null);const f=F();dlg.className='planslot';$('#ft').textContent='Plan this slot';f.date.value=sel;f.time.value=time||clock((new Date().getHours()+1)*60);f.dur.value=60;f.repeat.value='once';f.what.value='task';f.title.placeholder='What are you working on?';sync();timeText();enhance()}
 form.onsubmit=e=>{const f=F(),o={};for(const k of ['title','icon','color','type','unit','repeat','date','time','cat','dur','remind','list','priority','notes','multi','recur'])o[k]=f[k].value.trim();o.note=f.note.checked;o.recurFrom=f.recurfrom.checked&&o.recur?'completion':'';if(o.repeat!=='once'){o.recur='';o.recurFrom=''}o.target=+f.target.value||1;o.times=+f.times.value||1;o.days=[...document.querySelectorAll('[name=wd]:checked')].map(x=>+x.value);o.subs=f.subs.value.split('\n').map(s=>s.trim()).filter(Boolean);
  if(!o.title||(o.repeat==='days'&&!o.days.length)){e.preventDefault();return alert('Add a name and at least one weekday if selected.')}
- if(editing)Object.assign(editing,o);else{const it={id:String(Date.now()),log:{},sd:{},...o};db.items.push(it);
+ if(editing)Object.assign(editing,o);else{const it={id:uid(),log:{},sd:{},...o};db.items.push(it);
   if(dlg.classList.contains('planslot')){const w=f.what.value;it.slot=w!=='list';it.note=w==='note'}}
  save();render()};
-form.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newsub'){e.preventDefault();addSub()}});
+form.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newsub'){e.preventDefault();addSub()}
+ if(e.target.id==='editsub'){if(e.key==='Enter'){e.preventDefault();commitSub()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();subEdit=-1;subList()}}});
+form.addEventListener('focusout',e=>{if(e.target.id==='editsub'&&!e.relatedTarget?.closest?.('.sublist'))commitSub()});
+form.addEventListener('paste',e=>{if(e.target.id!=='newsub')return;const t=e.clipboardData?.getData('text')||'';if(!/\n/.test(t.trim()))return;e.preventDefault();addSub(t)});
 
 // ---- wizard (new habits): name -> how to track -> when ----
 const mode=()=>{const f=F();return f.repeat.value==='week'?'week':f.repeat.value==='days'?'days':f.multi.value?'multi':'daily'};

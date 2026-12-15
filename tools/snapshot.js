@@ -139,7 +139,7 @@ open(null);F().title.value='Wiz2';c7('[data-w=next]');c7('[data-t7=measure]');F(
 const w2=db.items.find(x=>x.title==='Wiz2');put('W2-saved',w2?[w2.type,w2.repeat,w2.target,w2.unit].join('|'):'NOT SAVED');
 // W3 editing a habit: what does the dialog show?
 sub='Measure';render();open(w1);put('W3-edit-habit','class='+dlg.className+'|title='+$('#ft').textContent+'|ok='+vis('#ok')+'|next='+vis('#dlg [data-w=next]')+'|del='+vis('#del')+'|name='+F().title.value);
-F().title.value='Wiz1 renamed';c7('[data-w=next]');c7('[data-w=next]');c7('#ok');await sl(50);put('W4-edit-saved',w1.title+'|samId='+(db.items.filter(x=>x.id===w1.id).length)+'|count='+db.items.length);
+put('W3b-edit-parts','goal='+!!$('#goal').children.length+'|pw='+vis('#pw')+'|repSelect='+vis('[name=repeat]')+'|typeSelect='+vis('[name=type]')+'|cancel='+vis('#dlg [data-a=close]')+'|del='+vis('#del')+'|date='+vis('[name=date]'));F().title.value='Wiz1 renamed';c7('#ok');await sl(50);put('W4-edit-saved',w1.title+'|sameIdCount='+(db.items.filter(x=>x.id===w1.id).length)+'|count='+db.items.length+'|logKept='+JSON.stringify(w1.log));
 // W5 weekday habit with none picked -> blocked
 open(null);F().title.value='Wiz5';c7('[data-w=next]');c7('[data-g=days]');document.querySelectorAll('[name=wd]').forEach(x=>x.checked=false);c7('[data-w=next]');c7('#ok');await sl(50);
 put('W5-nodays',(db.items.some(x=>x.title==='Wiz5')?'saved(!)':'blocked')+'|toast='+(document.querySelector('.toast')||{}).textContent);
@@ -163,6 +163,28 @@ sub='Tick';tab='Habits';tm('habits-tick',()=>render());sub='Measure';tm('habits-
 const a=performance.now();JSON.stringify(db);put('perf-stringify',(performance.now()-a).toFixed(0)+' ms for '+(JSON.stringify(db).length/1024|0)+' KB');
 db.items=keep;
 }catch(e){put('ERROR8',String(e&&e.stack||e))}
+try{
+const c9=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms));
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+const t=today(),task={id:'st1',title:'Plan trip',icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:['a','b'],cat:''};
+db.items=[task];tab='Tasks';view='Timeline';render();open(task);
+const L=()=>subs().join(',');
+put('ST-initial',L()+'|count='+$('.subhead .count').textContent);
+F().subs.value;$('#newsub').value='c';c9('[data-q=sub]');put('ST-add',L());
+const dt=new DataTransfer();dt.setData('text',['d','e','','  f  '].join(String.fromCharCode(10)));$('#newsub').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));put('ST-multi-line-paste',L());$('#newsub').value='';const d2=new DataTransfer();d2.setData('text','typed text');const ev=new ClipboardEvent('paste',{clipboardData:d2,bubbles:true,cancelable:true});$('#newsub').dispatchEvent(ev);put('ST-single-line-paste-not-hijacked','prevented='+ev.defaultPrevented+'|'+L());
+c9('[data-q=editsub][data-v="1"]');put('ST-edit-open','input='+!!$('#editsub')+'|value='+$('#editsub').value);
+$('#editsub').value='B2';$('#editsub').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));put('ST-edit-enter',L()+'|editing='+!!$('#editsub'));
+c9('[data-q=subup][data-v="2"]');put('ST-move-up',L());
+c9('[data-q=unsub][data-v="0"]');put('ST-remove',L());
+c9('[data-q=editsub][data-v="0"]');$('#editsub').value='SHOULD NOT STICK';$('#editsub').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));put('ST-escape',L());
+c9('[data-q=editsub][data-v="1"]');$('#editsub').value='blurred';$('#editsub').dispatchEvent(new FocusEvent('focusout',{bubbles:true,relatedTarget:null}));put('ST-blur-commits',L());
+c9('[data-q=editsub][data-v="1"]');$('#editsub').value='  ';c9('[data-q=subsave]');put('ST-empty-deletes',L());
+c9('[data-q=editsub][data-v="0"]');c9('[data-q=unsub][data-v="1"]');put('ST-click-other-while-editing',L()+'|editing='+!!$('#editsub'));
+c9('#ok');await sl(80);put('ST-saved',JSON.stringify(task.subs));
+render();const card=$('#main').innerHTML;put('ST-card','prog='+/class="prog"/.test(card)+'|labels='+(card.match(/class="row sub"/g)||[]).length+'|count='+card.includes('0/2'));
+c9('#main [data-a=box][data-n="0"]');put('ST-tick-sub','sd='+JSON.stringify(task.sd)+'|progress='+(($('#main .prog i')||{}).style||{}).width);
+db.items=[];
+}catch(e){put('ERROR9',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', snap + '</body>');
 const tmp = path.join(www, '_snap.html'); fs.writeFileSync(tmp, page);
