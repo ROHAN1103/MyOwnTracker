@@ -1,4 +1,4 @@
-const COLORS=['#D0C8B6','#f47c7c','#ffa06b','#78b0ff','#a18cff','#d28aff','#78d8a0','#66d9e0'];
+const COLORS=['#9B9B9B','#f47c7c','#ffa06b','#78b0ff','#a18cff','#d28aff','#78d8a0','#66d9e0'];
 const EMOJI='😊 💪 🏃 🚴 🧘 🏊 ⚽ 🏸 🥗 🍎 🍳 ☕ 💧 💊 😴 🛌 📚 📘 ✍️ 📝 💻 🧠 🎓 🗣️ ♟️ 🧩 🎵 🎸 🎨 📷 🌱 🌞 🌙 🙏 ❤️ ⭐ 🔥 💡 💰 🏠 🧹 🐶 📞 👨‍👩‍👧 🎯 ⏰ ✅ 🚭 📵'.split(' ');
 const svg=n=>`<svg class="ic" viewBox="0 0 24 24">${ICONS[n]||ICONS.star}</svg>`,glyph=v=>v?.startsWith('i:')?svg(v.slice(2)):esc(v||'⭐');
 const custom=c=>COLORS.slice(1).includes(c);

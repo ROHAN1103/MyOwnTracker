@@ -4,13 +4,13 @@ unit:['hr','min','km','pages','glasses','reps','kcal','words','games'],
 cat:['Health','Fitness','Study','Work','Nutrition','Social','Finances','Morning','Evening']};
 let step=0,wizard=false,last='';
 const flag=i=>i.priority?`<span style="color:${['#60a5fa','#fbbf24','#f87171'][i.priority-1]}">⚑</span>`:'';
-const chips=()=>document.querySelectorAll('.chips').forEach(c=>{const k=c.dataset.for;c.innerHTML=PICK[k].map(v=>`<button type="button" data-k="${k}" data-x="${v}" class="${F()[k].value===v?'sel':''}" ${k==='color'?`style="background:${v}" aria-label="${v}"`:''}>${k==='color'?'':v}</button>`).join('')});
+const chips=()=>document.querySelectorAll('.chips[data-for]').forEach(c=>{const k=c.dataset.for;c.innerHTML=PICK[k].map(v=>`<button type="button" data-k="${k}" data-v="${v}" class="${F()[k].value===v?'sel':''}" ${k==='color'?`style="background:${v}" aria-label="${v}"`:''}>${k==='color'?'':v}</button>`).join('')});
 function steps(){document.querySelectorAll('[data-s]').forEach(s=>s.hidden=wizard&&+s.dataset.s!==step);$('#bar').hidden=!wizard;$('#bar').style.setProperty('--p',(step+1)/3*100+'%');
  $('[data-w=back]').hidden=!wizard||!step;$('[data-w=next]').hidden=!wizard||step===2;$('#ok').hidden=wizard&&step<2}
 const baseOpen=open;open=(i,time,day)=>{baseOpen(i,time,day);const f=F();for(const k of ['dur','remind','priority','list','notes'])f[k].value=i?.[k]??'';f.note.checked=!!i?.note;
  wizard=!i&&tab==='Habits';step=0;steps();chips()};
 $('#form').addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-w]');if(!b)return;const f=F();
- if(b.dataset.k){f[b.dataset.k].value=b.dataset.x;chips()}else{if(b.dataset.w==='next'&&!f.title.value.trim())return alert('Give it a name first.');step+=b.dataset.w==='next'?1:-1;steps()}});
+ if(b.dataset.k){f[b.dataset.k].value=b.dataset.v;chips()}else{if(b.dataset.w==='next'&&!f.title.value.trim())return alert('Give it a name first.');step+=b.dataset.w==='next'?1:-1;steps()}});
 task=(i,d)=>{const s=i.subs||[],n=s.filter(x=>i.sd[d+'|'+x]).length;
  return `<div class="row" style="margin-top:10px">${i.note?'<span class="circ">📝</span>':tick(i,d)}<span class="grow" data-a="edit" data-id="${i.id}">${esc(i.title)} ${flag(i)}<br><small>${[i.time,view==='All tasks'?fmt(d):'',i.notes?'🗒':''].filter(Boolean).join(' · ')}</small></span><small>${s.length?n+'/'+s.length:''} ›</small></div>`+s.map((x,k)=>`<label class="row" style="margin:8px 0 0 44px"><input type="checkbox" data-a="box" data-n="${k}" ${at(i,d)} ${i.sd[d+'|'+x]?'checked':''}>${esc(x)}</label>`).join('')};
 const group=(name,l,d)=>l.length?`<details open><summary><small>${esc(name)} ${l.length}</small></summary>${l.map(i=>task(i,d||i.date)).join('')}</details>`:'';
