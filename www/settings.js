@@ -22,6 +22,7 @@ $('#set').innerHTML=`<div class="row"><button type="button" data-a="shut" class=
  sgroup('Look',[srow('palette','Appearance','<span class="val" id="themeval"></span>','<button type="button" data-x="themes"','</button>')])+
  sgroup('Calendar',[srow('event','Week starts on',`<select id="week">${opts(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((n,k)=>[k,n]))}</select>`),
   srow('today','Schedule start date','<input type="date" id="start">'),srow('alarm','Wake up','<input type="time" id="wake">'),srow('bed','Wind down','<input type="time" id="sleep">')])+
+ sgroup('Tasks',[srow('check','Swipe a task right',`<select id="swipeR">${opts(Object.entries(SWIPE).map(([k,v])=>[k,v.label]))}</select>`),srow('redo','Swipe a task left',`<select id="swipeL">${opts(Object.entries(SWIPE).map(([k,v])=>[k,v.label]))}</select>`)])+
  sgroup('Your data',[btn('data-a="backup"','ios_share','Share backup'),srow('restore','Restore backup','<input type="file" id="restore">'),btn('data-x="archived"','archive','Archived items')]);
 // Clear the file input shortly after use so choosing the same file again fires a change event.
 $('#restore').addEventListener('change',e=>setTimeout(()=>e.target.value='',500));

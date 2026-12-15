@@ -34,9 +34,12 @@ const THEMES=[
 ];
 const themeById=id=>THEMES.find(t=>t.id===id);
 
+// ---- task swipe actions (chosen in Settings) ----
+const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
+
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:''},broken=false;
-let tab='Habits',sub='Measure',view='Timeline',q='',cat='',sel=today(),editing=null;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next'},broken=false;
+let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
 // Data lives only on the device (Android Preferences, or localStorage in a browser). Besides the main copy there are
@@ -74,7 +77,7 @@ function cleanItem(r,seen){r=obj(r);const num=(v,d)=>Number.isFinite(+v)&&+v>0?+
   repeat:['once','daily','days','week'].includes(r.repeat)?r.repeat:'once',date:r.date,days:[...new Set((Array.isArray(r.days)?r.days:[]).map(Number).filter(n=>n>=0&&n<=6&&Number.isInteger(n)))],
   times:Math.min(7,Math.round(num(r.times,1))),target:num(r.target,1),multi:!meas&&r.multi?'1':'',unit:str(r.unit),time:HM.test(r.time)?r.time:'',dur:num(r.dur,0)?String(Math.round(num(r.dur,0))):'',
   remind:/^\d{1,5}$/.test(str(r.remind))?str(r.remind):'',cat:str(r.cat),list:str(r.list),notes:str(r.notes),priority:['1','2','3'].includes(str(r.priority))?str(r.priority):'',
-  skips:(Array.isArray(r.skips)?r.skips:[]).filter(d=>DATE.test(d)).slice(-400),
+  fold:r.fold===true&&r.repeat!=='once',skips:(Array.isArray(r.skips)?r.skips:[]).filter(d=>DATE.test(d)).slice(-400),
   pauses:(Array.isArray(r.pauses)?r.pauses:[]).map(obj).filter(p=>DATE.test(p.from)&&(p.to===''||DATE.test(p.to))).map(p=>({from:p.from,to:p.to})).slice(-100),
   recur:r.repeat==='once'&&RECUR.test(r.recur)?r.recur:'',recurFrom:r.repeat==='once'&&RECUR.test(r.recur)&&r.recurFrom==='completion'?'completion':'',
   note:r.note===true,slot:r.slot===true,subs:(Array.isArray(r.subs)?r.subs:[]).map(str).filter(Boolean),log,sd}}
@@ -82,7 +85,7 @@ function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new 
  items=fix(o.items),archive=fix(arch),anchors={};
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
-  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive}}}
+  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive}}}
 // Fills in anything missing on items loaded from older versions. Runs on every render, so it must stay cheap.
 function repair(){db.archive=db.archive||[];for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
 
@@ -101,7 +104,21 @@ function nextDate(i,from=today()){if(!isRecurring(i))return null;if(i.recurFrom=
 // Finish the current round of a repeating task: forget this round's ticks and move to the next date.
 function advance(i){const d=i.date;delete i.log[d];for(const k of Object.keys(i.sd))if(k.startsWith(d+'|'))delete i.sd[k];i.lastDone=today();i.date=nextDate(i)}
 // Mark an item done for a day (used by notification actions); repeating tasks move on.
-function complete(i,d){i.log[d]=Math.max(val(i,d),i.type==='measure'||i.multi?i.target:1);if(isRecurring(i))advance(i)}
+function complete(i,d){const was=i.date;i.log[d]=Math.max(val(i,d),i.type==='measure'||i.multi?i.target:1);if(isRecurring(i)){advance(i);if(d!==was)delete i.log[d]}}
+// Moves a task to another day and takes its tick and sub-task ticks along.
+function rescheduleTo(i,to){const from=i.date;if(!to||from===to)return;
+ if(i.log[from]!==undefined){i.log[to]=i.log[from];delete i.log[from]}
+ for(const s of i.subs||[]){const a=from+'|'+s;if(a in i.sd){i.sd[to+'|'+s]=i.sd[a];delete i.sd[a]}}
+ i.date=to}
+// Why a task cannot be moved back to `to` (empty when it can).
+function moveBackError(i,to){if(!DATE.test(to||'')||isNaN(date(to)))return 'Pick a valid day.';
+ if(to>=i.date)return `Pick a day before ${fmt(i.date)}.`;
+ if(to<add(today(),-365))return 'That is more than a year ago.';
+ if(isRecurring(i)&&i.lastDone&&to<=i.lastDone)return `It was last finished on ${fmt(i.lastDone)}. Pick a later day.`;
+ return ''}
+// Finish a task today although it is scheduled for another day (planned for tomorrow, done now).
+// A repeating task keeps its rhythm; a one-off task simply moves to today.
+function doneToday(i){const t=today();if(isRecurring(i)){complete(i,t);return}rescheduleTo(i,t);complete(i,t)}
 
 const val=(i,d)=>i.log[d]||0,done=(i,d)=>val(i,d)>=(i.type==='measure'||i.multi?i.target:1);
 const count=(i,d)=>W.filter((_,n)=>done(i,add(monday(d),n))).length;

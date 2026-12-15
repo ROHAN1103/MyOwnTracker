@@ -13,7 +13,7 @@ document.body.insertAdjacentHTML('beforeend','<dialog id="pop" aria-label="Optio
 // toast(message) auto-hides; toast(message,{label,fn}) shows an action button and stays a little longer.
 const toast=(m,act)=>{document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';const s=document.createElement('span');s.textContent=m;t.append(s);
  if(act){t.classList.add('act');const b=document.createElement('button');b.type='button';b.textContent=act.label;b.onclick=()=>{t.remove();act.fn()};t.append(b)}
- ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(t);setTimeout(()=>t.remove(),act?6000:2500)};
+ ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(t);setTimeout(()=>t.remove(),act?act.ms||6000:2500)};
 window.alert=toast;
 // ask(title,text,okLabel,danger) resolves true when confirmed, false on cancel, Escape or the back button.
 function ask(title,text,ok='Confirm',danger=false){return new Promise(res=>{const d=$('#ask');d.returnValue='';
@@ -22,11 +22,16 @@ function ask(title,text,ok='Confirm',danger=false){return new Promise(res=>{cons
  d.addEventListener('close',()=>fin(d.returnValue==='1'),{once:true});
  d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>fin(b.value==='1')));d.showModal()})}
 // Runs a change, saves, re-renders and offers Undo (restores a snapshot of all data taken just before).
-function undoable(msg,fn){const snap=JSON.stringify(db);fn();save();render();toast(msg,{label:'Undo',fn:()=>{db=JSON.parse(snap);save();render()}})}
+function undoable(msg,fn,ms){const snap=JSON.stringify(db);fn();save();render();toast(msg,{label:'Undo',ms,fn:()=>{db=JSON.parse(snap);save();render()}})}
 const pop=h=>{$('#pop').innerHTML=h;if(!$('#pop').open)$('#pop').showModal()};
 
 // ---- log sheet (measurable habits) ----
 function logSheet(i,d){pop(`<div class="row"><h2 class="grow">Log ${esc(i.title)}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><div class="row"><input id="amt" type="number" min="0" step="any" inputmode="decimal" value="${val(i,d)}" style="font-size:36px;width:100%"><b>${esc(i.unit)}</b></div><p><small>Target: ${i.target} ${esc(i.unit)} · ${fmt(d)}</small></p><div class="row">${[1,5,10].map(n=>`<button class="grow" data-x="plus" data-v="${n}">+${n}</button>`).join('')}</div><button class="btn-save" data-x="log" data-id="${i.id}" data-d="${d}">${svg('check')}Log</button>`)}
+
+// ---- move back: pick an earlier day for a task (for example, planned for tomorrow but finished today) ----
+function backSheet(i){const t=today(),y=add(t,-1),opts=[];if(i.date>t)opts.push([t,'Today']);if(y<i.date)opts.push([y,'Yesterday']);
+ pop(`<div class="row"><h2 class="grow">Move back</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><p><small>${esc(i.title)} is planned for <b>${fmt(i.date,{weekday:'short',day:'numeric',month:'short'})}</b>. Choose an earlier day.</small></p>${opts.map(([d,l])=>`<button data-x="backto" data-id="${i.id}" data-v="${d}">${l}<small>${fmt(d)}</small></button>`).join('')}<button data-x="backpick" data-id="${i.id}">Pick a date…</button><input type="hidden" id="mbdate" data-kind="date" data-id="${i.id}"><button data-x="close" class="btn-cancel">Cancel</button>`)}
+
 
 // ---- stats sheet (habits) ----
 // "Strongest on Sat (92%), weakest on Mon (40%)" once there is enough history to say so.
@@ -84,11 +89,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
  const {x,a,id,d,v}=b.dataset,i=db.items.find(z=>z.id===id),end=(msg,fn)=>{$('#pop').close();undoable(msg,fn)},done_=()=>{$('#pop').close();save();render()};
  if(a==='set'||a==='reset'){if(d>today())return alert('That day has not arrived yet.');if(a==='set'){if(i.type==='measure')return logSheet(i,d)}else ask('Reset this day?',`${i.title} on ${fmt(d)} goes back to zero.`,'Reset',true).then(ok=>ok&&undoable('Day reset',()=>{i.log[d]=0}));return}
  if(x==='close')return $('#pop').close();
- if(x==='menu'){const habit=i.repeat!=='once',t=today(),skipT=(i.skips||[]).includes(t),paused=!!pausedOn(i,t);
-  return pop(`<h3>${esc(i.title)}</h3>${[['edit','edit','Edit'],...habit?[['stats','bar_chart','Stats'],skipT?['unskip','restore','Unskip today']:['skip','redo','Skip today'],paused?['resume','play_arrow','Resume']:['pause','pause','Pause…']]:[],['share','ios_share','Share'],['archive','archive','Archive'],['delete','delete','Delete']].map(([k,ic,t])=>`<button data-x="${k}" data-id="${id}" class="${k==='delete'?'danger':''}">${svg(ic)}${t}</button>`).join('')}<button data-x="close" class="btn-cancel">Cancel</button>`)}
+ if(x==='menu'){const habit=i.repeat!=='once',t=today(),skipT=(i.skips||[]).includes(t),paused=!!pausedOn(i,t),fut=!habit&&i.date>t,dn=!habit&&done(i,i.date);
+  const items=[['edit','edit','Edit'],
+   ...habit?[['stats','bar_chart','Stats'],skipT?['unskip','restore','Unskip today']:['skip','redo','Skip today'],paused?['resume','play_arrow','Resume']:['pause','pause','Pause…']]
+    :[dn?['undone','restore','Mark not done']:['done','check',fut?`Done today (planned ${fmt(i.date)})`:'Mark done'],['next','redo','Move to next day'],['back','arrow_back','Move back…']],
+   ['share','ios_share','Share'],['archive','archive','Archive'],['delete','delete','Delete']];
+  return pop(`<h3>${esc(i.title)}</h3>${items.map(([k,ic,l])=>`<button data-x="${k}" data-id="${id}" class="${k==='delete'?'danger':''}">${svg(ic)}${l}</button>`).join('')}<button data-x="close" class="btn-cancel">Cancel</button>`)}
  if(x==='edit'){$('#pop').close();return open(i)}
  if(x==='themes')return themesSheet();
  if(x==='settheme'){db.theme=v;theme();save();return themesSheet()}
+ if(x==='done')return end(i.date>today()?'Done today':isRecurring(i)?'Done. Next: '+fmt(nextDate(i)):'Done',()=>i.date>today()?doneToday(i):complete(i,i.date));
+ if(x==='undone')return end('Marked not done',()=>{i.log[i.date]=0});
+ if(x==='next')return end('Moved to '+fmt(add(i.date,1)),()=>rescheduleTo(i,add(i.date,1)));
+ if(x==='back')return backSheet(i);
+ if(x==='backto'){const err=moveBackError(i,v);if(err)return alert(err);return end('Moved back to '+fmt(v),()=>rescheduleTo(i,v))}
+ if(x==='backpick'){const el=$('#mbdate');el.value=add(i.date,-1);return choose(el)}
  if(x==='templates')return templatesSheet();
  if(x==='addtemplates')return addTemplates();
  if(x==='stats')return statsSheet(i);

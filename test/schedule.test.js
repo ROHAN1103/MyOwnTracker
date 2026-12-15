@@ -295,3 +295,55 @@ test('fmt() and add() are cached but give exactly the uncached answers, fast', (
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   assert.ok(ms < 150, `20,000 formatted dates took ${ms.toFixed(0)} ms (uncached this took well over a second)`);
 });
+
+test('sanitize keeps the fold state of habits only', () => {
+  const clean = o => JSON.parse(run(`JSON.stringify(sanitize({items:[${JSON.stringify({ title: 'x', date: '2024-01-01', ...o })}]}).data.items[0])`));
+  assert.equal(clean({ repeat: 'daily', fold: true }).fold, true);
+  assert.equal(clean({ repeat: 'daily', fold: 'yes' }).fold, false);
+  assert.equal(clean({ repeat: 'once', fold: true }).fold, false);
+});
+
+test('rescheduleTo: moves the task with its tick and sub-task ticks', () => {
+  s.ctx.__i = item({ repeat: 'once', date: '2024-05-10', subs: ['a', 'b'], log: { '2024-05-10': 1 }, sd: { '2024-05-10|a': true, '2024-05-10|b': false } });
+  run("rescheduleTo(__i,'2024-05-09')");
+  assert.equal(s.ctx.__i.date, '2024-05-09'); assert.deepEqual(JSON.parse(run('JSON.stringify(__i.log)')), { '2024-05-09': 1 });
+  assert.deepEqual(JSON.parse(run('JSON.stringify(__i.sd)')), { '2024-05-09|a': true, '2024-05-09|b': false });
+  run("rescheduleTo(__i,'2024-05-09')");                                              // same day: nothing happens
+  assert.equal(s.ctx.__i.date, '2024-05-09');
+});
+
+test('moveBackError: validation of "move back"', () => {
+  const t = run('today()'), d = n => run(`add('${t}',${n})`);
+  s.ctx.__i = item({ repeat: 'once', date: d(1) });                                    // scheduled for tomorrow
+  assert.equal(run(`moveBackError(__i,'${t}')`), '');                                  // back to today: fine
+  assert.equal(run(`moveBackError(__i,'${d(-3)}')`), '');
+  assert.match(run(`moveBackError(__i,'${d(1)}')`), /before/);                         // same day is not "back"
+  assert.match(run(`moveBackError(__i,'${d(2)}')`), /before/);                         // later is not back either
+  assert.match(run(`moveBackError(__i,'${d(-400)}')`), /year/);
+  assert.match(run("moveBackError(__i,'')"), /valid/); assert.match(run("moveBackError(__i,'2024-13-45')"), /valid/);
+  s.ctx.__i = item({ repeat: 'once', date: d(7), recur: '1w', lastDone: d(-1) });      // repeating: not before the last time it was finished
+  assert.match(run(`moveBackError(__i,'${d(-1)}')`), /last finished/);
+  assert.equal(run(`moveBackError(__i,'${t}')`), '');
+});
+
+test('doneToday: planned for tomorrow, finished today', () => {
+  const t = run('today()'), d = n => run(`add('${t}',${n})`);
+  s.ctx.__i = item({ repeat: 'once', date: d(1), subs: ['a'], sd: { [d(1) + '|a']: true } });
+  run('doneToday(__i)');
+  assert.equal(s.ctx.__i.date, t); assert.equal(run('done(__i,today())'), true);
+  assert.equal(s.ctx.__i.sd[t + '|a'], true); assert.equal(Object.keys(s.ctx.__i.log).join(), t);
+  // a repeating task keeps its rhythm: it moves on from its own schedule and leaves no stray tick on today
+  s.ctx.__i = item({ repeat: 'once', date: d(1), recur: '1w' });
+  run('doneToday(__i)');
+  assert.equal(s.ctx.__i.date, d(8)); assert.equal(Object.keys(s.ctx.__i.log).length, 0);
+  assert.equal(s.ctx.__i.lastDone, t);
+});
+
+test('swipe settings: defaults and validation in backups', () => {
+  const sw = o => JSON.parse(run(`JSON.stringify((d=>[d.swipeR,d.swipeL])(sanitize({items:[],${o}}).data))`));
+  assert.deepEqual(sw(''), ['complete', 'next']);
+  assert.deepEqual(sw("swipeR:'delete',swipeL:'archive'"), ['delete', 'archive']);
+  assert.deepEqual(sw("swipeR:'none',swipeL:'none'"), ['none', 'none']);
+  assert.deepEqual(sw("swipeR:'explode',swipeL:42"), ['complete', 'next']);
+  assert.deepEqual(sw("swipeR:'constructor'"), ['complete', 'next']);
+});

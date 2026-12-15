@@ -1,28 +1,143 @@
-# Daytrack: build and publish
-1. Push this whole folder to GitHub (GitHub Desktop keeps the hidden .github folder).
-2. Actions tab > build > download test-apk and install it on your phone.
-3. Make a signing key (keep it and the password safe):
+# Daytrack
+
+A private habit, plan and task tracker for Android. It works completely offline: no account, no network access, no analytics, and no permissions needed to use it. Everything is stored on the phone.
+
+Built with plain HTML, CSS and JavaScript (no framework, no bundler) and packaged for Android with [Capacitor](https://capacitorjs.com/).
+
+> **Status:** release candidate. The logic is covered by automated tests and the screens by a headless-browser run, but the Android-specific behaviour (notifications, gestures, low-end performance) still needs testing on real phones. See [Status and known limitations](#status-and-known-limitations).
+
+## Features
+
+**Habits** (the first tab)
+- **Today**: one compact row per habit that is due today, with a progress bar and a quick tick, `+ / −` or log button. A header shows how many are done.
+- **Measure**, **Tick** and **Weekly** views with history grids: a 7-week table of amounts with averages and a best week, an 18-week heatmap with a legend and partial shading, and a week strip.
+- Yes/No habits, several-times-a-day habits ("8 glasses of water"), measurable habits (km, pages, minutes), selected weekdays, and weekly goals ("3 times a week").
+- Streaks, a 30-day rate, best streak, strongest and weakest weekday, and a per-habit stats sheet.
+- **Skip** a day or **pause** a habit without breaking the streak.
+- Cards fold to a single row; "Collapse all" folds them all.
+- Starter templates on first launch.
+
+**Plan**
+- A day timeline with wake-up and wind-down anchors, planned slots with durations, free-time gaps, and a "now" line.
+
+**Tasks**
+- Timeline and All-tasks views, priorities, lists, notes, due times and sub-tasks (edit in place, reorder, paste a list).
+- Repeating tasks (daily, weekly, monthly, yearly, from the schedule or from the day you finish).
+- **Swipe actions** you choose in Settings: complete, move to next day, archive or delete, each with Undo.
+- A tap opens the task menu, including **Done today** for a task planned for a later day and a validated **Move back…**.
+
+**Everywhere**
+- Undo for destructive or bulk actions.
+- Optional reminders with **Done** and **Snooze** buttons on the notification.
+- Ten colour themes, including **Pure black** and **Pure white**, applied before first paint.
+- Back-up and restore as a file, with validation on restore.
+
+## Privacy and data safety
+
+- **No network.** The app declares no `INTERNET` permission, and a Content-Security-Policy in `www/index.html` blocks every network request.
+- **No permission prompts** to use the app. Android only asks to show notifications if you pick a reminder, and everything else keeps working if you decline.
+- **Local storage only** (Android Preferences; `localStorage` in a browser). Two rolling backups are kept (`daytrack.bak1`, `daytrack.bak2`). If the main copy is damaged, the app recovers from them automatically and keeps the damaged copy as `daytrack.damaged`. If nothing readable exists, it refuses to overwrite anything.
+- **Sharing is explicit.** Data leaves the device only when you tap Share on a plan, habit or backup. Android's own device backup may also copy app data to your Google account; see [PRIVACY.md](PRIVACY.md).
+
+## Try it in a browser
+
+No build step is needed. From the project folder:
+
+```
+npx serve www
+```
+
+Open the address it prints (usually `http://localhost:3000`) and switch to a phone-sized viewport in DevTools (F12, then Ctrl+Shift+M). You can also open `www/index.html` directly.
+
+In a browser, data lives in `localStorage` under the keys `daytrack`, `daytrack.bak1`, `daytrack.bak2` and `daytrack.theme`; delete them to start fresh. Notifications and the native share sheet only work in the Android app.
+
+## Tests and tools
+
+```
+npm test
+```
+
+runs the unit tests (`node --test`, Node 22 or newer; nothing to install). They load the real scripts into a sandbox with a stubbed DOM and cover scheduling and streaks, backup validation, storage recovery, reminders, repeating tasks, skip/pause, swipe and move rules, templates and theme legibility.
+
+Developer tools (they need Chrome or Edge installed; none are part of the app):
+
+| Command | What it does |
+|---|---|
+| `node tools/snapshot.js out.json` | Drives every screen and flow in headless Chrome from seeded data and writes the results. |
+| `node tools/diff.js a.json b.json` | Compares two snapshot runs; use it to check a refactor changes no markup. |
+| `node tools/shots.js <dir> <theme> [scene]` | Phone-sized screenshots of the main screens in any theme (for example `node tools/shots.js shots black`). |
+| `node tools/perf.js` | Times the render functions with 30 habits and 3 years of history. |
+
+## Project layout
+
+```
+www/            the whole app (plain scripts; load order is in index.html)
+  boot.js       applies the saved theme before first paint
+  core.js       state, storage and recovery, backup validation, schedule logic (no DOM)
+  icons.js      icon paths (Material Icons)
+  swipe.js      swipe gestures on task cards
+  sheets.js     pickers, sheets, toasts, ask() confirmation and undoable()
+  templates.js  starter habits
+  form.js       the add/edit dialog and new-habit wizard
+  views.js      Habits, Plan and Tasks HTML and render()
+  settings.js   themes and the settings dialog
+  reminders.js  local notifications, Done and Snooze actions
+  main.js       page-level events, back button, startup
+  theme.css     all styling and the theme palettes
+test/           unit tests
+tools/          developer tools (above)
+android/        the Capacitor Android project
+.github/        CI workflow
+```
+
+### How it fits together
+
+- **State** is one object, `db`, saved as a single JSON document. Every change calls `save()`, which writes the data and reschedules reminders.
+- **Rendering** is string templates in `views.js`; `render()` rebuilds the current screen after each change. Date formatting and arithmetic are cached, so a full render takes a few milliseconds even with years of history.
+- **Items** are habits and tasks in `db.items`. Key fields: `id`, `title`, `icon`, `color`, `type` (`check` or `measure`), `repeat` (`once`, `daily`, `days`, `week`), `date`, `target`, `unit`, `time`, `dur`, `remind`, `notes`, `subs`, `recur`, plus `log` (day → amount), `sd` (sub-task ticks), `skips`, `pauses` and `fold`. A task is an item with `repeat: 'once'`.
+- **Notes** are the `notes` field of the item, stored with everything else and included in backups.
+- **Backups** are the same JSON, validated and normalized by `sanitize()` in `core.js` before anything is restored.
+- **Themes**: add an entry to `THEMES` in `core.js` and a matching block in `theme.css`; `test/themes.test.js` checks they agree and are readable.
+- **Changes that touch screens**: run `node tools/snapshot.js` before and after and diff the results.
+
+## Build the Android app
+
+Requirements: Node 22, Java 21 and the Android SDK (or just use the CI workflow below).
+
+```
+npm ci
+npx cap sync android
+cd android
+./gradlew assembleDebug        # android/app/build/outputs/apk/debug/
+```
+
+The app id is `com.maverick.daytrack`. The minimum Android version is 7.0 (API 24).
+
+### Continuous integration
+
+`.github/workflows/build.yml` runs on every push: `npm test`, then a debug APK (artifact `test-apk`). The version code is set from the run number (`100 + run number`), so uploads always increase; local builds use `8` unless you pass `-PversionCode=N`.
+
+### Publishing to Google Play
+
+1. Make a signing key and keep it and its password safe:
+   ```
    keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
    base64 -w0 upload.jks
-4. Settings > Secrets and variables > Actions: add KEYSTORE_B64 and KEYSTORE_PASSWORD, run again, download play-bundle (.aab).
-5. Play Console: create the app, upload the .aab, add the privacy policy link, Data safety, content rating, screenshots, 512px icon, 1024x500 feature graphic.
-6. New personal accounts: closed test with 12+ testers for 14 days before production.
-The CI build sets versionCode automatically (100 + the run number), and runs `npm test` first. Local builds use 8 unless you pass `-PversionCode=N`.
+   ```
+2. In the GitHub repository, add the secrets `KEYSTORE_B64` (the base64 output) and `KEYSTORE_PASSWORD`, then run the workflow again. It produces `play-bundle` (an `.aab`).
+3. In the Play Console create the app, upload the bundle, and add the privacy policy link, Data safety form, content rating, screenshots, a 512 px icon and a 1024×500 feature graphic.
+4. New personal developer accounts must run a closed test with at least 12 testers for 14 days before production.
+5. Fill in the contact email in `PRIVACY.md` first (it currently reads `ADD-YOUR-EMAIL`).
 
-## Code layout (www/)
-Plain scripts, no build step. Load order is in `index.html`.
-- `core.js` state, storage, backup validation (`sanitize`), schedule logic (`due`, `streak`, stats). No DOM work.
-- `icons.js` icon paths. `templates.js` starter habits (first launch and empty screen). `sheets.js` pickers, sheets, toasts, `ask()` confirmation and `undoable()`.
-- `form.js` the add/edit dialog and new-habit wizard. `views.js` Habits / Plan / Tasks HTML and `render()`.
-- `boot.js` applies the saved theme before first paint. `settings.js` (themes, settings dialog), `reminders.js`, `main.js` (events, back button, startup).
-- Themes: add one to `THEMES` in `core.js` and a matching block in `theme.css`; `test/themes.test.js` checks they agree and are legible.
+## Status and known limitations
 
-## Tests
-- `npm test` runs the unit tests for the schedule, backup and reminder logic (`test/`).
-- `node tools/snapshot.js out.json` renders every screen in headless Chrome from seeded data; `node tools/diff.js a.json b.json` compares two runs. Use them to check a refactor changes no markup.
+- **Verified:** unit tests, a headless-Chrome run of every screen and flow, performance with large data, and that the page loads under the offline policy.
+- **Not yet verified on real devices:** notification reminders and their Done/Snooze buttons, swipe gestures with a finger, behaviour on low-end phones and under aggressive battery savers, TalkBack and large-text accessibility, and the launch splash with the Pure-black theme.
+- The data format has a single schema version (`v: 1`) and no migration step yet.
+- The text is English only (dates follow the phone's language).
+- Release builds are not minified.
+- There is no crash reporting, by design: the app never uses the network.
 
-## Offline and data safety
-- No `INTERNET` permission, and a Content-Security-Policy (`index.html`) that blocks every network request.
-- No permission is needed to use the app. Android asks to show notifications only when someone first picks a reminder.
-- Data is stored in the app's private storage. Two rolling local backups (`daytrack.bak1`, `daytrack.bak2`) are kept, and a damaged main copy is recovered from them automatically; the unreadable copy is kept as `daytrack.damaged`. If nothing readable exists the app refuses to overwrite it.
-- Backups shared from Settings are validated on restore, and a restore can be undone.
+## Licences
+
+The app's own code has no licence file yet; add one before making the repository public. Fonts are under the SIL Open Font License (`www/fonts/OFL-*.txt`) and the icons are from Material Icons under the Apache License 2.0 (`www/ICONS-LICENSE.txt`).

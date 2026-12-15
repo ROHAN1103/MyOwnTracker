@@ -3,21 +3,28 @@ async function share(name,text,file){try{if(!P)return alert(text);if(!file)retur
 
 document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,id,d,t,n,v}=b.dataset,i=db.items.find(x=>x.id===id);
  if(a==='new')return open(null,t,v);if(a==='edit')return open(i);if(a==='close')return $('#dlg').close();if(a==='shut')return $('#set').close();
- if(a==='settings'){$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
+ if(a==='settings'){$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;$('#swipeR').value=db.swipeR;$('#swipeL').value=db.swipeL;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
  if(a==='backup')return share('daytrack-backup.json',JSON.stringify(db),true);
  if(a==='share')return share('',[fmt(sel),...db.items.filter(x=>due(x,sel)).map(x=>`${done(x,sel)?'✓':'○'} ${x.time||''} ${x.title}`)].join('\n'));
  if(a==='del'){const it=editing;return ask('Delete this?',`"${it.title}" and all its history will be removed.`,'Delete',true).then(ok=>{if(!ok)return;$('#dlg').close();undoable('Deleted',()=>{db.items=db.items.filter(x=>x!==it)})})}
  if(a==='tab')tab=v;else if(a==='sub')sub=v;else if(a==='view')view=v;else if(a==='cat')cat=cat===v?'':v;else if(a==='day')sel=v;
+ else if(a==='fold'){i.fold=!i.fold;save()}
+ else if(a==='foldall'){const l=habitList(),open=l.some(x=>!x.fold);l.forEach(x=>x.fold=open);save()}
  else if(a==='anchor'){db.anchors[v]=!db.anchors[v];save()}
- else if(a==='move')return undoable('Moved unfinished tasks to the next day',()=>{db.items.filter(x=>x.repeat==='once'&&x.date===v&&!done(x,v)).forEach(x=>{const to=add(v,1);if(x.log[v])x.log[to]=x.log[v];(x.subs||[]).forEach(s=>x.sd[to+'|'+s]=x.sd[v+'|'+s]);x.date=to})});
+ else if(a==='move'){const l=db.items.filter(x=>x.repeat==='once'&&!x.slot&&!x.note&&x.date===v&&!done(x,v));   // the same tasks the timeline shows for that day
+  if(!l.length)return toast('No unfinished tasks to move');
+  return undoable(`Moved ${l.length} task${l.length>1?'s':''} to ${fmt(add(v,1))}`,()=>l.forEach(x=>rescheduleTo(x,add(v,1))),10000)}
  else{if(d>today())return alert('That day has not arrived yet.');
   if(a==='tick'&&isRecurring(i)&&!done(i,d))return undoable('Done. Next: '+fmt(nextDate(i)),()=>complete(i,d));
   if(a==='tick')i.log[d]=done(i,d)?0:val(i,d)+1;if(a==='minus')i.log[d]=Math.max(0,val(i,d)-1);
   if(a==='box')i.sd[d+'|'+i.subs[n]]=b.checked;save()}
  render();if(a==='tick'||a==='minus')celebrate()};
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-a=fold]')){e.preventDefault();e.target.click()}});
 document.oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('#list').innerHTML=list()}};
 document.onchange=e=>{const x=e.target;
  if(x.id==='week'){db.week=+x.value;save();render();return}
+ if(x.id==='swipeR'||x.id==='swipeL'){db[x.id]=x.value;save();render();return}
+ if(x.id==='mbdate'){const i=db.items.find(z=>z.id===x.dataset.id);if(!i)return;const err=moveBackError(i,x.value);if(err)return alert(err);$('#pop').close();return undoable('Moved back to '+fmt(x.value),()=>rescheduleTo(i,x.value))}
  if(x.form?.id==='form')return sync();
  if(x.id==='jump'&&x.value){sel=x.value;render()}
  if(['start','wake','sleep'].includes(x.id)&&x.value){db[x.id]=x.value;save();render()}
@@ -27,7 +34,7 @@ document.onchange=e=>{const x=e.target;
 function celebrate(){const t=today(),h=habitsToday(t);if(h.total&&h.done===h.total&&db.celebrated!==t){db.celebrated=t;save();toast('All done for today 🎉')}}
 
 // Swipe sideways on the Habits tab to move between Measure / Tick / Weekly.
-const TABS=['Measure','Tick','Weekly'];let x0=null,y0=0;
+const TABS=['Today','Measure','Tick','Weekly'];let x0=null,y0=0;
 $('#main').addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
 $('#main').addEventListener('pointerup',e=>{if(x0===null||tab!=='Habits')return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return;const n=TABS.indexOf(sub)+(dx<0?1:-1);if(TABS[n]){sub=TABS[n];render()}});
 
@@ -36,7 +43,7 @@ let quit=0;const App=P&&Capacitor.Plugins.App;
 function goBack(){for(const id of ['#ask','#opt','#icons','#wheel','#pop','#set'])if($(id).open)return $(id).close();
  if(dlg.open){if(dlg.classList.contains('expand'))return dlg.classList.remove('expand');if(wizard&&step){step--;return steps()}
   if(F().title.value&&shot()!==snap)return void ask('Discard changes?','What you entered will be lost.','Discard',true).then(ok=>ok&&dlg.close());return dlg.close()}
- if(tab!=='Habits'){tab='Habits';return render()}if(sub!=='Measure'){sub='Measure';return render()}
+ if(tab!=='Habits'){tab='Habits';return render()}if(sub!=='Today'){sub='Today';return render()}
  if(Date.now()-quit<2000)return App?.exitApp();quit=Date.now();toast('Swipe back again to exit')}
 App?.addListener('backButton',goBack);
 document.addEventListener('click',e=>{if(e.target.closest('[data-nav]')){e.stopPropagation();goBack()}},true);

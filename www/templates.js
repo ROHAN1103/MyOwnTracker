@@ -14,6 +14,6 @@ function templatesSheet(){pop(`<div class="row"><h2 class="grow">Start with a fe
 function addTemplates(){const picked=[...document.querySelectorAll('#pop [name=tpl]:checked')].map(x=>TEMPLATES[+x.value]);
  if(!picked.length)return alert('Tick at least one habit.');
  const seen=new Set(db.items.map(i=>i.id)),made=picked.map(t=>cleanItem({...t,date:today(),days:[],subs:[],log:{},sd:{}},seen)).filter(Boolean);
- $('#pop').close();undoable(`Added ${made.length} habit${made.length>1?'s':''}`,()=>{db.items.push(...made);tab='Habits';sub='Measure'})}
+ $('#pop').close();undoable(`Added ${made.length} habit${made.length>1?'s':''}`,()=>{db.items.push(...made);tab='Habits';sub='Today'})}
 // First launch only: offer the starter habits once.
 function firstRun(){if(db.onboarded||db.items.length||db.archive.length)return;db.onboarded=true;save();templatesSheet()}

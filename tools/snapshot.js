@@ -185,11 +185,117 @@ render();const card=$('#main').innerHTML;put('ST-card','prog='+/class="prog"/.te
 c9('#main [data-a=box][data-n="0"]');put('ST-tick-sub','sd='+JSON.stringify(task.sd)+'|progress='+(($('#main .prog i')||{}).style||{}).width);
 db.items=[];
 }catch(e){put('ERROR9',String(e&&e.stack||e))}
+try{
+const c10=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()};
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today(),mk=(id,o)=>Object.assign({id,title:id,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:''},o);
+const keep=db.items;db.items=[mk('m1',{}),mk('m2',{subs:['x'],sd:{[t+'|x']:true}}),mk('mslot',{slot:true,time:'10:00'}),mk('mnote',{note:true}),mk('mdone',{log:{[t]:1}})];
+tab='Tasks';view='Timeline';render();c10('[data-a=move][data-v="'+t+'"]');
+const dates=()=>Object.fromEntries(db.items.map(x=>[x.id,x.date===t?'today':x.date===add(t,1)?'tomorrow':x.date]));
+put('MV-moved',JSON.stringify(dates())+'|toast='+document.querySelector('.toast span').textContent+'|sdMoved='+db.items[1].sd[add(t,1)+'|x']);
+put('MV-undo-offered','undo='+!!document.querySelector('.toast.act button'));
+document.querySelector('.toast.act button').click();put('MV-undo',JSON.stringify(dates()));
+c10('[data-a=move][data-v="'+add(t,3)+'"]');put('MV-nothing-to-move',(document.querySelector('.toast span')||{}).textContent+'|undoButton='+!!document.querySelector('.toast.act button'));
+db.items=keep;
+}catch(e){put('ERROR10',String(e&&e.stack||e))}
+try{
+const c11=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today(),keep=db.items;
+const mk=(id,o)=>Object.assign({id,title:'H '+id,icon:'i:star',color:'#78b0ff',type:'check',repeat:'daily',date:add(t,-20),target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+db.items=[mk('a',{}),mk('b',{log:{[t]:1}}),mk('m',{type:'measure',target:5,unit:'km',log:{[t]:2}}),mk('w',{multi:'1',target:3}),mk('p',{pauses:[{from:add(t,-2),to:''}]}),mk('f',{date:add(t,5)}),mk('t1',{repeat:'once',date:t})];
+sub='Today';tab='Habits';render();
+put('TD-default-tab','sub='+sub+'|selectedTab='+document.querySelector('[role=tab][aria-selected=true]').textContent);
+put('TD-header',txt('.todayhead b')+'|rows='+document.querySelectorAll('.trow').length+'|offRows='+document.querySelectorAll('.trow.isoff').length+'|sechead='+txt('.sechead'));
+put('TD-no-future-or-tasks',!/H f|H t1/.test($('#main').textContent));
+c11('.trow [data-a=tick][data-id=a]');put('TD-tick',txt('.todayhead b')+'|a done='+(db.items[0].log[t]===1)+'|btn.ok='+document.querySelector('.trow [data-id=a].ok')+'');
+c11('.trow [data-a=tick][data-id=a]');put('TD-untick',txt('.todayhead b')+'|a log='+db.items[0].log[t]);
+c11('.trow [data-a=tick][data-id=w]');c11('.trow [data-a=tick][data-id=w]');put('TD-multi',txt('.trow:has([data-id=w]) .amt')+'|log='+db.items[3].log[t]);
+c11('.trow [data-a=minus][data-id=w]');put('TD-multi-minus',db.items[3].log[t]);
+c11('.trow [data-a=set][data-id=m]');put('TD-measure-opens-log-sheet','open='+$('#pop').open+'|'+(txt('#pop h2')||''));$('#pop').close();
+c11('.trow .tmain[data-id=a]');put('TD-title-opens-menu','open='+$('#pop').open+'|'+(txt('#pop h3')||''));$('#pop').close();
+// finish the day -> celebration + header
+db.items.find(x=>x.id==='a').log[t]=1;db.items.find(x=>x.id==='w').log[t]=3;db.items.find(x=>x.id==='m').log[t]=5;db.celebrated='';render();put('TD-all-done',txt('.todayhead b'));
+// nothing due
+db.items=[mk('z',{pauses:[{from:add(t,-2),to:''}]})];render();put('TD-nothing-due',txt('.todayhead b')+'|paused rows='+document.querySelectorAll('.trow.isoff').length);
+db.items=[];render();put('TD-empty-state',/data-x="templates"/.test($('#main').innerHTML));
+// folding
+db.items=[mk('a',{}),mk('b',{}),mk('c',{type:'measure',target:2,unit:'km'})];sub='Weekly';render();
+const cardsBody=()=>document.querySelectorAll('.card .g').length;
+put('FD-initial','cards='+document.querySelectorAll('.card').length+'|grids='+cardsBody()+'|label='+txt('[data-a=foldall]'));
+c11('.card [data-a=fold][data-id=a]');put('FD-one','folded='+!!document.querySelector('.card.folded')+'|fold='+db.items[0].fold+'|aria='+document.querySelector('[data-a=fold][data-id=a]').getAttribute('aria-expanded')+'|grids='+cardsBody()+'|ctlShownInWeekly='+!!document.querySelector('.card.folded [data-a=tick]'));
+c11('[data-a=foldall]');put('FD-all-collapsed','folded='+document.querySelectorAll('.card.folded').length+'|grids='+cardsBody()+'|label='+txt('[data-a=foldall]'));
+c11('[data-a=foldall]');put('FD-all-expanded','folded='+document.querySelectorAll('.card.folded').length+'|grids='+cardsBody()+'|label='+txt('[data-a=foldall]'));
+c11('.card [data-a=fold][data-id=a]');sub='Tick';render();put('FD-shared-across-tabs','a folded in Tick='+!!document.querySelector('.card.folded [data-id=a]'));
+const saved=JSON.parse(localStorage.getItem('daytrack'));put('FD-persisted',saved.items.find(x=>x.id==='a').fold);
+goBack();put('goback-to-today',sub);
+const k=document.querySelector('[data-a=fold]');sub='Measure';render();const el=document.querySelector('[data-a=fold]');el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));put('FD-keyboard','toggled='+(db.items.find(x=>x.id==='c').fold===true));
+db.items=keep;sub='Today';render();
+// page opacity must settle (enter animation is only a short fade)
+await sl(800);put('opacity-settled',getComputedStyle($('#main')).opacity);
+}catch(e){put('ERROR11',String(e&&e.stack||e))}
+try{
+const c12=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today(),keep=db.items,keepR=db.swipeR,keepL=db.swipeL;
+const mk=(id,o)=>Object.assign({id,title:'T '+id,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+const get=id=>db.items.find(x=>x.id===id);
+const ptr=(el,type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:7,pointerType:'touch',isPrimary:true}));
+const swipe=async(id,dx,dy=0)=>{const el=document.querySelector('.swipe[data-id="'+id+'"]');if(!el)throw new Error('no swipe '+id);ptr(el,'pointerdown',200,300);for(const k of [.25,.5,.75,1])ptr(el,'pointermove',200+dx*k,300+dy*k);const mid=el.querySelector('.tcard').style.transform+'|ready='+el.classList.contains('ready')+'|dir='+el.dataset.dir;ptr(el,'pointerup',200+dx,300+dy);await sl(260);return mid};
+const setup=(items)=>{db.items=items;db.swipeR='complete';db.swipeL='next';tab='Tasks';view='Timeline';sel=t;render()};
+
+// ---- settings ----
+c12('[data-a=settings]');put('SW-settings-rows','R='+$('#swipeR').value+'|L='+$('#swipeL').value+'|options='+[...$('#swipeR').options].map(o=>o.value).join(','));
+const sr=$('#swipeL');sr.value='delete';sr.dispatchEvent(new Event('change',{bubbles:true}));put('SW-settings-saved','db.swipeL='+db.swipeL+'|label='+document.querySelector('#swipeL').nextElementSibling.textContent);
+sr.value='next';sr.dispatchEvent(new Event('change',{bubbles:true}));$('#set').close();
+
+// ---- wrapper: tasks yes, habits no ----
+setup([mk('a',{}),mk('hab',{repeat:'daily',date:add(t,-5)})]);
+put('SW-wrap','taskWrapped='+!!document.querySelector('.swipe[data-id=a]')+'|habitWrapped='+!!document.querySelector('.swipe[data-id=hab]')+'|layers='+document.querySelectorAll('.swipe[data-id=a] .swl,.swipe[data-id=a] .swr').length);
+tab='Plan';render();put('SW-plan-anytime','wrapped='+!!document.querySelector('.swipe[data-id=a]'));tab='Tasks';render();
+
+// ---- gestures ----
+setup([mk('a',{})]);let m=await swipe('a',120);put('SW-right-complete','mid='+m+'|done='+done(get('a'),t)+'|toast='+txt('.toast span'));
+setup([mk('a',{})]);m=await swipe('a',-120);put('SW-left-next','date='+(get('a').date===add(t,1)?'tomorrow':get('a').date)+'|toast='+txt('.toast span'));
+setup([mk('a',{})]);m=await swipe('a',50);put('SW-short-swipe-does-nothing','mid='+m+'|date='+(get('a').date===t)+'|done='+done(get('a'),t)+'|transformReset='+(document.querySelector('.swipe[data-id=a] .tcard').style.transform===''));
+setup([mk('a',{})]);db.swipeR='none';render();m=await swipe('a',140);put('SW-none-does-nothing','done='+done(get('a'),t)+'|mid='+m);
+setup([mk('a',{})]);m=await swipe('a',100,90);put('SW-vertical-ignored','done='+done(get('a'),t)+'|date='+(get('a').date===t)+'|mid='+m);
+setup([mk('a',{date:add(t,1)})]);m=await swipe('a',120);put('SW-right-on-tomorrows-task','date='+(get('a').date===t)+'|done='+done(get('a'),t)+'|toast='+txt('.toast span'));
+setup([mk('a',{log:{[t]:1}})]);m=await swipe('a',120);put('SW-right-on-done-task','done='+done(get('a'),t)+'|toast='+txt('.toast span'));
+setup([mk('a',{})]);db.swipeL='archive';render();m=await swipe('a',-120);put('SW-left-archive','inItems='+!!get('a')+'|inArchive='+db.archive.some(x=>x.id==='a')+'|undo='+!!document.querySelector('.toast.act button'));
+document.querySelector('.toast.act button').click();put('SW-archive-undo','inItems='+!!get('a')+'|inArchive='+db.archive.some(x=>x.id==='a'));
+setup([mk('a',{})]);db.swipeL='delete';render();m=await swipe('a',-120);put('SW-left-delete','gone='+!get('a')+'|undo='+!!document.querySelector('.toast.act button'));
+document.querySelector('.toast.act button').click();put('SW-delete-undo','back='+!!get('a'));
+setup([mk('a',{recur:'1w'})]);m=await swipe('a',120);put('SW-right-on-repeating','date+7='+(get('a').date===add(t,7))+'|toast='+txt('.toast span'));
+// a drag must not open the menu; a later tap does
+setup([mk('a',{})]);await swipe('a',50);document.querySelector('.swipe[data-id=a] [data-x=menu]').click();put('SW-drag-then-click-swallowed','menuOpen='+$('#pop').open);
+await sl(400);document.querySelector('.swipe[data-id=a] [data-x=menu]').click();put('SW-tap-opens-menu','menuOpen='+$('#pop').open+'|items='+[...$('#pop').querySelectorAll('button')].map(b=>b.textContent.trim()).join(' / '));$('#pop').close();
+
+// ---- menu on a task planned for tomorrow ----
+setup([mk('f',{date:add(t,1),notes:'remember the charger'})]);document.querySelector('[data-id=f][data-x=menu]').click();
+put('MN-future-task-menu',[...$('#pop').querySelectorAll('button')].map(b=>b.textContent.trim()).join(' / '));
+c12('#pop [data-x=done]');put('MN-done-today','date='+(get('f').date===t)+'|done='+done(get('f'),t)+'|notesKept='+get('f').notes+'|toast='+txt('.toast span'));
+document.querySelector('.toast.act button').click();put('MN-done-today-undo','date='+(get('f').date===add(t,1)?'tomorrow':get('f').date)+'|done='+done(get('f'),add(t,1)));
+// move back
+document.querySelector('[data-id=f][data-x=menu]').click();c12('#pop [data-x=back]');
+put('MB-sheet',(txt('#pop p')||'').replace(/\s+/g,' ')+'|buttons='+[...$('#pop').querySelectorAll('button')].map(b=>b.textContent.trim()).join(' / '));
+c12('#pop [data-x=backto][data-v="'+t+'"]');put('MB-to-today','date='+(get('f').date===t)+'|done='+done(get('f'),t)+'|toast='+txt('.toast span'));
+// validation: a task for today cannot move "back" to today or later
+document.querySelectorAll('.toast').forEach(x=>x.remove());document.querySelector('[data-id=f][data-x=menu]').click();c12('#pop [data-x=back]');
+put('MB-today-task-options',[...$('#pop').querySelectorAll('[data-x=backto]')].map(b=>b.textContent.trim()).join(' / '));
+c12('#pop [data-x=backpick]');put('MB-calendar-open',$('#opt').open);
+const mb=$('#mbdate');mb.value=add(t,3);mb.dispatchEvent(new Event('change',{bubbles:true}));put('MB-reject-later','date='+(get('f').date===t)+'|toast='+txt('.toast span'));
+mb.value=t;mb.dispatchEvent(new Event('change',{bubbles:true}));put('MB-reject-same-day','date='+(get('f').date===t)+'|toast='+txt('.toast span'));
+mb.value=add(t,-400);mb.dispatchEvent(new Event('change',{bubbles:true}));put('MB-reject-too-old','date='+(get('f').date===t)+'|toast='+txt('.toast span'));
+mb.value=add(t,-2);mb.dispatchEvent(new Event('change',{bubbles:true}));put('MB-accept-earlier','date='+(get('f').date===add(t,-2))+'|toast='+txt('.toast span')+'|sheetClosed='+!$('#pop').open);
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+db.items=keep;db.swipeR=keepR;db.swipeL=keepL;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR12',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', snap + '</body>');
 const tmp = path.join(www, '_snap.html'); fs.writeFileSync(tmp, page);
 try {
-  const r = cp.spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + path.join(require('os').tmpdir(), 'dt-snap-' + Date.now()), '--virtual-time-budget=4000', '--dump-dom', 'file:///' + tmp.split(path.sep).join('/')], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = cp.spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + path.join(require('os').tmpdir(), 'dt-snap-' + Date.now()), '--virtual-time-budget=40000', '--dump-dom', 'file:///' + tmp.split(path.sep).join('/')], { encoding: 'utf8', maxBuffer: 1 << 28 });
   const m = /<pre id="__out">([\s\S]*?)<\/pre>/.exec(r.stdout || '');
   if (!m) throw new Error('no output: ' + (r.stderr || '').slice(0, 500));
   const txt = m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
