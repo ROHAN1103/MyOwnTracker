@@ -80,3 +80,22 @@ body{background:var(--bg)}
 .tcard{background:var(--card);border-radius:18px;padding:2px 14px 12px;margin:10px 0;border-left:5px solid var(--c,var(--line))}.glass{background:none;padding:0}.tcard .circ{width:32px;height:32px}
 details.more summary{padding:12px 0;font-weight:600}.enter{animation-duration:.18s}
 .card .g>.e{min-height:34px}.card .g b,.card .g small{align-self:center}
+:root,:root[data-theme=dark]{--btn:#4a4a4a;--bline:#6e6e6e}:root[data-theme=light]{--btn:#D4D4D4;--bline:#ADADAD;--acc:#1F1F1F}
+button:where(:not(.on,.sel,.pick,.circ,.o,.srow,#backbtn,#timebtn,.tabs button,nav button,.g button,.hm2 button,.icons button,.card button)){background:var(--btn);border-color:var(--bline)}
+.circ{width:auto!important;min-width:34px;padding:0 7px;white-space:nowrap;flex:none;border-radius:20px!important;font-size:13px}.slot{grid-template-columns:46px 56px 1fr auto}
+.free [data-x=tasks]{display:none}.free .row button{flex:1}
+.chips[data-for=unit],.wheels~.chips{display:grid;grid-template-columns:repeat(3,1fr)}
+#form #wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#wd>span{width:100%;height:auto;aspect-ratio:1;font-size:12px}
+#wd .presets{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.card{background:var(--card);border:1.5px solid color-mix(in srgb,var(--c) 60%,var(--bg));box-shadow:0 0 16px color-mix(in srgb,var(--c) 18%,transparent);--v:var(--c)}:root[data-theme=light] .card{--v:color-mix(in srgb,var(--c) 55%,#1F1F1F)}
+.card .row button[data-a]{width:46px;padding:0;background:color-mix(in srgb,var(--c) 22%,var(--card));border-color:color-mix(in srgb,var(--c) 50%,var(--card))}
+.card .g{gap:3px;align-items:center}.card .g button{min-height:36px;padding:1px;line-height:1.1;color:var(--v);font-size:13px;font-weight:700;background:color-mix(in srgb,var(--c) 18%,var(--card));border-color:color-mix(in srgb,var(--c) 40%,var(--card))}
+.card .g button.done{color:var(--on);background:var(--c)}.card:has(.tint) .g button.done{color:#1A1A1A}.g i{display:block;font:400 8px RS;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .g button.now{outline:2px solid var(--ink)}.card .g small,.card .g b{color:var(--v);font-size:11px}.card .g>.e{min-height:36px}.g b i{color:var(--mute)}
+.rule{height:1px;margin-top:10px;background:linear-gradient(90deg,transparent,var(--c),transparent)}
+.hm2{display:grid;grid-auto-flow:column;grid-template-columns:12px;grid-auto-columns:minmax(0,1fr);grid-template-rows:16px repeat(7,auto);gap:3px;margin-top:8px}.hm2 small{font-size:9px;white-space:nowrap;color:var(--mute);align-self:center}
+.hm2 button{position:relative;aspect-ratio:1;min-height:0;width:100%;padding:0;border:0!important;border-radius:3px;background:color-mix(in srgb,var(--c) 20%,var(--card))!important}.hm2 button.done{background:var(--c)!important}.hm2 button.now{outline:1.5px solid var(--ink)}.hm2 .ms:before{content:'';position:absolute;left:-2.5px;top:-1.5px;bottom:-1.5px;width:1px;background:var(--mute)}
+#form label[data-ic]:before{content:none}.tile8{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--t) 18%,var(--bg));color:var(--t)}.tile8 .ic{width:21px;height:21px}#form #timebtn:before{content:none}
+#extras>*{background:var(--card);border-radius:20px;margin:0 0 12px;padding:8px 14px!important}#dlg.task #extras{order:2}#dlg.task #form>.row{order:3}#dlg.wiz #extras,#dlg.planslot #extras{display:none}
+#dlg.expand #form>#extras{display:block!important}#dlg.expand #form>section,#dlg.expand #extras>.sublist{display:none!important}#dlg.expand textarea[name=notes]{height:62vh}
+#form #timebtn .tile8{flex:none;font-size:15px}#form #timebtn .tile8:after{content:none}#dlg.task section[data-s="1"]:has(#m[hidden]):has(#wd[hidden]):has(#pw[hidden]){display:none}
