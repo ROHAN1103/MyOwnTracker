@@ -1,0 +1,133 @@
+// core.js: utilities, state, storage, backup validation and schedule logic. No DOM work happens here.
+const KEY='daytrack',$=s=>document.querySelector(s),P=globalThis.Capacitor?.isNativePlatform?.()?Capacitor.Plugins:null;
+const W=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const date=s=>new Date(s+'T12:00'),add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)},dow=s=>(date(s).getDay()+6)%7;
+function monday(s){return add(s,-((dow(s)-(db.week||0)+7)%7))}
+const LOCALE=globalThis.navigator?.language||'en-GB';
+const fmt=(s,o={day:'numeric',month:'short'})=>date(s).toLocaleDateString(LOCALE,o),today=()=>iso(new Date());
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const two=n=>String(n).padStart(2,'0'),clock=m=>`${two(Math.floor(m/60)%24)}:${two(m%60)}`;
+const length=m=>[Math.floor(m/60)?Math.floor(m/60)+'h':'',m%60?m%60+'m':''].join(' ').trim();
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+// Minutes since midnight for sorting the day plan. A wind-down time at or before wake-up means after midnight.
+const pos=i=>mins(i.time)+(i.a==='sleep'&&mins(i.time)<=mins(db.wake)?1440:0);
+
+// ---- themes ----
+// id, display name, dark?, and the four colours shown in the picker. theme.css holds the full palette for each id.
+const THEMES=[
+ {id:'system',name:'Follow phone'},
+ {id:'light',name:'Light',dark:false,bg:'#FFFFFF',card:'#F3F3F3',ink:'#2B2B2B',acc:'#1F1F1F'},
+ {id:'dark',name:'Dark',dark:true,bg:'#2B2B2B',card:'#353535',ink:'#FFFFFF',acc:'#D4D4D4'},
+ {id:'white',name:'Pure white',dark:false,bg:'#FFFFFF',card:'#F5F5F5',ink:'#000000',acc:'#000000'},
+ {id:'black',name:'Pure black',dark:true,bg:'#000000',card:'#0F0F0F',ink:'#FFFFFF',acc:'#FFFFFF'},
+ {id:'ocean',name:'Ocean',dark:true,bg:'#0B1622',card:'#13263B',ink:'#E8F1FA',acc:'#5CB8FF'},
+ {id:'forest',name:'Forest',dark:true,bg:'#0D1A12',card:'#14281C',ink:'#E9F5EC',acc:'#6FD79A'},
+ {id:'sunset',name:'Sunset',dark:true,bg:'#1C1210',card:'#2B1B17',ink:'#FBEEE8',acc:'#FF9A6B'},
+ {id:'violet',name:'Violet',dark:true,bg:'#15111F',card:'#211A31',ink:'#F1ECFB',acc:'#B79CFF'},
+ {id:'sky',name:'Sky',dark:false,bg:'#F1F8FF',card:'#DCECFB',ink:'#10263D',acc:'#1D6FD1'},
+ {id:'rose',name:'Rose',dark:false,bg:'#FFF4F6',card:'#FFE4EA',ink:'#3A1620',acc:'#D6336C'},
+];
+const themeById=id=>THEMES.find(t=>t.id===id);
+
+// ---- state ----
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:''},broken=false;
+let tab='Habits',sub='Measure',view='Timeline',q='',cat='',sel=today(),editing=null;
+
+// ---- storage ----
+// Data lives only on the device (Android Preferences, or localStorage in a browser). Besides the main copy there are
+// two rolling backups (KEY.bak1 = start of today's first save, KEY.bak2 = the day before), so a damaged or wrongly
+// overwritten main copy can be recovered automatically. Nothing here touches the network.
+const BAK=[KEY+'.bak1',KEY+'.bak2'],readKey=async k=>P?(await P.Preferences.get({key:k})).value:localStorage.getItem(k),writeKey=async(k,value)=>P?P.Preferences.set({key:k,value}):localStorage.setItem(k,value);
+const readable=s=>{try{return Array.isArray(JSON.parse(s)?.items)}catch(e){return false}};
+let lastGood='',markLoaded;const loaded=new Promise(r=>markLoaded=r);
+async function load(){let notice='';
+ try{let s=await readKey(KEY);
+  if(!s||!readable(s)){const bad=s;s=null;
+   for(const k of BAK){const b=await readKey(k);if(b&&readable(b)){s=b;break}}
+   if(s){notice='Your data was damaged, so it was recovered from an automatic backup.';if(bad)await writeKey(KEY+'.damaged',bad)}   // keep the unreadable copy, never delete it
+   else if(bad)throw new Error('unreadable')}
+  if(s){db={...db,...JSON.parse(s)};lastGood=s}}
+ catch(e){broken=true;alert('Saved data could not be read. It will not be overwritten.')}
+ render();if(notice)toast(notice);markLoaded()}
+async function persist(){if(broken)return;
+ try{const t=today();
+  if(lastGood&&db.bakDay!==t){const b1=await readKey(BAK[0]);if(b1&&readable(b1))await writeKey(BAK[1],b1);await writeKey(BAK[0],lastGood);db.bakDay=t}
+  const value=JSON.stringify(db);await writeKey(KEY,value);lastGood=value}
+ catch(e){alert('Could not save your change.')}}
+let queue=Promise.resolve();
+async function save(){await persist();scheduleReminders()}
+
+// ---- backup validation ----
+const DATE=/^\d{4}-\d\d-\d\d$/,HM=/^([01]\d|2[0-3]):[0-5]\d$/,obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},str=v=>typeof v==='string'?v.slice(0,2000):typeof v==='number'?String(v):'';
+function cleanItem(r,seen){r=obj(r);const num=(v,d)=>Number.isFinite(+v)&&+v>0?+v:d;
+ if(!str(r.title).trim()||!DATE.test(r.date)||isNaN(date(r.date)))return null;
+ let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=Date.now()+'-'+seen.size;seen.add(id);
+ const meas=r.type==='measure',log={},sd={};
+ for(const [k,v] of Object.entries(obj(r.log)))if(DATE.test(k)&&Number.isFinite(+v)&&+v>=0)log[k]=+v;
+ for(const [k,v] of Object.entries(obj(r.sd)))if(DATE.test(k.slice(0,10))&&k[10]==='|')sd[k]=v===true;
+ return {id,title:str(r.title).trim(),icon:str(r.icon)||'⭐',color:/^#[0-9a-f]{3,8}$/i.test(r.color)?r.color:'#8f8cff',type:meas?'measure':'check',
+  repeat:['once','daily','days','week'].includes(r.repeat)?r.repeat:'once',date:r.date,days:[...new Set((Array.isArray(r.days)?r.days:[]).map(Number).filter(n=>n>=0&&n<=6&&Number.isInteger(n)))],
+  times:Math.min(7,Math.round(num(r.times,1))),target:num(r.target,1),multi:!meas&&r.multi?'1':'',unit:str(r.unit),time:HM.test(r.time)?r.time:'',dur:num(r.dur,0)?String(Math.round(num(r.dur,0))):'',
+  remind:/^\d{1,5}$/.test(str(r.remind))?str(r.remind):'',cat:str(r.cat),list:str(r.list),notes:str(r.notes),priority:['1','2','3'].includes(str(r.priority))?str(r.priority):'',
+  skips:(Array.isArray(r.skips)?r.skips:[]).filter(d=>DATE.test(d)).slice(-400),
+  pauses:(Array.isArray(r.pauses)?r.pauses:[]).map(obj).filter(p=>DATE.test(p.from)&&(p.to===''||DATE.test(p.to))).map(p=>({from:p.from,to:p.to})).slice(-100),
+  recur:r.repeat==='once'&&RECUR.test(r.recur)?r.recur:'',recurFrom:r.repeat==='once'&&RECUR.test(r.recur)&&r.recurFrom==='completion'?'completion':'',
+  note:r.note===true,slot:r.slot===true,subs:(Array.isArray(r.subs)?r.subs:[]).map(str).filter(Boolean),log,sd}}
+function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new Set(),arch=Array.isArray(o.archive)?o.archive:[],fix=l=>l.map(i=>cleanItem(i,seen)).filter(Boolean),
+ items=fix(o.items),archive=fix(arch),anchors={};
+ for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
+ return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
+  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive}}}
+// Fills in anything missing on items loaded from older versions. Runs on every render, so it must stay cheap.
+function repair(){db.archive=db.archive||[];for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
+
+// ---- schedule logic ----
+// ---- repeating tasks ----
+// A repeating task is one item that moves to its next date when finished. i.recur is like '1d', '2w', '1m', '1y';
+// i.recurFrom==='completion' counts from the day it is finished instead of the schedule.
+const RECUR=/^([1-9]d{0,2})([dwmy])$/;
+function addMonths(s,n){const d=date(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)}
+function stepDate(s,r,k=1){const [,n,u]=RECUR.exec(r),c=+n*k;return u==='d'?add(s,c):u==='w'?add(s,7*c):addMonths(s,u==='m'?c:12*c)}
+const recurText=r=>{const m=RECUR.exec(r||'');if(!m)return '';const n=+m[1],u={d:'day',w:'week',m:'month',y:'year'}[m[2]];return n===1?'Every '+u:`Every ${n} ${u}s`};
+const isRecurring=i=>i.repeat==='once'&&RECUR.test(i.recur||'');
+// The next date after today: on the original schedule (without drifting past month ends), or from today.
+function nextDate(i,from=today()){if(!isRecurring(i))return null;if(i.recurFrom==='completion')return stepDate(from,i.recur);
+ let k=1,n=stepDate(i.date,i.recur,k);while(n<=from&&k<5000)n=stepDate(i.date,i.recur,++k);return n}
+// Finish the current round of a repeating task: forget this round's ticks and move to the next date.
+function advance(i){const d=i.date;delete i.log[d];for(const k of Object.keys(i.sd))if(k.startsWith(d+'|'))delete i.sd[k];i.lastDone=today();i.date=nextDate(i)}
+// Mark an item done for a day (used by notification actions); repeating tasks move on.
+function complete(i,d){i.log[d]=Math.max(val(i,d),i.type==='measure'||i.multi?i.target:1);if(isRecurring(i))advance(i)}
+
+const val=(i,d)=>i.log[d]||0,done=(i,d)=>val(i,d)>=(i.type==='measure'||i.multi?i.target:1);
+const count=(i,d)=>W.filter((_,n)=>done(i,add(monday(d),n))).length;
+// Skips are single days; pauses are ranges (to:'' means until resumed). A skipped day neither counts nor breaks a streak.
+const pausedOn=(i,d)=>(i.pauses||[]).find(p=>d>=p.from&&(!p.to||d<=p.to)),skipped=(i,d)=>(i.skips||[]).includes(d)||!!pausedOn(i,d);
+const weekPaused=(i,w)=>W.every((_,k)=>skipped(i,add(w,k)));
+function pauseFor(i,days){const t=today(),to=days?add(t,days-1):'',cur=pausedOn(i,t);if(cur)cur.to=to;else(i.pauses=i.pauses||[]).push({from:t,to})}
+function resume(i){const t=today();i.pauses=(i.pauses||[]).flatMap(p=>p.from<=t&&(!p.to||p.to>=t)?(p.from<t?[{from:p.from,to:add(t,-1)}]:[]):[p])}
+function toggleSkip(i,d){const s=i.skips||[];i.skips=s.includes(d)?s.filter(x=>x!==d):[...s,d].slice(-400)}
+function due(i,d){if(i.repeat==='once')return i.date===d;if(d<i.date)return false;if(skipped(i,d)&&!done(i,d))return false;if(i.repeat==='days')return i.days.includes(dow(d));return i.repeat!=='week'||done(i,d)||count(i,d)<i.times}
+function streakOf(i){let n=0,d=today();if(i.repeat==='week'){d=monday(d);if(count(i,d)<i.times)d=add(d,-7);
+  while(d>=monday(i.date)){if(count(i,d)>=i.times)n++;else if(!weekPaused(i,d))break;d=add(d,-7)}return {n,unit:'weeks'}}
+ if(!done(i,d))d=add(d,-1);while(d>=i.date){if(due(i,d)){if(!done(i,d))break;n++}d=add(d,-1)}return {n,unit:'days'}}
+const streak=i=>{const s=streakOf(i);return s.n+' '+s.unit};
+
+// ---- stats (computed on demand for the stats sheet) ----
+// Longest run so far. Today never breaks a run while it is still pending.
+function bestStreak(i){const t=today();let run=0,best=0;
+ if(i.repeat==='week'){const cur=monday(t);for(let w=monday(i.date);w<=cur;w=add(w,7)){if(count(i,w)>=i.times){run++;best=Math.max(best,run)}else if(w!==cur&&!weekPaused(i,w))run=0}return {n:best,unit:'weeks'}}
+ for(let d=i.date;d<=t;d=add(d,1)){if(!due(i,d))continue;if(done(i,d)){run++;best=Math.max(best,run)}else if(d!==t)run=0}
+ return {n:best,unit:'days'}}
+// Share of expected completions achieved over the last `days` days (weekly goals: over the weeks they touch).
+function rate(i,days=30){const t=today();
+ if(i.repeat==='week'){const weeks=Math.max(1,Math.ceil(days/7));let got=0,want=0;for(let k=0;k<weeks;k++){const w=add(monday(t),-7*k);if(add(w,6)<i.date||(weekPaused(i,w)&&count(i,w)<i.times))continue;got+=Math.min(count(i,w),i.times);want+=i.times}return want?Math.round(got/want*100):0}
+ let got=0,want=0;for(let k=0;k<days;k++){const d=add(t,-k);if(d<i.date||!due(i,d))continue;if(done(i,d)){got++;want++}else if(d!==t)want++}
+ return want?Math.round(got/want*100):0}
+// Per-week totals for the last n weeks, oldest first: summed amounts for measurable habits, completed days otherwise.
+function weekTotals(i,n=12){const m=monday(today());return Array.from({length:n},(_,k)=>{const w=add(m,-7*(n-1-k));return W.reduce((s,_,x)=>{const d=add(w,x);return s+(i.type==='measure'?val(i,d):done(i,d)?1:0)},0)})}
+// How many of today's habits are finished. Skipped, paused and already-met weekly habits are not counted.
+function habitsToday(t=today()){const l=db.items.filter(i=>i.repeat!=='once'&&(due(i,t)||done(i,t)));return {total:l.length,done:l.filter(i=>done(i,t)).length}}
+// Completion by weekday over recent weeks (daily and selected-day habits): [{due,done}] for Mon..Sun. Today still pending is ignored.
+function weekdayRates(i,weeks=12){const t=today(),r=Array.from({length:7},()=>({due:0,done:0}));if(i.repeat==='week')return r;
+ for(let k=0;k<weeks*7;k++){const d=add(t,-k);if(d<i.date||!due(i,d))continue;if(done(i,d)){r[dow(d)].due++;r[dow(d)].done++}else if(d!==t)r[dow(d)].due++}return r}
+function totalOf(i){return i.type==='measure'?Object.values(i.log).reduce((s,v)=>s+v,0):Object.keys(i.log).filter(d=>done(i,d)).length}

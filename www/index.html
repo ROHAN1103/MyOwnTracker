@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Daytrack</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Daytrack</title><meta name="theme-color" content="#2B2B2B"><script src="boot.js"></script><style>
 :root{--bg:#0c0d14;--card:#171925;--ink:#f1f2f8;--mute:#898da3;--line:#2c2f42;--acc:#8f8cff;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 12px) 14px 140px}
 button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:38px}
@@ -16,7 +16,7 @@ nav{position:fixed;left:14px;right:90px;bottom:calc(var(--safe-area-inset-bottom
 #add{position:fixed;right:14px;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);width:64px;height:64px;border-radius:20px;font-size:30px}
 dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--ink)}dialog label{display:block;margin:8px 0}dialog :is(input:not([type=checkbox]),select,textarea){width:100%}[hidden]{display:none!important}
 </style><link rel="stylesheet" href="theme.css"></head><body>
-<header class="row"><h2 class="grow" id="title"></h2><button data-a="settings" aria-label="Settings">⚙</button></header><main id="main"></main>
+<header class="row"><h2 class="grow" id="title"></h2><button data-a="settings" class="icon" aria-label="Settings"></button></header><main id="main"></main>
 <nav id="nav"></nav><button id="add" class="on" data-a="new" aria-label="Add">+</button>
 <dialog id="dlg"><form method="dialog" id="form" novalidate><h2 id="ft"></h2><div id="bar"></div>
 <section data-s="0"><label>Name<input name="title" placeholder="What are you working on?"></label>
@@ -27,11 +27,11 @@ dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--i
 <label>Date / start date<input name="date" type="date"></label></section>
 <section data-s="2"><div class="row"><label class="grow">Time<input name="time" type="time"></label><label class="grow">Duration<input name="dur" type="hidden"></label></div>
 <label>Reminder (needs a time)<select name="remind"><option value="">None</option><option value="0">On time</option><option value="5">5 min early</option><option value="30">30 min early</option><option value="60">1 hour early</option><option value="1440">1 day early</option></select></label>
+<label>Repeat<select name="recur"><option value="">Does not repeat</option><option value="1d">Every day</option><option value="1w">Every week</option><option value="2w">Every 2 weeks</option><option value="1m">Every month</option><option value="3m">Every 3 months</option><option value="1y">Every year</option></select></label><label class="check"><input type="checkbox" name="recurfrom"> Count from the day I finish it</label>
 <div class="chips" data-for="cat"></div><label>Category<input name="cat"></label>
 <div class="row"><label class="grow">List<input name="list" placeholder="My Tasks"></label><label class="grow">Priority<select name="priority"><option value="">None</option><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select></label></div>
 <label>Subtasks, one per line<textarea name="subs" rows="3"></textarea></label><label>Notes<textarea name="notes" rows="2"></textarea></label>
 <label><input type="checkbox" name="note"> Note only (no tick box)</label></section>
 <div class="row"><button type="button" data-w="back">Back</button><button type="button" class="on grow" data-w="next">Continue</button><button class="on grow" id="ok">Save</button><button type="button" data-a="close">Cancel</button><button type="button" data-a="del" id="del">Delete</button></div></form></dialog>
-<dialog id="set"><label>Schedule start date<input type="date" id="start"></label><label>Wake up<input type="time" id="wake"></label><label>Wind down<input type="time" id="sleep"></label>
-<label><button data-a="backup">Share backup</button></label><label>Restore backup<input type="file" id="restore"></label><button data-a="shut" class="on">Done</button></dialog>
-<script src="app.js"></script><script src="ui.js"></script><script src="v3.js"></script><script src="icons.js"></script><script src="v4.js"></script><script src="v5.js"></script><script src="v6.js"></script><script src="v7.js"></script><script src="v8.js"></script></body></html>
+<dialog id="set"></dialog>
+<script src="core.js"></script><script src="icons.js"></script><script src="sheets.js"></script><script src="templates.js"></script><script src="form.js"></script><script src="views.js"></script><script src="settings.js"></script><script src="reminders.js"></script><script src="main.js"></script></body></html>

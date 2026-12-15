@@ -1,0 +1,56 @@
+// main.js: page-level event handling, sharing, back button, swipe between tabs, and startup.
+async function share(name,text,file){try{if(!P)return alert(text);if(!file)return await P.Share.share({text});const r=await P.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await P.Share.share({files:[r.uri]});db.backedUp=today();save()}catch(e){if(!/cancel/i.test(e.message))alert('Sharing failed.')}}
+
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,id,d,t,n,v}=b.dataset,i=db.items.find(x=>x.id===id);
+ if(a==='new')return open(null,t,v);if(a==='edit')return open(i);if(a==='close')return $('#dlg').close();if(a==='shut')return $('#set').close();
+ if(a==='settings'){$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
+ if(a==='backup')return share('daytrack-backup.json',JSON.stringify(db),true);
+ if(a==='share')return share('',[fmt(sel),...db.items.filter(x=>due(x,sel)).map(x=>`${done(x,sel)?'✓':'○'} ${x.time||''} ${x.title}`)].join('\n'));
+ if(a==='del'){const it=editing;return ask('Delete this?',`"${it.title}" and all its history will be removed.`,'Delete',true).then(ok=>{if(!ok)return;$('#dlg').close();undoable('Deleted',()=>{db.items=db.items.filter(x=>x!==it)})})}
+ if(a==='tab')tab=v;else if(a==='sub')sub=v;else if(a==='view')view=v;else if(a==='cat')cat=cat===v?'':v;else if(a==='day')sel=v;
+ else if(a==='anchor'){db.anchors[v]=!db.anchors[v];save()}
+ else if(a==='move')return undoable('Moved unfinished tasks to the next day',()=>{db.items.filter(x=>x.repeat==='once'&&x.date===v&&!done(x,v)).forEach(x=>{const to=add(v,1);if(x.log[v])x.log[to]=x.log[v];(x.subs||[]).forEach(s=>x.sd[to+'|'+s]=x.sd[v+'|'+s]);x.date=to})});
+ else{if(d>today())return alert('That day has not arrived yet.');
+  if(a==='tick'&&isRecurring(i)&&!done(i,d))return undoable('Done. Next: '+fmt(nextDate(i)),()=>complete(i,d));
+  if(a==='tick')i.log[d]=done(i,d)?0:val(i,d)+1;if(a==='minus')i.log[d]=Math.max(0,val(i,d)-1);
+  if(a==='box')i.sd[d+'|'+i.subs[n]]=b.checked;save()}
+ render();if(a==='tick'||a==='minus')celebrate()};
+document.oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('#list').innerHTML=list()}};
+document.onchange=e=>{const x=e.target;
+ if(x.id==='week'){db.week=+x.value;save();render();return}
+ if(x.form?.id==='form')return sync();
+ if(x.id==='jump'&&x.value){sel=x.value;render()}
+ if(['start','wake','sleep'].includes(x.id)&&x.value){db[x.id]=x.value;save();render()}
+ if(x.id==='restore'&&x.files[0])x.files[0].text().then(async s=>{const {data,skipped}=sanitize(JSON.parse(s));if(!await ask('Replace all data?',`This backup has ${data.items.length} items. Your current data will be replaced.`,'Replace',true))return;const prev=JSON.stringify(db);db=data;broken=false;save();theme();render();toast(skipped?`Restored. Skipped ${skipped} invalid item${skipped>1?'s':''}.`:'Backup restored',{label:'Undo',fn:()=>{db=JSON.parse(prev);save();theme();render()}})}).catch(()=>alert('Not a Daytrack backup.'))};
+
+// A small, once-a-day acknowledgement when every habit due today is finished.
+function celebrate(){const t=today(),h=habitsToday(t);if(h.total&&h.done===h.total&&db.celebrated!==t){db.celebrated=t;save();toast('All done for today 🎉')}}
+
+// Swipe sideways on the Habits tab to move between Measure / Tick / Weekly.
+const TABS=['Measure','Tick','Weekly'];let x0=null,y0=0;
+$('#main').addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
+$('#main').addEventListener('pointerup',e=>{if(x0===null||tab!=='Habits')return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return;const n=TABS.indexOf(sub)+(dx<0?1:-1);if(TABS[n]){sub=TABS[n];render()}});
+
+// Back button: close the top-most sheet, step back through the wizard, return to Habits, then double-tap to exit.
+let quit=0;const App=P&&Capacitor.Plugins.App;
+function goBack(){for(const id of ['#ask','#opt','#icons','#wheel','#pop','#set'])if($(id).open)return $(id).close();
+ if(dlg.open){if(dlg.classList.contains('expand'))return dlg.classList.remove('expand');if(wizard&&step){step--;return steps()}
+  if(F().title.value&&shot()!==snap)return void ask('Discard changes?','What you entered will be lost.','Discard',true).then(ok=>ok&&dlg.close());return dlg.close()}
+ if(tab!=='Habits'){tab='Habits';return render()}if(sub!=='Measure'){sub='Measure';return render()}
+ if(Date.now()-quit<2000)return App?.exitApp();quit=Date.now();toast('Swipe back again to exit')}
+App?.addListener('backButton',goBack);
+document.addEventListener('click',e=>{if(e.target.closest('[data-nav]')){e.stopPropagation();goBack()}},true);
+
+// Re-render when the date changes while the app stays open.
+let day=today();
+const newDay=()=>{const t=today();if(t===day)return;if(sel===day)sel=t;day=t;render()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){newDay();scheduleReminders(2000)}});setInterval(newDay,60000);
+
+// ---- startup ----
+$('#add').innerHTML=svg('add');
+const gear=$('[data-a=settings]');gear.className='icon';gear.innerHTML=svg('settings');
+// Once a week at most, remind people with data who have not backed it up for a month.
+function backupNudge(){const age=db.backedUp?(date(today())-date(db.backedUp))/864e5:Infinity,seen=db.nudged?(date(today())-date(db.nudged))/864e5:Infinity;
+ if(!P||!db.items.length||age<30||seen<7)return;db.nudged=today();save();
+ toast('You have not backed up your data in a while.',{label:'Back up',fn:()=>share('daytrack-backup.json',JSON.stringify(db),true)})}
+load().then(()=>{scheduleReminders(1000);setTimeout(backupNudge,2500);firstRun()});

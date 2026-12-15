@@ -1,0 +1,121 @@
+// sheets.js: modal sheets (menu, log, time, icon, option/date pickers), toasts, and the delegated click handlers that drive them.
+const F=()=>$('#form').elements;
+const MORE={Red:'#e5484d',Pink:'#f49ac1',Rose:'#e8708f',Magenta:'#d65db1',Indigo:'#7b83eb',Sky:'#8ecdf7',Teal:'#4fc3b0',Mint:'#a8e6cf',Green:'#5cb85c',Lime:'#c5e063',Yellow:'#f7d65a',Amber:'#f5b342',Orange:'#f58634',Brown:'#c09a7b',Olive:'#b5b35c',Slate:'#94a7bd'};
+const COLORS=['#9B9B9B','#f47c7c','#ffa06b','#78b0ff','#a18cff','#d28aff','#78d8a0','#66d9e0'],MAIN=COLORS.length;COLORS.push(...Object.values(MORE));
+const EMOJI='😊 💪 🏃 🚴 🧘 🏊 ⚽ 🏸 🥗 🍎 🍳 ☕ 💧 💊 😴 🛌 📚 📘 ✍️ 📝 💻 🧠 🎓 🗣️ ♟️ 🧩 🎵 🎸 🎨 📷 🌱 🌞 🌙 🙏 ❤️ ⭐ 🔥 💡 💰 🏠 🧹 🐶 📞 👨‍👩‍👧 🎯 ⏰ ✅ 🚭 📵'.split(' ');
+const svg=n=>`<svg class="ic" viewBox="0 0 24 24">${ICONS[n]||ICONS.star}</svg>`,glyph=v=>v?.startsWith('i:')?svg(v.slice(2)):esc(v||'⭐');
+const custom=c=>COLORS.slice(1).includes(c);
+// A few interface icons that are not offered in the icon picker.
+Object.assign(ICONS,{delete:'<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',pause:'<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>',play_arrow:'<path d="M8 5v14l11-7z"/>',bar_chart:'<path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>',redo:'<path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/>',settings:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',arrow_back:'<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',more_vert:'<path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',settings:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',arrow_back:'<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',more_vert:'<path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',refresh:'<path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>',remove:'<path d="M19 13H5v-2h14v2z"/>',close:'<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>'});
+document.body.insertAdjacentHTML('beforeend','<dialog id="pop" aria-label="Options"></dialog><dialog id="wheel" aria-label="Time"></dialog><dialog id="icons" aria-label="Icon and colour"></dialog><dialog id="opt" aria-label="Choose"></dialog><dialog id="ask" aria-label="Confirm"></dialog>');
+
+// ---- toasts, confirmation and undo (native alert is replaced; there is no native confirm/prompt use) ----
+// toast(message) auto-hides; toast(message,{label,fn}) shows an action button and stays a little longer.
+const toast=(m,act)=>{document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';const s=document.createElement('span');s.textContent=m;t.append(s);
+ if(act){t.classList.add('act');const b=document.createElement('button');b.type='button';b.textContent=act.label;b.onclick=()=>{t.remove();act.fn()};t.append(b)}
+ ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(t);setTimeout(()=>t.remove(),act?6000:2500)};
+window.alert=toast;
+// ask(title,text,okLabel,danger) resolves true when confirmed, false on cancel, Escape or the back button.
+function ask(title,text,ok='Confirm',danger=false){return new Promise(res=>{const d=$('#ask');d.returnValue='';
+ d.innerHTML=`<form method="dialog"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button value="0" class="grow">Cancel</button><button value="1" class="grow ${danger?'btn-danger':'btn-save'}">${esc(ok)}</button></div></form>`;
+ let over=false;const fin=v=>{if(!over){over=true;res(v)}};
+ d.addEventListener('close',()=>fin(d.returnValue==='1'),{once:true});
+ d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>fin(b.value==='1')));d.showModal()})}
+// Runs a change, saves, re-renders and offers Undo (restores a snapshot of all data taken just before).
+function undoable(msg,fn){const snap=JSON.stringify(db);fn();save();render();toast(msg,{label:'Undo',fn:()=>{db=JSON.parse(snap);save();render()}})}
+const pop=h=>{$('#pop').innerHTML=h;if(!$('#pop').open)$('#pop').showModal()};
+
+// ---- log sheet (measurable habits) ----
+function logSheet(i,d){pop(`<div class="row"><h2 class="grow">Log ${esc(i.title)}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><div class="row"><input id="amt" type="number" min="0" step="any" inputmode="decimal" value="${val(i,d)}" style="font-size:36px;width:100%"><b>${esc(i.unit)}</b></div><p><small>Target: ${i.target} ${esc(i.unit)} · ${fmt(d)}</small></p><div class="row">${[1,5,10].map(n=>`<button class="grow" data-x="plus" data-v="${n}">+${n}</button>`).join('')}</div><button class="btn-save" data-x="log" data-id="${i.id}" data-d="${d}">${svg('check')}Log</button>`)}
+
+// ---- stats sheet (habits) ----
+// "Strongest on Sat (92%), weakest on Mon (40%)" once there is enough history to say so.
+function insight(i){const r=weekdayRates(i).map((x,k)=>({k,n:x.due,p:x.due?Math.round(x.done/x.due*100):-1})).filter(x=>x.n>=3);if(r.length<2)return '';
+ const hi=r.reduce((a,b)=>b.p>a.p?b:a),lo=r.reduce((a,b)=>b.p<a.p?b:a),dn=k=>fmt(add('2024-01-01',k),{weekday:'short'});
+ return hi.p-lo.p<20?'':`<p class="insight">Strongest on <b>${dn(hi.k)}</b> (${hi.p}%), weakest on <b>${dn(lo.k)}</b> (${lo.p}%).</p>`}
+function statsSheet(i){const cur=streakOf(i),best=bestStreak(i),bars=weekTotals(i,12),max=Math.max(...bars,1),tot=totalOf(i),m=i.type==='measure';
+ const stat=(n,l)=>`<div><b>${n}</b><small>${l}</small></div>`,fmtN=n=>+n.toFixed(1);
+ pop(`<div class="row"><h2 class="grow">${esc(i.title)}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><div class="stats" style="--c:${esc(i.color)}">${stat(cur.n+' '+cur.unit,'current streak')}${stat(best.n+' '+best.unit,'best streak')}${stat(rate(i,30)+'%',i.repeat==='week'?'last 4 weeks':'last 30 days')}${stat(fmtN(tot)+(m&&i.unit?' '+esc(i.unit):''),m?'total logged':'times done')}</div>${insight(i)}<small>${m?'Amount per week':'Days done per week'}, last 12 weeks</small><div class="bars" style="--c:${esc(i.color)}">${bars.map((v,k)=>`<span title="${fmtN(v)}" class="${k===11?'now':''}" style="--h:${Math.round(v/max*100)}%"></span>`).join('')}</div>`)}
+
+// ---- time sheet (start and end wheels) ----
+let S=420,E=480;const cols=()=>[...document.querySelectorAll('.wheel')];
+const wheelHead=()=>{$('#wh').textContent=`${clock(S)} → ${clock(E)} · ${length((E-S+1440)%1440)||'0m'}`};
+const place=()=>[S/60|0,S%60,E/60|0,E%60].forEach((v,k)=>cols()[k].scrollTop=v*40);
+const wheelCol=n=>`<div class="wheel">${Array.from({length:n},(_,k)=>`<div>${two(k)}</div>`).join('')}</div>`;
+function timeSheet(){const f=F();S=mins(f.time.value||'07:00');E=(S+(+f.dur.value||60))%1440;
+ $('#wheel').innerHTML=`<div class="row"><h3 class="grow">Time</h3><button data-x="timeclear">Clear</button><button class="btn-save icon sm" data-x="timeok" aria-label="Done">${svg('check')}</button></div><h2 id="wh" style="text-align:center"></h2><div class="row"><small class="grow" style="text-align:center">Start</small><small class="grow" style="text-align:center">End</small></div><div class="wheels">${wheelCol(24)}${wheelCol(60)}<span style="width:24px"></span>${wheelCol(24)}${wheelCol(60)}</div><div class="chips">${[15,30,45,60,90,180].map(m=>`<button data-x="dur" data-v="${m}">${length(m)}</button>`).join('')}</div>`;
+ $('#wheel').showModal();place();wheelHead();
+ cols().forEach(c=>c.onscroll=()=>{const [a,b,d,e]=cols().map(x=>Math.round(x.scrollTop/40));S=a*60+b;E=d*60+e;wheelHead()})}
+// Highlight the wheel row nearest the centre.
+const mid=w=>{const k=Math.round(w.scrollTop/40);[...w.children].forEach((c,n)=>c.className=n===k?'mid':Math.abs(n-k)===1?'near':'')};
+document.addEventListener('scroll',e=>{if(e.target.classList?.contains('wheel'))mid(e.target)},true);
+new MutationObserver(()=>setTimeout(()=>document.querySelectorAll('.wheel').forEach(mid),30)).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+
+// ---- icon and colour picker ----
+let kind='i',moreOpen=false;
+function preview(){const f=F(),b=$('#iconbtn');b.innerHTML=`<span class="ico">${glyph(f.icon.value)}</span><b>Icon and colour</b>`;custom(f.color.value)?b.style.setProperty('--c',f.color.value):b.style.removeProperty('--c')}
+function picker(){const f=F(),cur=f.icon.value,c=custom(f.color.value)?f.color.value:COLORS[0],top=$('#icons').scrollTop,names=Object.keys(MORE);
+ const cell=(v,h)=>`<button type="button" data-p="icon" data-v="${v}" class="${v===cur?'sel':''}" aria-label="${v.replace('i:','')}">${h}</button>`;
+ const swatch=(x,label,extra='')=>`<button data-p="color" data-v="${x}" style="background:${x}" class="${x===c?'sel':''}" aria-label="${label}"${extra}></button>`;
+ $('#icons').style.setProperty('--tint',c);
+ $('#icons').innerHTML=`<div class="row"><h2 class="grow">Choose icon style</h2><button data-p="close" class="btn-save icon sm" aria-label="Done">${svg('check')}</button></div><div class="seg">${[['i','Icons'],['e','😊 Emojis']].map(([k,t])=>`<button data-p="kind" data-v="${k}" class="${k===kind?'sel':''}">${t}</button>`).join('')}</div>`+(kind==='i'?
+  `<div class="sw">${COLORS.slice(0,MAIN).map(x=>swatch(x,'Colour '+x)).join('')}</div><details class="more"${moreOpen?' open':''}><summary>More colours</summary><div class="sw">${COLORS.slice(MAIN).map((x,k)=>swatch(x,names[k],` title="${names[k]}"`)).join('')}</div></details>`+
+  Object.entries(GROUPS).map(([g,l])=>`<h3>${g} <small>${l.length}</small></h3><div class="icons">${l.map(n=>cell('i:'+n,svg(n))).join('')}</div>`).join(''):`<div class="icons">${EMOJI.map(e=>cell(e,e)).join('')}</div>`);
+ const d=$('#icons details.more');if(d)d.ontoggle=()=>moreOpen=d.open;
+ $('#icons').scrollTop=top}
+
+// ---- option, date and time pickers used in place of native <select> and date inputs ----
+let ctl=null,month='';const FL=['#9B9B9B','#3ea6ff','#ffa726','#ef5350'];
+const label=c=>c.tagName==='SELECT'?(c.selectedOptions[0]?.text||'Select')+' ›':c.dataset.kind==='date'?(c.value?fmt(c.value,{day:'numeric',month:'short',year:'numeric'}):'Set date'):c.value||'Set time';
+function enhance(){document.querySelectorAll('select,input[type=date],input[type=time]:not([name=time])').forEach(c=>{if(c.tagName!=='SELECT'){c.dataset.kind=c.type;c.type='hidden'}c.hidden=true;c.style.display='none';if(!c.nextElementSibling?.classList.contains('pick'))c.insertAdjacentHTML('afterend','<button type="button" class="pick" data-q="open"></button>')});
+ document.querySelectorAll('.pick').forEach(b=>{const c=b.previousElementSibling;if(c.id==='jump'){b.innerHTML=svg('event');b.setAttribute('aria-label','Choose a date');b.classList.add('iconbtn')}else b.textContent=label(c)})}
+const head=t=>`<div class="row"><h3 class="grow">${t}</h3><button data-q="close" class="icon sm" aria-label="Close">${svg('close')}</button></div>`;
+function calendar(){const first=month+'-01',start=monday(first);$('#opt').innerHTML=head(fmt(first,{month:'long',year:'numeric'}))+`<div class="row"><button class="grow" data-q="mon" data-v="-1">‹</button><button class="grow" data-q="set" data-v="${today()}">Today</button><button class="grow" data-q="mon" data-v="1">›</button></div><div class="cal">${W.map((_,k)=>`<small>${fmt(add(start,k),{weekday:'narrow'})}</small>`).join('')}${Array.from({length:42},(_,k)=>{const d=add(start,k);return d.slice(0,7)===month?`<button data-q="set" data-v="${d}" class="${d===ctl.value?'on':''}">${date(d).getDate()}</button>`:'<span></span>'}).join('')}</div>`}
+function choose(c){ctl=c;const o=$('#opt');
+ if(c.tagName==='SELECT'){let l=[...c.options];const pr=c.name==='priority';if(pr)l.reverse();o.innerHTML=head('Choose')+l.map(x=>{const v=+x.value||0;
+   return `<button class="o ${x.value===c.value?'sel':''}" data-q="set" data-v="${x.value}">${pr?`<span style="color:${FL[v]}">${svg(v?'flag':'outlined_flag')}</span>`:''}<span class="grow">${x.text}</span>${x.value===c.value?'✓':''}</button>`}).join('')}
+ else if(c.dataset.kind==='date'){month=(c.value||today()).slice(0,7);calendar()}
+ else o.innerHTML=head('Time')+`<div class="wheels">${wheelCol(24)}${wheelCol(60)}</div><button class="btn-save" style="width:100%" data-q="time">${svg('check')}Done</button>`;
+ o.showModal();if(c.dataset.kind==='time')o.querySelectorAll('.wheel').forEach((w,k)=>w.scrollTop=40*+(c.value||'07:00').split(':')[k])}
+const pickSet=v=>{ctl.value=v;$('#opt').close();ctl.dispatchEvent(new Event('change',{bubbles:true}));enhance()};
+
+// ---- delegated handlers (capture phase, so they run before the page-level handlers in main.js) ----
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a=set],[data-a=reset]');if(!b)return;e.stopPropagation();e.preventDefault();
+ const {x,a,id,d,v}=b.dataset,i=db.items.find(z=>z.id===id),end=(msg,fn)=>{$('#pop').close();undoable(msg,fn)},done_=()=>{$('#pop').close();save();render()};
+ if(a==='set'||a==='reset'){if(d>today())return alert('That day has not arrived yet.');if(a==='set'){if(i.type==='measure')return logSheet(i,d)}else ask('Reset this day?',`${i.title} on ${fmt(d)} goes back to zero.`,'Reset',true).then(ok=>ok&&undoable('Day reset',()=>{i.log[d]=0}));return}
+ if(x==='close')return $('#pop').close();
+ if(x==='menu'){const habit=i.repeat!=='once',t=today(),skipT=(i.skips||[]).includes(t),paused=!!pausedOn(i,t);
+  return pop(`<h3>${esc(i.title)}</h3>${[['edit','edit','Edit'],...habit?[['stats','bar_chart','Stats'],skipT?['unskip','restore','Unskip today']:['skip','redo','Skip today'],paused?['resume','play_arrow','Resume']:['pause','pause','Pause…']]:[],['share','ios_share','Share'],['archive','archive','Archive'],['delete','delete','Delete']].map(([k,ic,t])=>`<button data-x="${k}" data-id="${id}" class="${k==='delete'?'danger':''}">${svg(ic)}${t}</button>`).join('')}<button data-x="close" class="btn-cancel">Cancel</button>`)}
+ if(x==='edit'){$('#pop').close();return open(i)}
+ if(x==='themes')return themesSheet();
+ if(x==='settheme'){db.theme=v;theme();save();return themesSheet()}
+ if(x==='templates')return templatesSheet();
+ if(x==='addtemplates')return addTemplates();
+ if(x==='stats')return statsSheet(i);
+ if(x==='skip'||x==='unskip')return end(x==='skip'?'Skipped today':'Unskipped',()=>toggleSkip(i,today()));
+ if(x==='pause')return pop(`<h3>Pause ${esc(i.title)}</h3><p><small>Paused days are hidden from your plan and never break your streak.</small></p>${[['7','For a week'],['14','For 2 weeks'],['30','For a month'],['0','Until I resume']].map(([n,t])=>`<button data-x="pausefor" data-id="${id}" data-v="${n}">${t}</button>`).join('')}<button data-x="close" class="btn-cancel">Cancel</button>`);
+ if(x==='pausefor')return end('Paused',()=>pauseFor(i,+v));
+ if(x==='resume')return end('Resumed',()=>resume(i));
+ if(x==='share')return share('',`${i.title}: ${streak(i)} streak, ${val(i,today())} ${i.unit||''} today`);
+ if(x==='archive')return end('Archived',()=>{db.archive.push(i);db.items=db.items.filter(z=>z!==i)});
+ if(x==='delete')return ask('Delete this?',`"${i.title}" and all its history will be removed.`,'Delete',true).then(ok=>ok&&end('Deleted',()=>{db.items=db.items.filter(z=>z!==i)}));
+ if(x==='archived'){$('#set').close();return pop(`<h3>Archived</h3>${db.archive.map(z=>`<button data-x="restore" data-id="${z.id}">Restore ${esc(z.title)}</button>`).join('')||'<p>Nothing archived.</p>'}<button data-x="close" class="btn-cancel">Close</button>`)}
+ if(x==='restore')return end('Restored',()=>{const z=db.archive.find(q=>q.id===id);db.items.push(z);db.archive=db.archive.filter(q=>q!==z)});
+ if(x==='plus'){$('#amt').value=+$('#amt').value+ +v;return}
+ if(x==='log'){const n=+$('#amt').value;if(!(n>=0))return;i.log[d]=n;if(isRecurring(i)&&done(i,d))advance(i);done_();return celebrate()}
+ if(x==='time')return timeSheet();
+ if(x==='dur'){E=(S+ +v)%1440;place();return wheelHead()}
+ if(x==='timeok'||x==='timeclear'){const f=F(),on=x==='timeok';f.time.value=on?clock(S):'';f.dur.value=on?(E-S+1440)%1440||'':'';$('#wheel').close();timeText()}
+ if(x==='tasks'){tab='Tasks';render()}},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-x=icons]')){kind=F().icon.value.startsWith('i:')||!F().icon.value?'i':'e';picker();$('#icons').showModal();return}
+ const b=e.target.closest('[data-p]');if(!b)return;const {p,v}=b.dataset;if(p==='close')return $('#icons').close();if(p==='kind')kind=v;else F()[p].value=v;picker();preview()},true);
+document.addEventListener('click',e=>{
+ if(e.target.closest('#add')&&tab==='Habits'){e.stopPropagation();return pop(`<h2>New habit</h2><button data-q="kind" data-v="check">✓ Yes / No<br><small>Tick it off each day</small></button><button data-q="kind" data-v="measure">▥ Measurable<br><small>Track numbers, pages or time</small></button><button data-x="close" class="btn-cancel">Cancel</button>`)}
+ if(tab==='Plan'&&e.target.closest('#add,[data-a=new]')){e.stopPropagation();return slot(e.target.closest('[data-t]')?.dataset.t)}
+ const b=e.target.closest('[data-q]');if(!b)return;e.stopPropagation();e.preventDefault();const {q:a,v}=b.dataset;
+ if(a==='open')choose(b.previousElementSibling);else if(a==='close')$('#opt').close();else if(a==='set')pickSet(v);
+ else if(a==='mon'){const d=date(month+'-01');d.setMonth(d.getMonth()+ +v);month=iso(d).slice(0,7);calendar()}
+ else if(a==='time'){const [h,m]=[...$('#opt').querySelectorAll('.wheel')].map(w=>Math.round(w.scrollTop/40));pickSet(two(h)+':'+two(m))}
+ else if(a==='kind'){$('#pop').close();open(null);F().type.value=v;sync()}
+ else if(a==='sub')addSub();else if(a==='unsub'){F().subs.value=subs().filter((_,k)=>k!=v).join('\n');subList()}
+ else if(a==='expand')b.textContent=dlg.classList.toggle('expand')?'⤡':'⤢'},true);

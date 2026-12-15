@@ -1,0 +1,60 @@
+// views.js: everything that turns state into HTML (Habits, Plan, Tasks) and the render pipeline.
+const ICON={Habits:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',Plan:'<path d="M5 5h14M5 12h14M5 19h14"/>',Tasks:'<path d="M3 6l2 2 3-4M3 16l2 2 3-4M12 7h9M12 17h9"/>'};
+const at=(i,d)=>`data-id="${i.id}" data-d="${d}"`;
+const flag=i=>i.priority?`<span style="color:${['#60a5fa','#fbbf24','#f87171'][i.priority-1]}">⚑</span>`:'';
+const tick=(i,d)=>`<button class="circ ${done(i,d)?'on':''}" data-a="${i.type==='measure'?'set':'tick'}" ${at(i,d)} aria-label="Log ${esc(i.title)}"${i.type==='measure'?'':` aria-pressed="${done(i,d)}"`}>${done(i,d)?'✓':i.type==='measure'?val(i,d):''}</button>`;
+const tint=i=>custom(i.color),tintStyle=i=>tint(i)?`--c: ${i.color} !important;`:null;
+
+// ---- Habits ----
+const unit8=(i,n)=>`${+n.toFixed(1)}<i>${esc(i.unit)}</i>`;
+const cellLabel=(i,d)=>`${fmt(d)}: ${i.type==='measure'?`${val(i,d)} ${esc(i.unit)}`:done(i,d)?'done':'not done'}`;
+const skipClass=(i,d)=>d>=i.date&&skipped(i,d)&&!done(i,d)?' skip':'';
+function cell(i,d,text){if(d>today())return '<span class="e"></span>';const m=i.type==='measure';
+ return `<button data-a="${m?'set':'tick'}" ${at(i,d)} class="${done(i,d)?'done':''} ${d===today()?'now':''}${skipClass(i,d)}" aria-label="${cellLabel(i,d)}"${m?` style="--f: ${Math.min(100,val(i,d)/i.target*100)}%;"`:''}>${text}</button>`}
+function habit(i){const t=today(),m=i.type==='measure',mon=monday(t),days=W.map((_,k)=>fmt(add(mon,k),{weekday:'short'}));const sk=streakOf(i);let ctl='',body,info=sk.n?`🔥 ${sk.n} ${sk.unit}`:'No streak yet';
+ if(sub!=='Weekly')ctl=m?`<button data-a="reset" ${at(i,t)} class="icon" aria-label="Reset today">${svg('refresh')}</button><button data-a="set" ${at(i,t)} class="icon" aria-label="Log today">${svg('add')}</button>`:`<button data-a="minus" ${at(i,t)} class="icon" aria-label="Remove one for today">${svg('remove')}</button><button data-a="tick" ${at(i,t)} class="icon" aria-label="Mark done today">${svg('check')}</button>`;
+ if(sub==='Measure'){const ws=[6,5,4,3,2,1,0].map(n=>add(mon,-7*n));
+  body=`<div class="g" style="grid-template-columns:28px repeat(7,minmax(0,1fr))"><span></span>${ws.map(w=>`<small>${fmt(w)}</small>`).join('')}${days.map((n,k)=>`<small>${n}</small>`+ws.map(w=>{const d=add(w,k);return cell(i,d,unit8(i,val(i,d)))}).join('')).join('')}<small>Total</small>${ws.map(w=>`<b>${unit8(i,W.reduce((s,_,k)=>s+val(i,add(w,k)),0))}</b>`).join('')}</div>`}
+ else if(sub==='Tick'){const first=add(mon,-133);let prev='';
+  body=`<div class="hm2"><small></small>${W.map((_,k)=>`<small>${k%2?'':fmt(add(mon,k),{weekday:'narrow'})}</small>`).join('')}${Array.from({length:20},(_,c)=>{const w=add(first,c*7),mo=fmt(w,{month:'short'}),start=mo!==prev;const head=start&&c<19||c===0?mo:'';prev=mo;
+   return `<small>${head}</small>`+W.map((_,k)=>{const d=add(w,k);return d>t?'<span></span>':`<button data-a="tick" ${at(i,d)} class="${done(i,d)?'done':''} ${d===t?'now':''} ${start&&c?'ms':''}${skipClass(i,d)}" aria-label="${cellLabel(i,d)}"></button>`}).join('')}).join('')}</div>`}
+ else{info+=` · ${count(i,t)}/${i.repeat==='week'?i.times:i.repeat==='days'?i.days.length:7} this week`;
+  body=`<div class="rule"></div><div class="g" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px">${days.map(n=>`<small>${n}</small>`).join('')}${W.map((_,k)=>{const d=add(mon,k);return cell(i,d,m?unit8(i,val(i,d)):done(i,d)?'✓':'&nbsp;')}).join('')}</div>`}
+ if(m)info+=` · ${val(i,t)}/${i.target} ${i.unit}`;if(i.multi)info+=` · ${val(i,t)}/${i.target} today`;
+ const pz=pausedOn(i,t);if(pz)info+=` · ⏸ paused${pz.to?' until '+fmt(pz.to):''}`;else if((i.skips||[]).includes(t))info+=' · skipped today';
+ return `<div class="card${pz?' paused':''}" style="${tintStyle(i)||`--c:${i.color}`}"><div class="row"><span class="ico${tint(i)?' tint':''}">${glyph(i.icon)}</span><div class="grow" data-a="edit" data-id="${i.id}"><b>${esc(i.title)}</b><br><small>${esc(info)}</small></div>${ctl}<button data-x="menu" data-id="${i.id}" class="icon" aria-label="More options">${svg('more_vert')}</button></div>${body}</div>`}
+function habits(){const all=db.items.filter(i=>i.repeat!=='once'),cats=[...new Set(all.map(i=>i.cat).filter(Boolean))];if(!cats.includes(cat))cat='';
+ const l=all.filter(i=>(!cat||i.cat===cat)&&(sub!=='Measure'||i.type==='measure')&&(sub!=='Tick'||i.type==='check'));
+ return `<div class="row tabs" role="tablist">${['Measure','Tick','Weekly'].map(s=>`<button data-a="sub" data-v="${s}" role="tab" aria-selected="${s===sub}" class="${s===sub?'sel':''}">${s}</button>`).join('')}</div><p class="row">${cats.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}</p>`+(l.map(habit).join('')||(all.length?'<p>Nothing in this view.</p>':`<div class="empty"><h3>No habits yet</h3><p>Pick a few to start with, or create your own.</p><button class="btn-save" data-x="templates">Start from templates</button> <button data-a="new">Create your own</button></div>`))}
+
+// ---- Plan ----
+function plan(){const l=db.items.filter(i=>due(i,sel)),now=new Date(),nm=now.getHours()*60+now.getMinutes();
+ const nodes=[{time:db.wake,icon:'i:alarm',title:'Wake up',a:'wake'},...l.filter(i=>i.time),{time:db.sleep,icon:'i:dark_mode',title:'Wind down',a:'sleep'}].sort((a,b)=>pos(a)-pos(b));
+ let end=null,marked=sel!==today(),h='';const mark=()=>{marked=true;return `<div class="nowline">${clock(nm)}</div>`};
+ for(const i of nodes){const s=pos(i),len=+i.dur||0;if(!marked&&nm<s)h+=mark();
+  if(end!==null){const g=s-end;h+=`<div class="free"><small>${g<0?'Overlaps the item above':g?'◷ '+length(g)+' gap':''}</small>${g>=30?`<div class="row"><button data-a="new" data-t="${clock(end)}">+ Plan this slot</button><button data-x="tasks" aria-label="Open tasks">☑</button></div>`:''}</div>`}
+  const k=sel+i.a,own=!i.a&&tint(i);
+  h+=`<div class="slot"${own?` style="${tintStyle(i)}"`:''}><small><span>${i.time}</span>${len?`<span>${clock(s+len)}</span>`:''}</small><span class="pill${own?' tint':''}" style="min-height:${56+Math.min(len,240)*.6}px">${glyph(i.icon)}</span><div ${i.a?'':`data-a="edit" data-id="${i.id}"`}>${len?`<small>${i.time} – ${clock(s+len)} · ${length(len)}</small><br>`:''}<b>${esc(i.title)}</b></div>${i.a?`<button class="circ ${db.anchors[k]?'on':''}" data-a="anchor" data-v="${k}" aria-label="Done">${db.anchors[k]?'✓':''}</button>`:i.note?'<span></span>':tick(i,sel)}</div>`;end=Math.max(end??0,s+len)}
+ if(!marked)h+=mark();const rest=l.filter(i=>!i.time);
+ return `<div class="g" style="grid-template-columns:repeat(7,1fr)">${W.map((n,k)=>{const d=add(monday(sel),k);return `<button data-a="day" data-v="${d}" class="${d===sel?'on':''}">${fmt(d,{weekday:'short'})}<br><b>${date(d).getDate()}</b></button>`}).join('')}</div><div class="row"><h3 class="grow">${fmt(sel,{weekday:'short',day:'numeric',month:'short'})}</h3>${sel!==today()?`<button data-a="day" data-v="${today()}">Today</button>`:''}<input type="date" id="jump" value="${sel}"><button data-a="share" class="icon" aria-label="Share this day">${svg('ios_share')}</button></div>${h}${rest.length?'<h3>Any time</h3>'+rest.map(i=>task(i,sel)).join(''):''}`}
+
+// ---- Tasks ----
+function task(i,d){const s=i.subs||[],n=s.filter(x=>i.sd[d+'|'+x]).length;
+ return `<div class="tcard" ${tint(i)?`style="--c:${i.color}"`:''}><div class="row" style="margin-top:10px">${i.note?'<span class="circ">📝</span>':tick(i,d)}<span class="grow" data-a="edit" data-id="${i.id}">${esc(i.title)} ${flag(i)}<br><small>${[i.time,view==='All tasks'?fmt(d):'',isRecurring(i)?'↻ '+recurText(i.recur):'',i.notes?'🗒':''].filter(Boolean).join(' · ')}</small></span><small>${s.length?n+'/'+s.length:''} ›</small></div>`+s.map((x,k)=>`<label class="row" style="margin:8px 0 0 44px"><input type="checkbox" data-a="box" data-n="${k}" ${at(i,d)} ${i.sd[d+'|'+x]?'checked':''}>${esc(x)}</label>`).join('')+'</div>'}
+const group=(name,l,d)=>l.length?`<details open><summary><small>${esc(name)} ${l.length}</small></summary>${l.map(i=>task(i,d||i.date)).join('')}</details>`:'';
+function list(){const all=db.items.filter(i=>!i.slot&&!i.note&&(i.repeat==='once'||view==='Timeline')&&i.title.toLowerCase().includes(q.toLowerCase()));
+ if(view==='All tasks'){const open_=all.filter(i=>!done(i,i.date));return ['High','Medium','Low','No'].map((n,k)=>group(n+' priority',open_.filter(i=>(+i.priority||0)===3-k))).join('')+group('Completed',all.filter(i=>done(i,i.date)))||'<p>No tasks yet. Tap + to add one.</p>'}
+ const t=today(),days=[...new Set([0,1,2,3,4,5,6].map(n=>add(t,n)).concat(all.filter(i=>i.repeat==='once').map(i=>i.date)))].sort();
+ return days.map(d=>{const l=all.filter(i=>due(i,d)),o=l.filter(i=>!done(i,d)),x=l.filter(i=>done(i,d)),names=[...new Set(o.map(i=>i.list||'My Tasks'))];
+  return `<div class="rail ${d===t?'today':''}"><div class="row"><h3 class="grow">${fmt(d,{day:'numeric',month:'short',weekday:'short'})} ${d===t?'<small>TODAY</small>':''}</h3><small>${x.length}/${l.length}</small><button data-a="move" data-v="${d}" class="icon sm" aria-label="Move unfinished tasks to next day">${svg('redo')}</button></div><div class="glass">${names.map(n=>group(n,o.filter(i=>(i.list||'My Tasks')===n),d)).join('')}${x.length?`<details><summary><small>Completed ${x.length}</small></summary>${x.map(i=>task(i,d)).join('')}</details>`:''}<p><button data-a="new" data-v="${d}">+ Add task</button></p></div></div>`}).join('')}
+function tasks(){return `<div class="row tabs" role="tablist">${['Timeline','All tasks'].map(s=>`<button data-a="view" data-v="${s}" role="tab" aria-selected="${s===view}" class="${s===view?'sel':''}">${s}</button>`).join('')}</div><p><input id="q" placeholder="Search tasks" value="${esc(q)}" style="width:100%"></p><div id="list">${list()}</div>`}
+
+// ---- render pipeline ----
+let last='';
+function render(){repair();theme();
+ $('#title').textContent='Today, '+fmt(today());
+ $('#nav').innerHTML=['Habits','Plan','Tasks'].map(t=>`<button data-a="tab" data-v="${t}" aria-label="${t}"${t===tab?' aria-current="page"':''} class="${t===tab?'on':''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg> ${t===tab?t:''}</button>`).join('');
+ const m=$('#main');m.innerHTML={Habits:habits,Plan:plan,Tasks:tasks}[tab]();
+ const key=tab+sub+view+sel;if(key!==last){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');last=key}
+ enhance();
+ if(!m.querySelector('.card,.slot,.tcard,.rail,.empty'))m.querySelectorAll(':scope>p:not(:empty):not(.row)').forEach(p=>p.style.cssText='text-align:center;margin-top:30vh;color:var(--mute)')}

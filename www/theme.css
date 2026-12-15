@@ -1,5 +1,17 @@
-:root,:root[data-theme=dark]{--bg:#1A1A1A;--card:color-mix(in srgb,#545247 30%,#1A1A1A);--ink:#F6F1EB;--mute:color-mix(in srgb,#D0C8B6 70%,#1A1A1A);--line:#545247;--acc:#D0C8B6;--on:#1A1A1A;color-scheme:dark}
-:root[data-theme=light]{--bg:#F6F1EB;--card:color-mix(in srgb,#D0C8B6 32%,#F6F1EB);--ink:#1A1A1A;--mute:#545247;--line:#D0C8B6;--acc:#545247;--on:#F6F1EB;color-scheme:light}
+/* ---- themes: one block per theme. Keep in sync with THEMES in core.js (test/themes.test.js checks it).
+   data-theme is the theme id; data-mode is light or dark and drives the shared tweaks below. ---- */
+:root,:root[data-theme=dark]{--bg:#2B2B2B;--card:#353535;--ink:#FFFFFF;--mute:#B3B3B3;--line:#555555;--acc:#D4D4D4;--on:#2B2B2B;--btn:#4a4a4a;--bline:#6e6e6e;color-scheme:dark}
+:root[data-theme=light]{--bg:#FFFFFF;--card:#F3F3F3;--ink:#2B2B2B;--mute:#666666;--line:#D4D4D4;--acc:#1F1F1F;--on:#FFFFFF;--btn:#D4D4D4;--bline:#ADADAD;color-scheme:light}
+:root[data-theme=white]{--bg:#FFFFFF;--card:#F5F5F5;--ink:#000000;--mute:#595959;--line:#DCDCDC;--acc:#000000;--on:#FFFFFF;--btn:#ECECEC;--bline:#BDBDBD;color-scheme:light}
+:root[data-theme=black]{--bg:#000000;--card:#0F0F0F;--ink:#FFFFFF;--mute:#A3A3A3;--line:#2E2E2E;--acc:#FFFFFF;--on:#000000;--btn:#1C1C1C;--bline:#3A3A3A;color-scheme:dark}
+:root[data-theme=ocean]{--bg:#0B1622;--card:#13263B;--ink:#E8F1FA;--mute:#8FA7BF;--line:#25405C;--acc:#5CB8FF;--on:#06131F;--btn:#1A3350;--bline:#2F557A;color-scheme:dark}
+:root[data-theme=forest]{--bg:#0D1A12;--card:#14281C;--ink:#E9F5EC;--mute:#8FB09A;--line:#26442F;--acc:#6FD79A;--on:#07180E;--btn:#1B3626;--bline:#2F5A40;color-scheme:dark}
+:root[data-theme=sunset]{--bg:#1C1210;--card:#2B1B17;--ink:#FBEEE8;--mute:#C19A8E;--line:#4A2F28;--acc:#FF9A6B;--on:#2A0F05;--btn:#3A2420;--bline:#5F3B32;color-scheme:dark}
+:root[data-theme=violet]{--bg:#15111F;--card:#211A31;--ink:#F1ECFB;--mute:#A89BC7;--line:#3A2F58;--acc:#B79CFF;--on:#150B2E;--btn:#2C2342;--bline:#4A3D70;color-scheme:dark}
+:root[data-theme=sky]{--bg:#F1F8FF;--card:#DCECFB;--ink:#10263D;--mute:#4D6A86;--line:#BCD6EE;--acc:#1D6FD1;--on:#FFFFFF;--btn:#CFE3F7;--bline:#A2C4E4;color-scheme:light}
+:root[data-theme=rose]{--bg:#FFF4F6;--card:#FFE4EA;--ink:#3A1620;--mute:#8A5563;--line:#F2C4CF;--acc:#D6336C;--on:#FFFFFF;--btn:#FBD3DC;--bline:#EAA9B8;color-scheme:light}
+:root,:root[data-mode=dark]{--good:#52c07f;--on-good:#07210f;--bad:#ee6a60;--on-bad:#2a0a07}
+:root[data-mode=light]{--good:#21894d;--on-good:#fff;--bad:#c9382e;--on-bad:#fff}
 .card,.slot,.rail{--c:var(--acc)!important}.card{border-color:var(--line)}.on,#add,.g .done,.heat .done{background:var(--acc);color:var(--on);border-color:var(--acc)}
 button{transition:transform .15s,background .2s}button:active{transform:scale(.95)}nav{border-color:var(--line)}
 .ico{background:var(--bg);border:1px solid var(--line);box-shadow:none;}
@@ -23,7 +35,7 @@ dialog{background:var(--bg);margin:auto auto 0;width:100%;max-width:520px;max-he
 @font-face{font-family:RS;font-weight:400;src:url(fonts/reddit-sans-latin-400-normal.woff2)}@font-face{font-family:RS;font-weight:600;src:url(fonts/reddit-sans-latin-600-normal.woff2)}@font-face{font-family:RS;font-weight:700;src:url(fonts/reddit-sans-latin-700-normal.woff2)}@font-face{font-family:Hand;src:url(fonts/patrick-hand-latin-400-normal.woff2)}
 body,dialog{font-family:RS,sans-serif}#title,#ft,.seg button{font-family:Hand,RS,sans-serif;font-weight:400}#title,#ft{font-size:26px}
 .ic{width:26px;height:26px;fill:currentColor}.ico{color:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 18%,var(--bg))}.pill{background:var(--c,var(--acc));color:var(--on)}.pill.tint{color:#1A1A1A}.g .done,.heat .done{background:var(--c,var(--acc))}
-:root[data-theme=light] .ico{color:color-mix(in srgb,var(--c,var(--acc)) 65%,#1A1A1A)}
+:root[data-mode=light] .ico{color:color-mix(in srgb,var(--c,var(--acc)) 65%,#1A1A1A)}
 .g button[style]:not(.done){background:linear-gradient(to top,color-mix(in srgb,var(--c,var(--acc)) 45%,transparent) var(--f),var(--card) var(--f))}
 #iconbtn{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0}
 .seg{display:flex;background:var(--card);border-radius:16px;margin:12px 0}.seg button{flex:1;border:0;background:none;font-size:20px}.seg .sel{background:var(--acc);color:var(--on)}
@@ -64,8 +76,6 @@ input[type=file]::file-selector-button{font:600 14px RS;border:1px solid var(--l
 #dlg.wiz .chips button{border-radius:24px;padding:0 16px}#dlg.wiz #wd{display:flex;flex-wrap:wrap;gap:8px}
 .goals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.goals button{min-height:68px;background:none}.goals .sel{border:2px solid var(--acc);background:var(--card)}
 .step{display:flex;justify-content:center;align-items:center;gap:24px;margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:18px}.step button{width:56px;height:56px;border-radius:50%;font-size:26px}.step b{font-size:40px}
-:root,:root[data-theme=dark]{--bg:#2B2B2B;--card:#353535;--ink:#FFFFFF;--mute:#B3B3B3;--line:#555555;--acc:#D4D4D4;--on:#2B2B2B}
-:root[data-theme=light]{--bg:#FFFFFF;--card:#F3F3F3;--ink:#2B2B2B;--mute:#666666;--line:#D4D4D4;--acc:#353535;--on:#FFFFFF}
 body{background:var(--bg)}
 #add{display:grid;place-items:center;padding:0}#add .ic{width:28px;height:28px}
 [data-for=cat],label:has([name=cat]),.tabs+p{display:none!important}
@@ -80,14 +90,13 @@ body{background:var(--bg)}
 .tcard{background:var(--card);border-radius:18px;padding:2px 14px 12px;margin:10px 0;border-left:5px solid var(--c,var(--line))}.glass{background:none;padding:0}.tcard .circ{width:32px;height:32px}
 details.more summary{padding:12px 0;font-weight:600}.enter{animation-duration:.18s}
 .card .g>.e{min-height:34px}.card .g b,.card .g small{align-self:center}
-:root,:root[data-theme=dark]{--btn:#4a4a4a;--bline:#6e6e6e}:root[data-theme=light]{--btn:#D4D4D4;--bline:#ADADAD;--acc:#1F1F1F}
 button:where(:not(.on,.sel,.pick,.circ,.o,.srow,#backbtn,#timebtn,.tabs button,nav button,.g button,.hm2 button,.icons button,.card button)){background:var(--btn);border-color:var(--bline)}
 .circ{width:auto!important;min-width:34px;padding:0 7px;white-space:nowrap;flex:none;border-radius:20px!important;font-size:13px}.slot{grid-template-columns:46px 56px 1fr auto}
 .free [data-x=tasks]{display:none}.free .row button{flex:1}
 .chips[data-for=unit],.wheels~.chips{display:grid;grid-template-columns:repeat(3,1fr)}
 #form #wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#wd>span{width:100%;height:auto;aspect-ratio:1;font-size:12px}
 #wd .presets{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.card{background:var(--card);border:1.5px solid color-mix(in srgb,var(--c) 60%,var(--bg));box-shadow:0 0 16px color-mix(in srgb,var(--c) 18%,transparent);--v:var(--c)}:root[data-theme=light] .card{--v:color-mix(in srgb,var(--c) 55%,#1F1F1F)}
+.card{background:var(--card);border:1.5px solid color-mix(in srgb,var(--c) 60%,var(--bg));box-shadow:0 0 16px color-mix(in srgb,var(--c) 18%,transparent);--v:var(--c)}:root[data-mode=light] .card{--v:color-mix(in srgb,var(--c) 55%,#1F1F1F)}
 .card .row button[data-a]{width:46px;padding:0;background:color-mix(in srgb,var(--c) 22%,var(--card));border-color:color-mix(in srgb,var(--c) 50%,var(--card))}
 .card .g{gap:3px;align-items:center}.card .g button{min-height:36px;padding:1px;line-height:1.1;color:var(--v);font-size:13px;font-weight:700;background:color-mix(in srgb,var(--c) 18%,var(--card));border-color:color-mix(in srgb,var(--c) 40%,var(--card))}
 .card .g button.done{color:var(--on);background:var(--c)}.card:has(.tint) .g button.done{color:#1A1A1A}.g i{display:block;font:400 8px RS;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -99,3 +108,66 @@ button:where(:not(.on,.sel,.pick,.circ,.o,.srow,#backbtn,#timebtn,.tabs button,n
 #extras>*{background:var(--card);border-radius:20px;margin:0 0 12px;padding:8px 14px!important}#dlg.task #extras{order:2}#dlg.task #form>.row{order:3}#dlg.wiz #extras,#dlg.planslot #extras{display:none}
 #dlg.expand #form>#extras{display:block!important}#dlg.expand #form>section,#dlg.expand #extras>.sublist{display:none!important}#dlg.expand textarea[name=notes]{height:62vh}
 #form #timebtn .tile8{flex:none;font-size:15px}#form #timebtn .tile8:after{content:none}#dlg.task section[data-s="1"]:has(#m[hidden]):has(#wd[hidden]):has(#pw[hidden]){display:none}
+/* confirmation sheet and undo toast */
+#ask{margin:auto;width:90vw;border-radius:24px}#ask p{color:var(--mute);margin:6px 0 16px}#ask .row button{justify-content:center;text-align:center;padding:12px}#ask .danger{background:#d9645a;border-color:#d9645a;color:#fff}
+.toast.act{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}.toast.act button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:0;padding:4px 8px;flex:none}
+/* stats sheet */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.stats>div{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card)}.stats b{display:block;font-size:22px;color:var(--c,var(--acc))}.stats small{color:var(--mute)}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:90px;margin:10px 0 4px}.bars span{height:max(var(--h),4px);background:var(--c,var(--acc));opacity:.5;border-radius:4px}.bars span.now{opacity:1}
+/* skipped days and paused habits */
+.skip{opacity:.5;background-image:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 5px)}.card.paused{opacity:.65}
+/* repeat-from-completion checkbox */
+dialog label.check{display:flex;gap:8px;align-items:center;margin:4px 0 8px 40px;color:var(--mute)}
+/* polish: menu icons, fade under the nav, empty states, templates, insight */
+#pop>button{display:flex;align-items:center;gap:12px}#pop>button .ic{width:20px;height:20px;flex:none}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 35%,transparent);pointer-events:none;z-index:1}nav,#add{z-index:2}
+.iconbtn{width:44px;padding:0;display:grid;place-items:center}.iconbtn .ic{width:22px;height:22px}
+.empty{text-align:center;margin:18vh 0 0}.empty h3{margin:0 0 6px}.empty p{color:var(--mute);margin:0 0 16px}.empty button{margin:4px}
+.tpl{display:grid;gap:8px;margin-bottom:12px}.tpl label{border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--card);gap:12px}.tpl input{width:22px;height:22px;flex:none}
+.tpl label{padding:8px}.tpl .ico{width:40px;height:40px}
+.foot{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0 2px;display:grid;gap:8px}.foot button{text-align:center;padding:14px}
+.bars span.now{outline:0}
+.insight{margin:0 0 10px;color:var(--mute)}.insight b{color:var(--ink)}
+
+/* ---- button system ----
+   Save/confirm = green, Cancel = soft red, Delete = red outline, destructive confirm = solid red,
+   and every icon-only button (settings, back, close, more, move) is the same circle. */
+.btn-save,.btn-cancel,.btn-delete,.btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:16px;font-weight:700}
+.btn-save .ic,.btn-cancel .ic,.btn-delete .ic,.btn-danger .ic{width:20px;height:20px;flex:none}
+.btn-save{background:var(--good);border-color:var(--good);color:var(--on-good)}
+.btn-cancel{background:color-mix(in srgb,var(--bad) 14%,var(--bg));border-color:color-mix(in srgb,var(--bad) 42%,var(--bg));color:var(--bad)}
+.btn-delete{background:none;border-color:color-mix(in srgb,var(--bad) 55%,var(--bg));color:var(--bad)}
+.btn-danger{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.icon{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.icon .ic{width:22px;height:22px}.icon.sm{width:38px;min-width:38px;height:38px;min-height:38px}.icon.sm .ic{width:20px;height:20px}
+.icon.btn-save{background:var(--good);border-color:var(--good);color:var(--on-good);padding:0}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}button:disabled{opacity:.45}
+/* form footer: Cancel | Save, Delete underneath */
+#form>.row{gap:10px}#form>.row .btn-cancel{order:1}#form>.row .btn-save{order:2;flex:1}#form>.row .btn-delete{order:3;flex:1 1 100%}
+/* wizard back arrow */
+#backbtn.icon{border:1px solid var(--line);background:var(--card);text-align:center}#dlg.wiz #backbtn.icon{display:grid}
+/* sheets */
+#pop>.btn-cancel{justify-content:center}#pop>.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--bg))}
+#ask .row button{min-height:48px;font-weight:700}#ask .btn-danger,#ask .btn-save{border-radius:16px}
+.foot .btn-save{justify-content:center}
+header .icon{background:var(--card)}
+
+/* consistent circles on cards, the Plan header and the add button; quieter "add" buttons */
+.card .row button.icon{border-radius:50%;width:44px}.card .row button.icon .ic{width:22px;height:22px}
+.iconbtn{border-radius:50%;background:var(--card);border:1px solid var(--line)}
+#add{border-radius:50%}
+.free .row button[data-a=new],.glass p>button[data-a=new]{background:none;border:1.5px dashed var(--line);color:var(--mute);font-weight:600}
+.free .row button[data-a=new]:active,.glass p>button[data-a=new]:active{background:var(--card)}
+#set>.row{gap:12px;margin-bottom:6px}
+.row .pick.iconbtn{flex:none;width:44px;min-width:44px;padding:0;margin:0}
+
+/* theme picker */
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.tsw{display:grid;gap:8px;text-align:left;padding:10px;border-radius:18px;background:var(--tb);color:var(--ti);border:2px solid color-mix(in srgb,var(--ti) 22%,transparent)}
+.tsw.sel{border-color:var(--ta);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ta)}
+.tsw .prev{position:relative;display:block;height:46px;border-radius:12px;background:var(--tc);overflow:hidden;border:1px solid color-mix(in srgb,var(--ti) 14%,transparent)}
+.tsw .prev i{position:absolute;left:10px;height:7px;border-radius:4px;background:var(--ti);opacity:.8}.tsw .prev i:nth-child(1){top:11px;width:46%}.tsw .prev i:nth-child(2){top:25px;width:30%;opacity:.4}
+.tsw .prev u{position:absolute;right:10px;bottom:9px;width:18px;height:18px;border-radius:50%;background:var(--ta)}
+.tsw b{font-size:14px}
+#set .val{margin-left:auto;font-weight:700}
+.tsw.sys .prev{background:linear-gradient(90deg,#FFFFFF 50%,#2B2B2B 50%)}.tsw.sys .prev i,.tsw.sys .prev u{display:none}
