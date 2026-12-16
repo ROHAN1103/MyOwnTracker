@@ -291,14 +291,216 @@ mb.value=add(t,-2);mb.dispatchEvent(new Event('change',{bubbles:true}));put('MB-
 document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 db.items=keep;db.swipeR=keepR;db.swipeL=keepL;tab='Habits';sub='Today';render();
 }catch(e){put('ERROR12',String(e&&e.stack||e))}
+try{
+const c13=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms));
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today(),keep=db.items;
+const mk=(id,o)=>Object.assign({id,title:'T '+id,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+const ids=()=>db.items.map(x=>x.id).join('');
+const get=id=>db.items.find(x=>x.id===id);
+const setup=()=>{db.items=[mk('a',{}),mk('b',{}),mk('c',{}),mk('x',{date:add(t,1)})];tab='Tasks';view='Timeline';sel=t;window.scrollTo(0,0);render()};
+const sw=id=>document.querySelector('.swipe[data-id="'+id+'"]');
+const ptr=(el,type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:9,pointerType:'touch',isPrimary:true}));
+const mid=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+// press and hold on a card, then drag to (x,y) and release
+const drag=async(id,toFn,{hold=520,release=true}={})=>{const el=sw(id),[x,y]=mid(el);ptr(el,'pointerdown',x,y);await sl(hold);const lifted=el.classList.contains('lifting');
+  if(lifted){const [tx,ty]=toFn();for(const k of [.3,.6,1])ptr(el,'pointermove',x+(tx-x)*k,y+(ty-y)*k);}
+  const state={lifted,line:!!document.querySelector('.dropline'),droptarget:!!document.querySelector('.rail.droptarget'),transform:el.style.transform};
+  if(release){ptr(el,'pointerup',...(lifted?toFn():[x,y]));await sl(120)}return state};
+
+// ---- Move up / Move down buttons ----
+setup();document.querySelector('[data-id=b][data-x=menu]').click();
+const duo=()=>[...$('#pop').querySelectorAll('.duo button')].map(b=>b.textContent.trim()+(b.disabled?'(off)':''));
+put('RO-menu-duo-row',duo().join(' | ')+'|sameRow='+($('#pop .duo').children.length===2));
+c13('#pop [data-x=up]');put('RO-up',ids()+'|menuStillOpen='+$('#pop').open+'|'+duo().join(' | '));
+c13('#pop [data-x=up]');put('RO-up-at-top',ids());   // already first: disabled button does nothing
+c13('#pop [data-x=down]');c13('#pop [data-x=down]');put('RO-down-twice',ids()+'|'+duo().join(' | '));
+$('#pop').close();
+// the buttons are only offered on the Tasks timeline
+view='All tasks';render();document.querySelector('[data-id=a][data-x=menu]').click();put('RO-no-duo-in-all-tasks',!$('#pop .duo'));$('#pop').close();view='Timeline';
+
+// ---- long-press and drag: within the day ----
+setup();let st=await drag('c',()=>{const r=sw('a').getBoundingClientRect();return [r.left+r.width/2,r.top+6]});
+put('RO-drag-state',JSON.stringify(st));put('RO-drag-reorder',ids()+'|toast='+(document.querySelector('.toast span')||{}).textContent+'|undo='+!!document.querySelector('.toast.act button')+'|stillLifting='+!!document.querySelector('.lifting'));
+document.querySelector('.toast.act button').click();put('RO-drag-undo',ids());
+// ---- drag to tomorrow, before tomorrow's task ----
+setup();put('RO-geometry','innerHeight='+innerHeight+'|innerWidth='+innerWidth+'|a.top='+Math.round(sw('a').getBoundingClientRect().top)+'|x.top='+Math.round(sw('x').getBoundingClientRect().top)+'|x.bottom='+Math.round(sw('x').getBoundingClientRect().bottom));st=await drag('a',()=>{const r=sw('x').getBoundingClientRect();return [r.left+r.width/2,r.top+6]});
+put('RO-drag-tomorrow','a.date='+(get('a').date===add(t,1)?'tomorrow':get('a').date)+'|order='+ids()+'|toast='+(document.querySelector('.toast span')||{}).textContent);
+document.querySelector('.toast.act button').click();put('RO-drag-tomorrow-undo','a.date='+(get('a').date===t?'today':get('a').date)+'|order='+ids());
+// ---- and the other way: tomorrow's task onto today ----
+setup();st=await drag('x',()=>{const r=sw('b').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height-6]});
+put('RO-drag-from-tomorrow','x.date='+(get('x').date===t?'today':get('x').date)+'|order='+ids());
+// ---- drop on the day's empty area (end of that day) ----
+setup();const tomorrowRail=document.querySelector('.rail[data-day="'+add(t,1)+'"] .glass p');
+st=await drag('a',()=>{const r=tomorrowRail.getBoundingClientRect();return [r.left+r.width/2+80,r.top+r.height/2]});
+put('RO-drop-end-of-day','a.date='+(get('a').date===add(t,1)?'tomorrow':get('a').date)+'|order='+ids());
+// ---- moving before the hold time is a swipe, not a drag ----
+setup();{const el=sw('b'),[x,y]=mid(el);ptr(el,'pointerdown',x,y);await sl(100);ptr(el,'pointermove',x+60,y);await sl(500);const lifted=el.classList.contains('lifting');ptr(el,'pointerup',x+60,y);await sl(300);put('RO-early-move-is-not-a-drag','lifted='+lifted+'|order='+ids());}
+// ---- a long press with no movement changes nothing and does not open the menu ----
+setup();st=await drag('b',()=>[0,0],{hold:520});put('RO-hold-without-moving','order='+ids()+'|menuOpen='+$('#pop').open+'|lifted='+st.lifted);
+// ---- Escape cancels ----
+setup();{const el=sw('c'),[x,y]=mid(el);ptr(el,'pointerdown',x,y);await sl(520);const r=sw('a').getBoundingClientRect();ptr(el,'pointermove',r.left+40,r.top+5);document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));ptr(el,'pointerup',r.left+40,r.top+5);await sl(100);put('RO-escape-cancels','order='+ids()+'|lifting='+!!document.querySelector('.lifting')+'|line='+!!document.querySelector('.dropline'));}
+// ---- finished tasks cannot be dragged ----
+setup();get('b').log[t]=1;render();{const el=document.querySelector('.swipe[data-id=b]');put('RO-done-not-draggable',el?('open='+el.dataset.open):'not in list');}
+// ---- swipes still work after all of this ----
+setup();{const el=sw('b'),[x,y]=mid(el);ptr(el,'pointerdown',x,y);for(const k of [.3,.6,1])ptr(el,'pointermove',x+120*k,y);ptr(el,'pointerup',x+120,y);await sl(300);put('RO-swipe-still-works',done(get('b'),t));}
+db.items=keep;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR13',String(e&&e.stack||e))}
+try{
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today(),keep=db.items,keepA=db.anchors;
+db.anchors={[t+'wake']:true};
+const R=(id,o)=>Object.assign({id,title:id,icon:'i:star',color:'#78b0ff',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+db.items=[R('r1',{title:'Morning run',icon:'i:directions_run',color:'#f47c7c',time:'07:30',dur:'45',log:{[t]:1}}),
+ R('r2',{title:'Team stand-up',icon:'💻',color:'#78b0ff',time:'09:30',dur:'30',log:{[t]:1}}),
+ R('r3',{title:'Write the quarterly report and send it to the finance team for review before the deadline',icon:'i:edit',color:'#d28aff',time:'11:00',dur:'120',subs:['Outline','Draft','Review'],sd:{[t+'|Outline']:true,[t+'|Draft']:true}}),
+ R('r4',{title:'Lunch with Priya',icon:'🥗',color:'#78d8a0',time:'13:15',dur:'60'}),
+ R('r5',{title:'Dentist',icon:'i:medical_services',color:'#66d9e0',time:'17:00',dur:'45'}),
+ R('r6',{title:'Buy groceries',icon:'i:shopping_cart',color:'#ffa06b',subs:['Milk','Eggs'],sd:{[t+'|Milk']:true}}),
+ R('r7',{title:'Call the bank',icon:'i:call',color:'#a18cff',log:{[t]:1}}),
+ R('r8',{title:'Ideas for the weekend',icon:'📝',note:true}),
+ R('h1',{title:'Read',icon:'i:menu_book',color:'#a18cff',repeat:'daily',date:add(t,-30),type:'measure',target:10,unit:'pages',log:{[t]:4}}),
+ R('h2',{title:'Drink water',icon:'i:water_drop',color:'#78b0ff',repeat:'daily',date:add(t,-30),multi:'1',target:8,log:{[t]:8}}),
+ R('h3',{title:'Meditate',icon:'i:self_improvement',color:'#d28aff',repeat:'daily',date:add(t,-30)})];
+tab='Plan';sel=t;render();
+document.querySelector('[data-a=share]').click();await sl(1500);
+put('DC-sheet','open='+$('#share').open+'|img='+!!$('#cardimg')+'|src='+(($('#cardimg')||{}).src||'').slice(0,22)+'|buttons='+[...$('#share').querySelectorAll('button')].map(b=>b.textContent.trim()).filter(Boolean).join(' / '));
+const c=await renderDayCard(t,{theme:'current',habits:true});put('DC-size',c.width+'x'+c.height);
+put('DC-png-current',c.toDataURL('image/png').split(',')[1]);
+const c2=await renderDayCard(t,{theme:'light',habits:true});put('DC-png-light',c2.toDataURL('image/png').split(',')[1]);
+const c3=await renderDayCard(t,{theme:'black',habits:false});put('DC-png-black',c3.toDataURL('image/png').split(',')[1]);
+put('DC-text',dayText(t));
+// option buttons re-draw the card
+const before=cardUrl;document.querySelector('[data-x=cardtheme][data-v=light]').click();await sl(1500);put('DC-theme-switch','changed='+(cardUrl!==before)+'|selected='+document.querySelector('[data-x=cardtheme].sel').dataset.v);
+const cb=$('#cardhabits');cb.checked=false;cb.dispatchEvent(new Event('change',{bubbles:true}));await sl(1500);put('DC-habits-off','opts='+JSON.stringify(cardOpts)+'|checkbox='+$('#cardhabits').checked);
+$('#share').close();db.items=keep;db.anchors=keepA;
+}catch(e){put('ERROR14',String(e&&e.stack||e))}
+try{
+const c15=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today(),keep=db.items;
+tab='Habits';sub='Today';render();
+// ---- drawer ----
+c15('#menubtn');put('DR-open','open='+$('#drawer').open+'|groups='+[...document.querySelectorAll('#drawer .dgroup summary')].map(x=>x.textContent).join('/')+'|items='+[...document.querySelectorAll('#drawer .ditem')].map(x=>x.textContent.trim()).join('/'));
+const tools=document.querySelector('#drawer .dgroup[data-g=tools]'),plan=document.querySelector('#drawer .dgroup[data-g=plan]');
+put('DR-defaults','toolsOpen='+tools.open+'|planOpen='+plan.open);
+plan.open=true;await sl(50);put('DR-collapsible-remembered',localStorage.getItem('daytrack.drawer'));
+$('#drawer').close();c15('#menubtn');put('DR-state-kept','planOpen='+document.querySelector('#drawer .dgroup[data-g=plan]').open);
+c15('#drawer [data-x=d-timer]');put('DR-opens-timer','drawerClosed='+!$('#drawer').open+'|timerOpen='+$('#timer').open);$('#timer').close();
+c15('#menubtn');c15('#drawer [data-x=d-money]');put('DR-opens-money','drawerClosed='+!$('#drawer').open+'|moneyOpen='+$('#money').open);$('#money').close();
+c15('#menubtn');c15('#drawer [data-a=settings]');put('DR-opens-settings','drawerClosed='+!$('#drawer').open+'|settingsOpen='+$('#set').open);$('#set').close();
+c15('#menubtn');c15('#drawer [data-x=d-card]');await sl(1200);put('DR-opens-card','shareOpen='+$('#share').open+'|img='+!!$('#cardimg'));$('#share').close();
+// ---- timer ----
+db.timer=null;db.sessions=[];tab='Tasks';view='Timeline';
+const T={id:'tt1',title:'Write report',icon:'i:edit',color:'#d28aff',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]};
+db.items=[T];sel=t;render();
+document.querySelector('[data-id=tt1][data-x=menu]').click();put('TM-menu-has-timer',/Start timer/.test($('#pop').textContent));
+c15('#pop [data-x=starttimer]');put('TM-started','timerOpen='+$('#timer').open+'|db.timer='+JSON.stringify({label:db.timer.label,taskId:db.timer.taskId,running:db.timer.running})+'|chipVisible='+!$('#timerchip').hidden+'|chip='+$('#timerchip').textContent);
+c15('#timer [data-x=tpause]');put('TM-paused','running='+db.timer.running+'|chip='+$('#timerchip').textContent+'|button='+txt('#timer [data-x=tpause]').trim());
+c15('#timer [data-x=tpause]');put('TM-resumed','running='+db.timer.running);
+// a second timer cannot be started from another task while one runs
+$('#timer').close();db.items.push(Object.assign({},T,{id:'tt2',title:'Other'}));render();document.querySelector('[data-id=tt2][data-x=menu]').click();c15('#pop [data-x=starttimer]');put('TM-one-at-a-time','label='+db.timer.label+'|toast='+txt('.toast span'));
+// pretend 5 minutes passed, stop and mark the task done
+db.timer.accum=300000;db.timer.running=false;
+c15('#timer [data-x=tstopdone]');put('TM-stop-and-done','timer='+db.timer+'|sessions='+db.sessions.length+'|ms='+(db.sessions[0]||{}).ms+'|taskDone='+done(db.items[0],t)+'|toast='+txt('.toast span'));
+c15('#menubtn');c15('#drawer [data-x=d-timer]');put('TM-sessions-listed',/Write report/.test($('#timer').textContent)+'|today='+txt('#timer .tstats b'));
+put('TM-task-shows-tracked',/⏱ 5m/.test($('#main').textContent));
+c15('#timer [data-x=tdel]');put('TM-delete-session','left='+db.sessions.length+'|undo='+!!document.querySelector('.toast.act button'));document.querySelector('.toast.act button').click();put('TM-delete-undo',db.sessions.length);
+// idle start from scratch with a typed label; discard needs confirmation
+$('#tlabel').value='Quick call';$('#tlabel').dispatchEvent(new Event('input',{bubbles:true}));c15('#timer [data-x=tstart]');put('TM-typed-label',db.timer.label+'|taskId='+db.timer.taskId);
+c15('#timer [data-x=tdiscard]');await sl(150);put('TM-discard-asks',$('#ask').open);c15('#ask button[value="0"]');await sl(150);put('TM-discard-cancel','still running='+!!db.timer);
+c15('#timer [data-x=tdiscard]');await sl(150);c15('#ask button[value="1"]');await sl(300);put('TM-discard-confirm','timer='+db.timer+'|sessions='+db.sessions.length);
+$('#timer').close();
+// ---- expenses ----
+db.money=[];db.currency='Rs.';db.moneyPeriod='month';
+c15('#menubtn');c15('#drawer [data-x=d-money]');
+put('EX-opens','open='+$('#money').open+'|tiles='+document.querySelectorAll('#money .mtile').length+'|tabs='+[...document.querySelectorAll('#money [data-x=mtab]')].map(b=>b.textContent+(b.classList.contains('sel')?'*':'')).join('/')+'|period='+db.moneyPeriod+'|form='+!!$('#mamt')+'|chartsOnAddTab='+!!document.querySelector('#money .hbar')+'|type='+document.querySelector('#money [data-x=mtype].sel').dataset.v);
+// the example from the request: Breakfast Rs.100 paid via cash
+$('#mamt').value='100';$('#mamt').dispatchEvent(new Event('input',{bubbles:true}));$('#mnote').value='Breakfast';$('#mnote').dispatchEvent(new Event('input',{bubbles:true}));
+c15('#money [data-x=mcat][data-v=Food]');c15('#money [data-x=mvia][data-v=Cash]');c15('#money [data-x=madd]');
+put('EX-added',JSON.stringify((({type,amt,note,cat,via,date})=>({type,amt,note,cat,via,today:date===t}))(db.money[0]))+'|toast='+txt('.toast span')+'|formCleared='+($('#mamt').value===''));
+put('EX-tiles-update','today='+[...document.querySelectorAll('#money .mtile')[0].querySelectorAll('b')].map(b=>b.textContent).join(',')+'|month='+[...document.querySelectorAll('#money .mtile')[1].querySelectorAll('b')].map(b=>b.textContent).join(','));
+// two more entries + money received
+const add=async(type,amt,note,cat,via)=>{c15('#money [data-x=mtype][data-v='+type+']');$('#mamt').value=amt;$('#mamt').dispatchEvent(new Event('input',{bubbles:true}));$('#mnote').value=note;$('#mnote').dispatchEvent(new Event('input',{bubbles:true}));c15('#money [data-x=mcat][data-v='+cat+']');c15('#money [data-x=mvia][data-v='+via+']');c15('#money [data-x=madd]')};
+await add('out','1,250.50','Groceries','Shopping','UPI');await add('out','60','Tea','Food','Cash');await add('in','25000','Salary','Salary','Bank');
+c15('#money [data-x=mtab][data-v=stats]');put('EX-totals','month stats: '+[...document.querySelectorAll('#money .mtot b')].map(b=>b.textContent).join(' | '));
+put('EX-breakdowns','category='+[...document.querySelectorAll('#money .hbar .hl')].map(x=>x.textContent.trim()).join(' ; '));
+c15('#money [data-x=mtab][data-v=entries]');put('EX-entries','count='+document.querySelectorAll('#money .mtx').length+'|first='+txt('#money .mtx').trim());
+// suggestions remember category and method
+c15('#money [data-x=mtab][data-v=add]');c15('#money [data-x=mtype][data-v=out]');put('EX-suggestions',[...document.querySelectorAll('#money [data-x=msug]')].map(b=>b.textContent).join(','));
+c15('#money [data-x=msug][data-v=Breakfast]');put('EX-suggestion-fills','note='+mf.note+'|cat='+mf.cat+'|via='+mf.via);
+// validation
+$('#mamt').value='';$('#mamt').dispatchEvent(new Event('input',{bubbles:true}));c15('#money [data-x=madd]');put('EX-validation-empty',txt('.toast span')+'|count='+db.money.length);
+$('#mamt').value='abc';$('#mamt').dispatchEvent(new Event('input',{bubbles:true}));c15('#money [data-x=madd]');put('EX-validation-letters',txt('.toast span'));
+// periods
+c15('#money [data-x=mtab][data-v=stats]');for(const p of ['day','week','month']){c15('#money [data-x=mperiod][data-v='+p+']');put('EX-period-'+p,db.moneyPeriod+'|label='+txt('#money .pnav b')+'|spent='+document.querySelector('#money .mtot b').textContent+'|chart='+!!document.querySelector('#money .dchart'));}
+c15('#money [data-x=mprev]');put('EX-prev-month','label='+txt('#money .pnav b')+'|spent='+document.querySelector('#money .mtot b').textContent+'|nextEnabled='+!document.querySelector('#money [data-x=mnext]').disabled);
+c15('#money [data-x=mnow]');put('EX-now','label='+txt('#money .pnav b'));
+c15('#money [data-x=mbar]');put('EX-bar-tap',txt('#mhover'));
+// edit and delete
+c15('#money [data-x=mtab][data-v=entries]');c15('#money .mtx');put('EX-edit-loads','tabAfter='+document.querySelector('#money [data-x=mtab].sel').dataset.v+'|'+'edit='+mf.edit+'|note='+$('#mnote').value+'|button='+txt('#money [data-x=madd]').trim());
+$('#mamt').value='65';$('#mamt').dispatchEvent(new Event('input',{bubbles:true}));c15('#money [data-x=madd]');put('EX-edit-saved','amt='+db.money.find(m=>m.note==='Breakfast').amt+'|edit='+mf.edit+'|toast='+txt('.toast span'));
+c15('#money [data-x=mtab][data-v=entries]');c15('#money .mtx');c15('#money [data-x=mdel]');put('EX-deleted','count='+db.money.length+'|undo='+!!document.querySelector('.toast.act button'));document.querySelector('.toast.act button').click();put('EX-delete-undo',db.money.length);
+// currency
+$('#money').close();c15('[data-a=settings]');const cu=$('#currency');cu.value='$';cu.dispatchEvent(new Event('change',{bubbles:true}));put('EX-currency',db.currency+'|'+moneyFmt(1234.5));$('#set').close();db.currency='Rs.';
+put('EX-persisted','money='+JSON.parse(localStorage.getItem('daytrack')).money.length+'|period='+JSON.parse(localStorage.getItem('daytrack')).moneyPeriod);
+db.items=keep;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR15',String(e&&e.stack||e))}
+try{
+const c16=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+const type=(sel,v)=>{const e=$(sel);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today();
+// ---------------- laps ----------------
+db.timer=null;db.sessions=[];tab='Habits';sub='Today';render();timerStart('Interval run','');timerSheet();
+put('LP-controls','mark='+!!$('#tmark')+'|lap='+!!$('#timer [data-x=tlap]')+'|noLapsYet='+!$('#timer .laps'));
+db.timer.accum=65000;db.timer.running=false;timerSheet();                    // 1:05 on the clock, paused
+type('#tmark','warm-up done');c16('#timer [data-x=tlap]');
+put('LP-first-lap','laps='+JSON.stringify(db.timer.laps)+'|markCleared='+($('#tmark').value===''));
+db.timer.accum=130000;c16('#timer [data-x=tlap]');                            // a second lap, no note
+db.timer.accum=250000;type('#tmark','sprint');$('#tmark').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));   // Enter adds a lap too
+put('LP-list',[...document.querySelectorAll('#timer .lap')].map(r=>r.textContent).join(' | '));
+put('LP-fast-slow',document.querySelectorAll('#timer .lap em').length+' tags: '+[...document.querySelectorAll('#timer .lap em')].map(e=>e.textContent).join(','));
+c16('#timer [data-x=tstop]');
+put('LP-saved','laps='+JSON.stringify(db.sessions[0].laps)+'|timer='+db.timer);
+put('LP-session-listed',txt('#timer .srow2 small')+'|details='+!!$('#timer .slaps')+'|rows='+document.querySelectorAll('#timer .slaps .lap').length);
+db.sessions=[];$('#timer').close();
+// ---------------- export ----------------
+const yr=+t.slice(0,4),ent=(id,date,type,amt,note,cat,via)=>({id,type,amt,note,cat,via,date,ts:Date.parse(date)});
+db.currency='Rs.';db.week=0;db.money=[ent('a',t,'out',100,'Breakfast','Food','Cash'),ent('b',t,'in',25000,'Salary, "May"','Salary','Bank'),ent('c',add(t,-1),'out',60,'Tea','Food','Cash'),
+ ent('d',add(t,-8),'out',1250.5,'=SUM(A1)','Shopping','UPI'),ent('e',yr+'-01-15','out',700,'January bill','Bills','Bank'),ent('f',(yr-1)+'-12-20','out',999,'Last year','Other','Cash')];
+const saved=[];const realSave=saveText;saveText=async(n,tx)=>{saved.push({n,tx})};
+c16('#menubtn');c16('#drawer [data-x=d-export]');
+put('XP-sheet','open='+$('#pop').open+'|title='+txt('#pop h2')+'|options='+[...document.querySelectorAll('#pop .xopt')].map(b=>b.querySelector('b').textContent+':'+b.querySelectorAll('small')[1].textContent).join(' ; ')+'|custom='+!!document.querySelector('#pop [data-v=custom]'));
+const rows=csv=>csv.slice(1).split(String.fromCharCode(13,10)).filter(Boolean).slice(1);
+for(const id of ['today','week','month','year']){c16('#pop [data-x=xdo][data-v='+id+']');await sl(60);const last=saved[saved.length-1];put('XP-'+id,'file='+last.n+'|rows='+rows(last.tx).length+'|toast='+txt('.toast span'));c16('#menubtn');c16('#drawer [data-x=d-export]')}
+put('XP-year-contents',rows(saved[3].tx).join(' || '));
+put('XP-bom-eol','bom='+(saved[0].tx.charCodeAt(0)===65279)+'|crlf='+saved[0].tx.includes(String.fromCharCode(13,10))+'|header='+saved[0].tx.slice(1).split(String.fromCharCode(13,10))[0]);
+// custom range: from the 1st of this month to today by default, then edited through the calendar fields
+put('XP-custom-default',txt('#pop [data-x=xfrom]').trim()+' / '+txt('#pop [data-x=xto]').trim());
+const setDate=(id,v)=>{const e=$(id);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
+setDate('#xfrom',add(t,-9));c16('#pop [data-x=xdo][data-v=custom]');await sl(60);put('XP-custom-ok','file='+saved[saved.length-1].n+'|rows='+rows(saved[saved.length-1].tx).length);
+c16('#menubtn');c16('#drawer [data-x=d-export]');setDate('#xfrom',add(t,5));c16('#pop [data-x=xdo][data-v=custom]');await sl(60);put('XP-custom-reversed','exports='+saved.length+'|toast='+txt('.toast span'));
+setDate('#xfrom','2020-01-01');setDate('#xto','2020-01-31');c16('#pop [data-x=xdo][data-v=custom]');await sl(60);put('XP-custom-empty','exports='+saved.length+'|toast='+txt('.toast span'));
+$('#pop').close();
+// the Export button on the Expenses screen opens the same sheet
+db.timer=null;moneyOpen();c16('#money [data-x=mexport]');put('XP-from-expenses-screen','sheet='+(txt('#pop h2'))+'|popOpen='+$('#pop').open);$('#pop').close();$('#money').close();
+// nothing to export at all
+db.money=[];c16('#menubtn');c16('#drawer [data-x=d-export]');c16('#pop [data-x=xdo][data-v=year]');await sl(60);put('XP-nothing','exports='+saved.length+'|toast='+txt('.toast span'));$('#pop').close();
+// the browser download path runs without error (a file is created and clicked)
+saveText=realSave;let clicked=0;const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){clicked++;put('XP-download','name='+this.download+'|href='+this.href.slice(0,5))};await saveText('test.csv','a,b');HTMLAnchorElement.prototype.click=oc;put('XP-download-clicked',clicked);
+db.money=[];
+}catch(e){put('ERROR16',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
-const page = html.replace('<script src="', seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', snap + '</body>');
+const page = html.replace('<script src="', () => seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', () => snap + '</body>');
 const tmp = path.join(www, '_snap.html'); fs.writeFileSync(tmp, page);
 try {
-  const r = cp.spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + path.join(require('os').tmpdir(), 'dt-snap-' + Date.now()), '--virtual-time-budget=40000', '--dump-dom', 'file:///' + tmp.split(path.sep).join('/')], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = cp.spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + path.join(require('os').tmpdir(), 'dt-snap-' + Date.now()), '--window-size=520,1700', '--virtual-time-budget=200000', '--enable-logging=stderr', '--v=0', '--dump-dom', 'file:///' + tmp.split(path.sep).join('/')], { encoding: 'utf8', maxBuffer: 1 << 28 });
   const m = /<pre id="__out">([\s\S]*?)<\/pre>/.exec(r.stdout || '');
   if (!m) throw new Error('no output: ' + (r.stderr || '').slice(0, 500));
   const txt = m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  if(!txt.trim()){console.error("page script produced no output. Console:");console.error((r.stderr||"").split(String.fromCharCode(10)).filter(l=>/CONSOLE|Uncaught/.test(l)).slice(0,6).join(String.fromCharCode(10)))}
   const o = JSON.parse(txt); if (o.ERROR) throw new Error(o.ERROR);
   fs.writeFileSync(out, JSON.stringify(o, null, 1)); console.log('wrote', out, Object.keys(o).length, 'snapshots');
-} finally { fs.rmSync(tmp, { force: true }) }
+} finally { if (!process.env.KEEP) fs.rmSync(tmp, { force: true }) }

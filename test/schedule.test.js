@@ -347,3 +347,328 @@ test('swipe settings: defaults and validation in backups', () => {
   assert.deepEqual(sw("swipeR:'explode',swipeL:42"), ['complete', 'next']);
   assert.deepEqual(sw("swipeR:'constructor'"), ['complete', 'next']);
 });
+
+// ---- reordering ----
+const tasksOn = (day, ids, extra = {}) => ids.map(id => item({ id, title: id, repeat: 'once', date: day, ...extra }));
+const order = () => JSON.parse(run('JSON.stringify(db.items.map(i=>i.id))'));
+const setItems = list => { s.ctx.__db = list; run('db.items=__db'); };
+
+test('moveInGroup: swaps with the neighbour above or below, within the same day and list', () => {
+  const t = run('today()'), d = n => run(`add('${t}',${n})`);
+  setItems([...tasksOn(t, ['a', 'b', 'c']), ...tasksOn(d(1), ['x']), ...tasksOn(t, ['w1'], { list: 'Work' })]);
+  const b = () => s.ctx.__db.find(i => i.id === 'b');
+  s.ctx.__b = b();
+  assert.equal(run('moveInGroup(__b,-1)'), true); assert.deepEqual(order(), ['b', 'a', 'c', 'x', 'w1']);
+  assert.equal(run('moveInGroup(__b,-1)'), false);                                  // already first
+  assert.equal(run('moveInGroup(__b,1)'), true); assert.deepEqual(order(), ['a', 'b', 'c', 'x', 'w1']);
+  s.ctx.__c = s.ctx.__db.find(i => i.id === 'c');
+  assert.equal(run('moveInGroup(__c,1)'), false);                                   // last in its group (x is another day, w1 another list)
+  // a finished task is not part of the group, so it is stepped over rather than swapped with
+  s.ctx.__db.find(i => i.id === 'b').log = { [t]: 1 };
+  s.ctx.__a = s.ctx.__db.find(i => i.id === 'a');
+  assert.equal(run('moveInGroup(__a,1)'), true); assert.deepEqual(order(), ['c', 'b', 'a', 'x', 'w1']);
+  run('db.items=[]');
+});
+
+test('dropTask: drops before/after an item, on another day, with validation', () => {
+  const t = run('today()'), d = n => run(`add('${t}',${n})`);
+  setItems([...tasksOn(t, ['a', 'b']), ...tasksOn(d(1), ['x', 'y'])]);
+  const get = id => s.ctx.__db.find(i => i.id === id);
+  // tomorrow's x dropped before today's b: it moves to today and sits between a and b
+  s.ctx.__x = get('x'); s.ctx.__b = get('b');
+  assert.equal(run('dropTask(__x,today(),__b,false)'), ''); assert.equal(get('x').date, t); assert.deepEqual(order(), ['a', 'x', 'b', 'y']);
+  // today's a dropped after y on tomorrow
+  s.ctx.__a = get('a'); s.ctx.__y = get('y');
+  assert.equal(run(`dropTask(__a,'${d(1)}',__y,true)`), ''); assert.equal(get('a').date, d(1)); assert.deepEqual(order(), ['x', 'b', 'y', 'a']);
+  // dropped on a day with no ref: goes to the end of that day's list
+  s.ctx.__x2 = get('x');
+  assert.equal(run(`dropTask(__x2,'${d(1)}',null,false)`), ''); assert.deepEqual(order().filter(id => get(id).date === d(1)), ['y', 'a', 'x']);
+  // its tick and sub-task ticks travel with it
+  setItems([item({ id: 'k', repeat: 'once', date: d(1), subs: ['s'], log: { [d(1)]: 1 }, sd: { [d(1) + '|s']: true } })]);
+  s.ctx.__k = s.ctx.__db[0]; assert.equal(run('dropTask(__k,today(),null,false)'), '');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(__k.log)')), { [t]: 1 }); assert.equal(s.ctx.__k.sd[t + '|s'], true);
+  run('db.items=[]');
+});
+
+test('dropTask: validation and list adoption', () => {
+  const t = run('today()'), d = n => run(`add('${t}',${n})`);
+  setItems([item({ id: 'a', repeat: 'once', date: t }), item({ id: 'w', repeat: 'once', date: d(1), list: 'Work' }), item({ id: 'r', repeat: 'once', date: d(5), recur: '1w', lastDone: d(-1) })]);
+  const get = id => s.ctx.__db.find(i => i.id === id);
+  s.ctx.__a = get('a'); s.ctx.__w = get('w'); s.ctx.__r = get('r');
+  assert.match(run(`dropTask(__a,'${d(-400)}',null,false)`), /year/);                // too far back
+  assert.match(run(`dropTask(__a,'${d(900)}',null,false)`), /far ahead/);
+  assert.match(run("dropTask(__a,'nope',null,false)"), /valid/);
+  assert.match(run(`dropTask(__r,'${d(-1)}',null,false)`), /last finished/);          // a repeating task may not go before its last completion
+  assert.equal(get('a').date, t);                                                     // nothing changed on error
+  assert.equal(run(`dropTask(__a,'${d(1)}',__w,false)`), ''); assert.equal(get('a').list, 'Work');   // dropped into the Work group
+  assert.deepEqual(order(), ['a', 'w', 'r']);
+  run('db.items=[]');
+});
+
+// ---- day card ----
+test('dayModel: timeline order, states, summary, habits switch', () => {
+  const t = run('today()'), day = s2 => s2;
+  const base = { repeat: 'once', date: t };
+  s.ctx.__db = [
+    item({ ...base, id: 'late', title: 'Late', time: '18:00', dur: '30' }),
+    item({ ...base, id: 'early', title: 'Early', time: '09:30', dur: '60', log: { [t]: 1 } }),
+    item({ ...base, id: 'any', title: 'Any time', subs: ['a', 'b'], sd: { [t + '|a']: true } }),
+    item({ ...base, id: 'note', title: 'A note', note: true }),
+    item({ id: 'h', title: 'Read', repeat: 'daily', date: add0(t, -5), type: 'measure', target: 10, unit: 'pages', log: { [t]: 4 } }),
+    item({ id: 'h2', title: 'Water', repeat: 'daily', date: add0(t, -5), time: '12:00', multi: '1', target: 4, log: { [t]: 4 } }),
+    item({ ...base, id: 'tomorrow', title: 'Not today', date: add0(t, 1) }),
+  ];
+  function add0(d0, n) { return run(`add('${d0}',${n})`) }
+  run("db.items=__db;db.wake='07:00';db.sleep='22:30';db.anchors={['" + t + "wake']:true}");
+  const m = JSON.parse(run(`JSON.stringify(dayModel('${t}'))`));
+  assert.deepEqual(m.timeline.map(r => r.title), ['Wake up', 'Early', 'Water', 'Late', 'Wind down']);   // sorted by time, anchors included
+  assert.equal(m.timeline[0].state, 'done'); assert.equal(m.timeline[4].state, 'open');                  // wake-up was ticked, wind-down not
+  const early = m.timeline[1]; assert.equal(early.state, 'done'); assert.equal(early.end, '10:30'); assert.equal(early.meta, '1h');
+  assert.deepEqual(m.any.map(r => r.title + ':' + r.state), ['Any time:open', 'A note:note']);
+  assert.equal(m.any[0].meta, '1/2 steps');
+  assert.deepEqual(m.hab.map(r => r.title + ':' + r.state + ':' + r.meta), ['Read:open:4/10 pages']);
+  assert.equal(m.timeline[2].meta, '4/4'); assert.equal(m.timeline[2].habit, true);
+  // anchors and notes are not counted; everything else is: Early, Water, Late, Any time, Read
+  assert.equal(m.total, 5); assert.equal(m.done, 2);
+  const noHabits = JSON.parse(run(`JSON.stringify(dayModel('${t}',{habits:false}))`));
+  assert.equal(noHabits.hab.length, 0); assert.equal(noHabits.total, 3);
+  assert.match(run(`dayText('${t}')`), /2\/5 done/); assert.match(run(`dayText('${t}')`), /✓ 09:30 Early/); assert.match(run(`dayText('${t}')`), /○ 18:00 Late/);
+  run('db.items=[];db.anchors={}');
+});
+
+test('dayModel: an empty day still has its wake-up and wind-down; overnight wind-down sorts last', () => {
+  const t = run('today()');
+  run("db.items=[];db.wake='07:00';db.sleep='00:30'");
+  const m = JSON.parse(run(`JSON.stringify(dayModel('${t}'))`));
+  assert.deepEqual(m.timeline.map(r => r.title), ['Wake up', 'Wind down']); assert.equal(m.total, 0);
+  run("db.sleep='22:30'");
+});
+
+test('card colours: mix and palettes', () => {
+  assert.equal(run("mix('#000000','#ffffff',.5)"), '#808080'); assert.equal(run("mix('#ff0000','#0000ff',1)"), '#ff0000');
+  assert.equal(run("cardPalette('black').bg"), '#000000'); assert.equal(run("cardPalette('white').ink"), '#000000');
+  assert.notEqual(run("cardPalette('light').good"), run("cardPalette('dark').good"));
+});
+
+// ---- money and timer data in backups ----
+test('sanitize: money entries and sessions are validated, a running timer is not restored', () => {
+  const t = run('today()');
+  s.ctx.__o = {
+    items: [], currency: '€', moneyPeriod: 'week', timer: { label: 'x', running: true },
+    money: [
+      { id: 'm1', type: 'out', amt: '100.456', note: ' Breakfast ', cat: 'Food', via: 'Cash', date: t, ts: 5 },
+      { id: 'm1', type: 'in', amt: 5000, note: 'Salary', date: t },                 // duplicate id gets a fresh one
+      { type: 'sideways', amt: 5, date: t }, { type: 'out', amt: -3, date: t }, { type: 'out', amt: 'abc', date: t },
+      { type: 'out', amt: 5, date: 'nope' }, { type: 'out', amt: 2e9, date: t }, null,
+    ],
+    sessions: [{ id: 's1', label: ' Report ', taskId: 'abc-1', date: t, ms: 90000, end: 1 }, { date: t, ms: 10 }, { date: t, ms: 999999999999 }, { date: 'x', ms: 5000 }],
+  };
+  const r = JSON.parse(run('JSON.stringify(sanitize(__o).data)'));
+  assert.equal(r.money.length, 2); assert.equal(r.money[0].amt, 100.46); assert.equal(r.money[0].note, 'Breakfast');
+  assert.equal(new Set(r.money.map(m => m.id)).size, 2);
+  assert.equal(r.sessions.length, 1); assert.equal(r.sessions[0].label, 'Report'); assert.equal(r.sessions[0].taskId, 'abc-1');
+  assert.equal(r.timer, null); assert.equal(r.currency, '€'); assert.equal(r.moneyPeriod, 'week');
+  s.ctx.__o = { items: [], currency: 'BTC', moneyPeriod: 'decade' };
+  const d = JSON.parse(run('JSON.stringify(sanitize(__o).data)'));
+  assert.equal(d.currency, 'Rs.'); assert.equal(d.moneyPeriod, 'month'); assert.deepEqual(d.money, []); assert.deepEqual(d.sessions, []);
+});
+
+// ---- money ----
+const moneyEntry = (o = {}) => ({ id: 'e' + Math.random().toString(36).slice(2), type: 'out', amt: 100, note: 'Breakfast', cat: 'Food', via: 'Cash', date: '2026-12-16', ts: 1, ...o });
+const setMoney = list => { s.ctx.__m = list; run('db.money=__m'); };
+
+test('moneyFmt / parseAmt: Indian grouping for Rs., no stray decimals, forgiving input', () => {
+  run("db.currency='Rs.'");
+  assert.equal(run('moneyFmt(100)'), 'Rs.100'); assert.equal(run('moneyFmt(1250.5)'), 'Rs.1,250.50'); assert.equal(run('moneyFmt(125000)'), 'Rs.1,25,000');
+  assert.equal(run('moneyFmt(0.1+0.2)'), 'Rs.0.30');                                     // no float noise
+  run("db.currency='$'"); assert.equal(run('moneyFmt(1234.5)'), '$1,234.50'); run("db.currency='Rs.'");
+  assert.equal(run("parseAmt('1,250.50')"), 1250.5); assert.equal(run("parseAmt('Rs. 100')"), 100); assert.equal(run("parseAmt(' 7 ')"), 7);
+  for (const bad of ['', '   ', 'abc', null, undefined]) assert.ok(Number.isNaN(run(`parseAmt(${JSON.stringify(bad) ?? 'undefined'})`)), String(bad));
+  assert.equal(run("moneySigned({type:'out',amt:100})"), '−Rs.100'); assert.equal(run("moneySigned({type:'in',amt:5000})"), '+Rs.5,000');
+});
+
+test('moneyRange / moneyShift: day, week (honours the week-start setting), month', () => {
+  run('db.week=0');
+  assert.deepEqual(JSON.parse(run("JSON.stringify(moneyRange('day','2026-12-16'))")).from, '2026-12-16');
+  const w = JSON.parse(run("JSON.stringify(moneyRange('week','2026-12-16'))")); assert.equal(w.from, '2026-12-14'); assert.equal(w.to, '2026-12-20');   // Mon..Sun
+  run('db.week=6'); const w2 = JSON.parse(run("JSON.stringify(moneyRange('week','2026-12-16'))")); assert.equal(w2.from, '2026-12-13'); assert.equal(w2.to, '2026-12-19'); run('db.week=0');   // Sun..Sat
+  const m = JSON.parse(run("JSON.stringify(moneyRange('month','2026-12-16'))")); assert.equal(m.from, '2026-12-01'); assert.equal(m.to, '2026-12-31');
+  assert.equal(JSON.parse(run("JSON.stringify(moneyRange('month','2024-02-10'))")).to, '2024-02-29');                                                    // leap year
+  assert.equal(run("moneyShift('month','2026-01-15',-1)"), '2025-12-01'); assert.equal(run("moneyShift('month','2026-12-15',1)"), '2027-01-01');
+  assert.equal(run("moneyShift('week','2026-12-16',-1)"), '2026-12-09'); assert.equal(run("moneyShift('day','2026-03-01',-1)"), '2026-02-28');
+});
+
+test('moneyStats: totals, net, breakdowns, per-day amounts, ordering', () => {
+  setMoney([
+    moneyEntry({ date: '2026-12-14', amt: 50, note: 'Tea', cat: 'Food', via: 'UPI', ts: 1 }),
+    moneyEntry({ date: '2026-12-16', amt: 100, ts: 5 }),                                          // Breakfast, Cash
+    moneyEntry({ date: '2026-12-16', amt: 300, note: 'Bus pass', cat: 'Travel', via: 'Cash', ts: 9 }),
+    moneyEntry({ date: '2026-12-16', type: 'in', amt: 5000, note: 'Salary', cat: 'Salary', via: 'Bank', ts: 7 }),
+    moneyEntry({ date: '2026-11-30', amt: 999 }),                                                 // outside the week
+  ]);
+  const st = JSON.parse(run("JSON.stringify(moneyStats('2026-12-14','2026-12-20'))"));
+  assert.equal(st.out, 450); assert.equal(st.in, 5000); assert.equal(st.net, 4550); assert.equal(st.count, 4);
+  assert.deepEqual(st.byCat.map(c => c.name + ':' + c.amt + ':' + c.pct), ['Travel:300:67', 'Food:150:33']);       // biggest first, % of spending
+  assert.deepEqual(st.byVia.map(c => c.name + ':' + c.amt), ['Cash:400', 'UPI:50']);
+  assert.equal(st.days.length, 7); assert.deepEqual(st.days.find(d => d.date === '2026-12-16'), { date: '2026-12-16', out: 400, in: 5000 });
+  assert.deepEqual(st.list.map(e => e.ts), [9, 7, 5, 1]);                                                        // newest day first, then newest entry
+  const empty = JSON.parse(run("JSON.stringify(moneyStats('2027-01-01','2027-01-31'))"));
+  assert.equal(empty.out, 0); assert.equal(empty.net, 0); assert.deepEqual(empty.byCat, []); assert.equal(empty.days.length, 31);
+  setMoney([]);
+});
+
+test('moneyNotes: frequent notes with the category and method last used', () => {
+  setMoney([moneyEntry({ note: 'Breakfast', cat: 'Food', via: 'Cash', ts: 1 }), moneyEntry({ note: 'breakfast', cat: 'Food', via: 'UPI', ts: 2 }), moneyEntry({ note: 'Bus', cat: 'Travel', via: 'Cash' }), moneyEntry({ type: 'in', note: 'Salary', cat: 'Salary' })]);
+  const n = JSON.parse(run("JSON.stringify(moneyNotes('out'))"));
+  assert.equal(n[0].n, 2); assert.equal(n[0].note.toLowerCase(), 'breakfast'); assert.equal(n[0].via, 'UPI');    // the later use wins
+  assert.deepEqual(n.map(x => x.note.toLowerCase()), ['breakfast', 'bus']);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(moneyNotes('in'))")).map(x => x.note), ['Salary']);
+  setMoney([]);
+});
+
+test('moneyCheck: validation of the add form', () => {
+  const t = run('today()'), d = n => run(`add('${t}',${n})`);
+  const chk = f => run(`moneyCheck(${JSON.stringify(f)})`);
+  assert.equal(chk({ amt: '100', date: t }), '');
+  assert.match(chk({ amt: '', date: t }), /amount/); assert.match(chk({ amt: '0', date: t }), /amount/); assert.match(chk({ amt: 'abc', date: t }), /amount/);
+  assert.match(chk({ amt: '5000000000', date: t }), /large/);
+  assert.match(chk({ amt: '100', date: d(1) }), /not arrived/); assert.match(chk({ amt: '100', date: 'nope' }), /valid/);
+  assert.equal(chk({ amt: '1,250.50', date: d(-3) }), '');
+});
+
+// ---- timer ----
+test('timer: start, pause, resume and stop add up the running time only', () => {
+  run("db.timer=null;db.sessions=[]");
+  const T0 = new Date('2026-12-16T10:00:00').getTime(), at = s => T0 + s * 1000;
+  run(`timerStart('  Report  ','t1',${at(0)})`);
+  assert.equal(run('db.timer.label'), 'Report'); assert.equal(run(`timerMs(db.timer,${at(90)})`), 90000);            // running: counts up
+  run(`timerPause(${at(90)})`); assert.equal(run(`timerMs(db.timer,${at(500)})`), 90000);                              // paused: frozen
+  run(`timerPause(${at(600)})`); assert.equal(run(`timerMs(db.timer,${at(700)})`), 90000);                             // pausing twice changes nothing
+  run(`timerResume(${at(600)})`); assert.equal(run(`timerMs(db.timer,${at(660)})`), 150000);                           // 90 s + 60 s
+  const ses = JSON.parse(run(`JSON.stringify(timerStop(${at(720)}))`));                                                 // 90 + 120 s
+  assert.equal(ses.ms, 210000); assert.equal(ses.label, 'Report'); assert.equal(ses.taskId, 't1'); assert.equal(ses.date, '2026-12-16');
+  assert.equal(run('db.timer'), null); assert.equal(run('db.sessions.length'), 1);
+  assert.equal(run("timerStop(0)"), null);                                                                              // nothing running
+});
+
+test('timer: short runs and discarded runs are not saved; a clock that goes backwards does not give negative time', () => {
+  run("db.timer=null;db.sessions=[]");
+  const T0 = new Date('2026-12-16T10:00:00').getTime();
+  run(`timerStart('x','',${T0})`); assert.equal(run(`timerStop(${T0 + 400})`), null); assert.equal(run('db.sessions.length'), 0);        // under a second
+  run(`timerStart('x','',${T0})`); assert.equal(run(`timerStop(${T0 + 60000},false)`), null); assert.equal(run('db.sessions.length'), 0); // discarded
+  run(`timerStart('',  '',${T0})`); assert.equal(run('db.timer.label'), 'Timer');                                       // a default label
+  assert.equal(run(`timerMs(db.timer,${T0 - 5000})`), 0); run('db.timer=null');
+});
+
+test('timer: totals per day, per week, per task; recent labels; text formats', () => {
+  run("db.timer=null");
+  s.ctx.__s = [
+    { id: 'a', label: 'Report', taskId: 't1', date: '2026-12-16', ms: 3600000, end: 3 },
+    { id: 'b', label: 'Email', taskId: '', date: '2026-12-16', ms: 600000, end: 5 },
+    { id: 'c', label: 'Report', taskId: 't1', date: '2026-12-14', ms: 1800000, end: 1 },
+    { id: 'd', label: 'Old', taskId: '', date: '2026-11-01', ms: 1000, end: 0 },
+  ];
+  run('db.sessions=__s;db.week=0');
+  assert.deepEqual(JSON.parse(run("JSON.stringify(sessionsOn('2026-12-16').map(x=>x.id))")), ['b', 'a']);           // newest first
+  assert.equal(run("sumMs(sessionsOn('2026-12-16'))"), 4200000); assert.equal(run("weekMs('2026-12-16')"), 6000000);  // Mon 14 .. Sun 20
+  assert.equal(run("trackedMs('t1')"), 5400000); assert.equal(run("trackedMs('')"), 0); assert.equal(run("trackedMs('nope')"), 0);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(timerRecent())')), ['Email', 'Report', 'Old']);
+  assert.equal(run('clockText(309000)'), '5:09'); assert.equal(run('clockText(3909000)'), '1:05:09'); assert.equal(run('clockText(0)'), '0:00');
+  assert.equal(run('durText(3900000)'), '1h 05m'); assert.equal(run('durText(300000)'), '5m'); assert.equal(run('durText(9000)'), '9s');
+  run('db.sessions=[]');
+});
+
+test('signedTotal: signs on non-zero totals only', () => {
+  run("db.currency='Rs.'");
+  assert.equal(run("signedTotal(0,'−')"), 'Rs.0'); assert.equal(run("signedTotal(1410.5,'−')"), '−Rs.1,410.50'); assert.equal(run("signedTotal(-250,'−')"), '−Rs.250');
+});
+
+// ---- timer laps ----
+test('timer laps: totals exclude paused time, splits are since the previous lap, laps are saved with the session', () => {
+  run("db.timer=null;db.sessions=[]");
+  const T0 = new Date('2026-12-16T10:00:00').getTime(), at = s => T0 + s * 1000;
+  assert.equal(run("timerLap('x')"), null);                                                  // nothing running
+  run(`timerStart('Run','',${at(0)})`);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(timerLap('  first  ',${at(60)}))`)), { ms: 60000, note: 'first' });
+  run(`timerPause(${at(90)})`);                                                               // 90 s run so far, then a break
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(timerLap('',${at(300)}))`)), { ms: 90000, note: '' });   // a lap while paused: still 90 s
+  run(`timerResume(${at(400)})`);
+  run(`timerLap('third',${at(460)})`);                                                        // 60 s more
+  const rows = JSON.parse(run('JSON.stringify(lapSplits(db.timer.laps))'));
+  assert.deepEqual(rows.map(r => [r.n, r.ms, r.split, r.note]), [[1, 60000, 60000, 'first'], [2, 90000, 30000, ''], [3, 150000, 60000, 'third']]);
+  const ses = JSON.parse(run(`JSON.stringify(timerStop(${at(500)}))`));
+  assert.equal(ses.ms, 190000); assert.deepEqual(ses.laps.map(l => l.ms), [60000, 90000, 150000]); assert.equal(ses.laps[2].note, 'third');
+  run(`timerStart('Next','',${at(600)})`); assert.deepEqual(JSON.parse(run('JSON.stringify(db.timer.laps)')), []);       // a new timer starts with no laps
+  run('db.timer=null;db.sessions=[]');
+});
+
+test('timer laps: highlighted fastest and slowest, and a cap on how many laps one timer keeps', () => {
+  const rows = ms => { s.ctx.__r = lapRows(ms); return JSON.parse(run('JSON.stringify(lapRange(__r))')) };
+  const lapRows = splits => { let t = 0; return splits.map((p, k) => ({ n: k + 1, ms: (t += p), split: p })) };
+  assert.deepEqual(rows([5, 9]), { fast: -1, slow: -1 });                 // two laps: nothing to compare
+  assert.deepEqual(rows([5, 9, 7]), { fast: 0, slow: 1 });
+  assert.deepEqual(rows([5, 5, 5]), { fast: -1, slow: -1 });              // all equal: nothing stands out
+  run("db.timer=null;db.sessions=[]");
+  run('timerStart("x","",1000)');
+  for (let k = 0; k < 205; k++) run(`timerLap("",${2000 + k})`);
+  assert.equal(run('db.timer.laps.length'), 200);
+  run('db.timer=null');
+});
+
+test('sanitize: laps inside sessions are validated and sorted', () => {
+  const t = run('today()');
+  s.ctx.__o = { items: [], sessions: [{ id: 's1', label: 'x', date: t, ms: 100000, laps: [{ ms: 50000, note: ' b ' }, { ms: 20000 }, { ms: 'nope' }, { ms: -5 }, { ms: 999999999 }, null] }] };
+  const l = JSON.parse(run('JSON.stringify(sanitize(__o).data.sessions[0].laps)'));
+  assert.deepEqual(l, [{ ms: 20000, note: '' }, { ms: 50000, note: 'b' }]);
+});
+
+// ---- CSV export ----
+test('moneyCsv: header, chronological rows, amounts, currency, Excel-friendly encoding', () => {
+  const EOL = '\r\n', BOM = '﻿';
+  run("db.currency='Rs.'");
+  setMoney([
+    moneyEntry({ date: '2026-12-16', amt: 100, note: 'Breakfast', cat: 'Food', via: 'Cash', ts: 5 }),
+    moneyEntry({ date: '2026-12-14', type: 'in', amt: 25000, note: 'Salary', cat: 'Salary', via: 'Bank', ts: 1 }),
+    moneyEntry({ date: '2026-12-16', amt: 1250.5, note: 'Groceries', cat: 'Shopping', via: 'UPI', ts: 9 }),
+    moneyEntry({ date: '2026-11-30', amt: 999, ts: 2 }),                                          // outside the range
+  ]);
+  const csv = run("moneyCsv('2026-12-01','2026-12-31')");
+  assert.ok(csv.startsWith(BOM + 'Date,Type,Category,Note,Method,Amount,Signed amount,Currency' + EOL));
+  const lines = csv.slice(1).split(EOL); assert.equal(lines.pop(), '');                              // ends with a line break
+  assert.deepEqual(lines.slice(1), ['2026-12-14,Received,Salary,Salary,Bank,25000.00,25000.00,Rs.', '2026-12-16,Expense,Food,Breakfast,Cash,100.00,-100.00,Rs.', '2026-12-16,Expense,Shopping,Groceries,UPI,1250.50,-1250.50,Rs.']);
+  const none = run("moneyCsv('2027-01-01','2027-01-31')"); assert.equal(none, BOM + 'Date,Type,Category,Note,Method,Amount,Signed amount,Currency' + EOL);   // header only
+  setMoney([]);
+});
+
+test('moneyCsv: commas, quotes and line breaks are quoted; formula-looking text is defused', () => {
+  setMoney([
+    moneyEntry({ note: 'Lunch, with "Priya"', ts: 1 }),
+    moneyEntry({ note: 'two\nlines', ts: 2 }),
+    moneyEntry({ note: '=HYPERLINK("http://x","click")', ts: 3 }),
+    moneyEntry({ note: '+91 98765', ts: 4 }), moneyEntry({ note: '@home', ts: 5 }), moneyEntry({ note: '-note', ts: 6 }),
+    moneyEntry({ note: 'Café ₹ ünïcode', ts: 7 }),
+  ]);
+  const body = run("moneyCsv('2026-12-01','2026-12-31')").slice(1).split('\r\n').slice(1);
+  const note = k => body[k];
+  assert.match(body.join('\n'), /"Lunch, with ""Priya"""/);
+  assert.match(body.join('\n'), /"two\nlines"/);
+  assert.match(body.join('\n'), /'=HYPERLINK/);                                    // defused: starts with an apostrophe
+  assert.match(body.join('\n'), /'\+91 98765/); assert.match(body.join('\n'), /'@home/); assert.match(body.join('\n'), /'-note/);
+  assert.match(body.join('\n'), /Café ₹ ünïcode/);                                  // other languages and symbols are kept
+  assert.ok(!/(^|,)=HYPERLINK/.test(body.join('\n')));
+  setMoney([]);
+});
+
+test('exportRanges and exportRangeError', () => {
+  run('db.week=0');
+  const r = Object.fromEntries(JSON.parse(run("JSON.stringify(exportRanges('2026-12-16'))")).map(x => [x.id, x]));
+  assert.deepEqual([r.today.from, r.today.to], ['2026-12-16', '2026-12-16']);
+  assert.deepEqual([r.week.from, r.week.to], ['2026-12-14', '2026-12-20']);
+  assert.deepEqual([r.month.from, r.month.to], ['2026-12-01', '2026-12-31']);
+  assert.deepEqual([r.year.from, r.year.to], ['2026-01-01', '2026-12-31']);
+  assert.ok(r.today.text && r.week.text.includes('–'));
+  run('db.week=6'); assert.equal(JSON.parse(run("JSON.stringify(exportRanges('2026-12-16'))"))[1].from, '2026-12-13'); run('db.week=0');   // honours the week-start setting
+  assert.equal(run("exportRangeError('2026-01-01','2026-01-31')"), ''); assert.equal(run("exportRangeError('2026-01-01','2026-01-01')"), '');
+  assert.match(run("exportRangeError('2026-02-01','2026-01-31')"), /start date/); assert.match(run("exportRangeError('','2026-01-31')"), /both/); assert.match(run("exportRangeError('2026-13-01','2026-01-31')"), /both/);
+  assert.equal(run("exportFileName('2026-12-01','2026-12-31')"), 'daytrack-expenses_2026-12-01_to_2026-12-31.csv'); assert.equal(run("exportFileName('2026-12-16','2026-12-16')"), 'daytrack-expenses_2026-12-16.csv');
+});

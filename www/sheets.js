@@ -6,7 +6,7 @@ const EMOJI='😊 💪 🏃 🚴 🧘 🏊 ⚽ 🏸 🥗 🍎 🍳 ☕ 💧 💊
 const svg=n=>`<svg class="ic" viewBox="0 0 24 24">${ICONS[n]||ICONS.star}</svg>`,glyph=v=>v?.startsWith('i:')?svg(v.slice(2)):esc(v||'⭐');
 const custom=c=>COLORS.slice(1).includes(c);
 // A few interface icons that are not offered in the icon picker.
-Object.assign(ICONS,{delete:'<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',pause:'<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>',play_arrow:'<path d="M8 5v14l11-7z"/>',bar_chart:'<path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>',redo:'<path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/>',arrow_up:'<path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>',settings:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',arrow_back:'<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',more_vert:'<path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',settings:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',arrow_back:'<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',more_vert:'<path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',refresh:'<path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>',remove:'<path d="M19 13H5v-2h14v2z"/>',close:'<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>'});
+Object.assign(ICONS,{delete:'<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',pause:'<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>',play_arrow:'<path d="M8 5v14l11-7z"/>',bar_chart:'<path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>',redo:'<path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/>',menu:'<path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>',arrow_down:'<path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/>',arrow_up:'<path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>',settings:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',arrow_back:'<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',more_vert:'<path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',settings:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',arrow_back:'<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',check:'<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',more_vert:'<path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',refresh:'<path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>',remove:'<path d="M19 13H5v-2h14v2z"/>',close:'<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>'});
 document.body.insertAdjacentHTML('beforeend','<dialog id="pop" aria-label="Options"></dialog><dialog id="wheel" aria-label="Time"></dialog><dialog id="icons" aria-label="Icon and colour"></dialog><dialog id="opt" aria-label="Choose"></dialog><dialog id="ask" aria-label="Confirm"></dialog>');
 
 // ---- toasts, confirmation and undo (native alert is replaced; there is no native confirm/prompt use) ----
@@ -15,7 +15,9 @@ const toast=(m,act)=>{document.querySelector('.toast')?.remove();const t=documen
  if(act){t.classList.add('act');const b=document.createElement('button');b.type='button';b.textContent=act.label;b.onclick=()=>{t.remove();act.fn()};t.append(b)}
  ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(t);setTimeout(()=>t.remove(),act?act.ms||6000:2500)};
 window.alert=toast;
-// ask(title,text,okLabel,danger) resolves true when confirmed, false on cancel, Escape or the back button.
+// Redraws a dialog's contents without losing a toast (such as an Undo) that is showing inside it.
+function redraw(d,html){const t=d.querySelector(':scope > .toast');d.innerHTML=html;if(t)d.append(t)}
+// ask(title,text,ok,danger) resolves true when confirmed, false on cancel, Escape or the back button.
 function ask(title,text,ok='Confirm',danger=false){return new Promise(res=>{const d=$('#ask');d.returnValue='';
  d.innerHTML=`<form method="dialog"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button value="0" class="grow">Cancel</button><button value="1" class="grow ${danger?'btn-danger':'btn-save'}">${esc(ok)}</button></div></form>`;
  let over=false;const fin=v=>{if(!over){over=true;res(v)}};
@@ -27,6 +29,16 @@ const pop=h=>{$('#pop').innerHTML=h;if(!$('#pop').open)$('#pop').showModal()};
 
 // ---- log sheet (measurable habits) ----
 function logSheet(i,d){pop(`<div class="row"><h2 class="grow">Log ${esc(i.title)}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><div class="row"><input id="amt" type="number" min="0" step="any" inputmode="decimal" value="${val(i,d)}" style="font-size:36px;width:100%"><b>${esc(i.unit)}</b></div><p><small>Target: ${i.target} ${esc(i.unit)} · ${fmt(d)}</small></p><div class="row">${[1,5,10].map(n=>`<button class="grow" data-x="plus" data-v="${n}">+${n}</button>`).join('')}</div><button class="btn-save" data-x="log" data-id="${i.id}" data-d="${d}">${svg('check')}Log</button>`)}
+
+// ---- the options menu for a habit or task ----
+function menuSheet(i){const habit=i.repeat!=='once',t=today(),skipT=(i.skips||[]).includes(t),paused=!!pausedOn(i,t),fut=!habit&&i.date>t,dn=!habit&&done(i,i.date),id=i.id;
+ const btn=([k,ic,l])=>`<button data-x="${k}" data-id="${id}" class="${k==='delete'?'danger':''}">${svg(ic)}${l}</button>`;
+ const top=[['edit','edit','Edit'],...habit?[['stats','bar_chart','Stats'],skipT?['unskip','restore','Unskip today']:['skip','redo','Skip today'],paused?['resume','play_arrow','Resume']:['pause','pause','Pause…']]
+   :[dn?['undone','restore','Mark not done']:['done','check',fut?`Done today (planned ${fmt(i.date)})`:'Mark done'],['next','redo','Move to next day'],['back','arrow_back','Move back…'],['starttimer','timer','Start timer']]];
+ // Move up / Move down side by side, shown for open tasks while the Tasks timeline is on screen.
+ let duo='';if(!habit&&!dn&&tab==='Tasks'&&view==='Timeline'){const g=timelineGroup(i.date,i.list),k=g.indexOf(i);
+  duo=`<div class="duo"><button data-x="up" data-id="${id}"${k>0?'':' disabled'}>${svg('arrow_up')}Move up</button><button data-x="down" data-id="${id}"${k>=0&&k<g.length-1?'':' disabled'}>${svg('arrow_down')}Move down</button></div>`}
+ return pop(`<h3>${esc(i.title)}</h3>${top.map(btn).join('')}${duo}${[['share','ios_share','Share'],['archive','archive','Archive'],['delete','delete','Delete']].map(btn).join('')}<button data-x="close" class="btn-cancel">Cancel</button>`)}
 
 // ---- move back: pick an earlier day for a task (for example, planned for tomorrow but finished today) ----
 function backSheet(i){const t=today(),y=add(t,-1),opts=[];if(i.date>t)opts.push([t,'Today']);if(y<i.date)opts.push([y,'Yesterday']);
@@ -89,21 +101,57 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
  const {x,a,id,d,v}=b.dataset,i=db.items.find(z=>z.id===id),end=(msg,fn)=>{$('#pop').close();undoable(msg,fn)},done_=()=>{$('#pop').close();save();render()};
  if(a==='set'||a==='reset'){if(d>today())return alert('That day has not arrived yet.');if(a==='set'){if(i.type==='measure')return logSheet(i,d)}else ask('Reset this day?',`${i.title} on ${fmt(d)} goes back to zero.`,'Reset',true).then(ok=>ok&&undoable('Day reset',()=>{i.log[d]=0}));return}
  if(x==='close')return $('#pop').close();
- if(x==='menu'){const habit=i.repeat!=='once',t=today(),skipT=(i.skips||[]).includes(t),paused=!!pausedOn(i,t),fut=!habit&&i.date>t,dn=!habit&&done(i,i.date);
-  const items=[['edit','edit','Edit'],
-   ...habit?[['stats','bar_chart','Stats'],skipT?['unskip','restore','Unskip today']:['skip','redo','Skip today'],paused?['resume','play_arrow','Resume']:['pause','pause','Pause…']]
-    :[dn?['undone','restore','Mark not done']:['done','check',fut?`Done today (planned ${fmt(i.date)})`:'Mark done'],['next','redo','Move to next day'],['back','arrow_back','Move back…']],
-   ['share','ios_share','Share'],['archive','archive','Archive'],['delete','delete','Delete']];
-  return pop(`<h3>${esc(i.title)}</h3>${items.map(([k,ic,l])=>`<button data-x="${k}" data-id="${id}" class="${k==='delete'?'danger':''}">${svg(ic)}${l}</button>`).join('')}<button data-x="close" class="btn-cancel">Cancel</button>`)}
+ if(x==='menu')return menuSheet(i);
  if(x==='edit'){$('#pop').close();return open(i)}
  if(x==='themes')return themesSheet();
  if(x==='settheme'){db.theme=v;theme();save();return themesSheet()}
+ if(x==='up'||x==='down'){moveInGroup(i,x==='up'?-1:1);save();render();return menuSheet(i)}   // the menu stays open so it can be pressed again
  if(x==='done')return end(i.date>today()?'Done today':isRecurring(i)?'Done. Next: '+fmt(nextDate(i)):'Done',()=>i.date>today()?doneToday(i):complete(i,i.date));
  if(x==='undone')return end('Marked not done',()=>{i.log[i.date]=0});
  if(x==='next')return end('Moved to '+fmt(add(i.date,1)),()=>rescheduleTo(i,add(i.date,1)));
  if(x==='back')return backSheet(i);
  if(x==='backto'){const err=moveBackError(i,v);if(err)return alert(err);return end('Moved back to '+fmt(v),()=>rescheduleTo(i,v))}
  if(x==='backpick'){const el=$('#mbdate');el.value=add(i.date,-1);return choose(el)}
+ if(b.closest('#drawer')&&x!=='close-drawer')$('#drawer').close();
+ if(x==='d-menu')return drawerSheet();
+ if(x==='close-drawer')return $('#drawer').close();
+ if(x==='d-timer')return timerSheet();
+ if(x==='d-money')return moneyOpen();
+ if(x==='d-card')return dayCardSheet(today());
+ // timer
+ if(x==='close-timer')return $('#timer').close();
+ if(x==='tpick'){tLabel=v;tTask=id||'';return timerSheet()}
+ if(x==='tstart'){const lab=$('#tlabel')?.value.trim()||tLabel;timerStart(lab||'Timer',tTask);tLabel='';tTask='';save();return render()}
+ if(x==='tlap'){timerLap($('#tmark')?.value);tMark='';save();return timerSheet()}
+ if(x==='tpause'){db.timer?.running?timerPause():timerResume();save();return timerSheet()}
+ if(x==='tstop'){const s=timerStop();save();render();return toast(s?`Saved ${durText(s.ms)} · ${s.label}`:'Too short to save')}
+ if(x==='tstopdone'){const task=db.items.find(z=>z.id===db.timer?.taskId),s=timerStop();if(task&&!done(task,task.date)){task.date>today()?doneToday(task):complete(task,task.date)}save();render();return toast(s?`Saved ${durText(s.ms)} · task done`:'Task done')}
+ if(x==='tdiscard')return ask('Discard this timer?','The time so far will not be saved.','Discard',true).then(ok=>{if(ok){timerStop(Date.now(),false);save();render()}});
+ if(x==='tdel')return undoable('Session removed',()=>{db.sessions=db.sessions.filter(z=>z.id!==v)});
+ if(x==='starttimer'){$('#pop').close();if(db.timer){alert('A timer is already running.');return timerSheet()}timerStart(i.title,i.id);save();render();return timerSheet()}
+ // money
+ if(x==='close-money')return $('#money').close();
+ if(x==='mexport'||x==='d-export')return exportSheet(true);
+ if(x==='xfrom'||x==='xto')return choose($('#'+x));
+ if(x==='xdo')return exportDo(v);
+ if(x==='mtype'){mfRead();if(mf.type!==v){mf.type=v;Object.assign(mf,mf.edit?{cat:MONEY_CATS[v][0]}:moneyDefaults(v))}return moneyRender()}
+ if(x==='mcat'){mfRead();mf.cat=v;return moneyRender()}
+ if(x==='mvia'){mfRead();mf.via=v;return moneyRender()}
+ if(x==='msug'){mfRead();mf.note=v;const n=moneyNotes(mf.type,50).find(z=>z.note===v);if(n){mf.cat=n.cat||mf.cat;mf.via=n.via||mf.via}return moneyRender()}
+ if(x==='mtab'){mv.tab=v;$('#money').scrollTop=0;return moneyRender()}
+ if(x==='madd')return moneySave();
+ if(x==='mperiod'){db.moneyPeriod=v;save();return moneyRender()}
+ if(x==='mprev'||x==='mnext'){mv.anchor=moneyShift(db.moneyPeriod,mv.anchor,x==='mnext'?1:-1);return moneyRender()}
+ if(x==='mnow'){mv.anchor=today();return moneyRender()}
+ if(x==='mbar'){const q=moneyStats(v,v);$('#mhover').textContent=fmt(v,{weekday:'short',day:'numeric',month:'short'})+': spent '+moneyFmt(q.out)+(q.in?' · received '+moneyFmt(q.in):'');document.querySelectorAll('.dbar.sel').forEach(z=>z.classList.remove('sel'));b.classList.add('sel');return}
+ if(x==='medit'){const e=db.money.find(m=>m.id===v);if(e){mf={type:e.type,amt:String(e.amt),note:e.note,cat:e.cat,via:e.via,date:e.date,edit:e.id};mv.tab='add';moneyRender();$('#money').scrollTop=0}return}
+ if(x==='mcancel'){mf.edit=null;mf.amt='';mf.note='';return moneyRender()}
+ if(x==='mdel'){const del=mf.edit;mf.edit=null;mf.amt='';mf.note='';return undoable('Entry deleted',()=>{db.money=db.money.filter(m=>m.id!==del)})}
+ if(x==='close-share')return $('#share').close();
+ if(x==='cardtheme'){cardOpts.theme=v;return dayCardSheet(cardDay)}
+ if(x==='cardshare')return shareImage(cardUrl,'daytrack-'+cardDay+'.png');
+ if(x==='carddl'){const a=document.createElement('a');a.href=cardUrl;a.download='daytrack-'+cardDay+'.png';document.body.append(a);a.click();a.remove();return}
+ if(x==='cardtext')return share('',dayText(cardDay));
  if(x==='templates')return templatesSheet();
  if(x==='addtemplates')return addTemplates();
  if(x==='stats')return statsSheet(i);

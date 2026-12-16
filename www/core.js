@@ -38,7 +38,7 @@ const themeById=id=>THEMES.find(t=>t.id===id);
 const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
 
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next'},broken=false;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[]},broken=false;
 let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
@@ -81,13 +81,27 @@ function cleanItem(r,seen){r=obj(r);const num=(v,d)=>Number.isFinite(+v)&&+v>0?+
   pauses:(Array.isArray(r.pauses)?r.pauses:[]).map(obj).filter(p=>DATE.test(p.from)&&(p.to===''||DATE.test(p.to))).map(p=>({from:p.from,to:p.to})).slice(-100),
   recur:r.repeat==='once'&&RECUR.test(r.recur)?r.recur:'',recurFrom:r.repeat==='once'&&RECUR.test(r.recur)&&r.recurFrom==='completion'?'completion':'',
   note:r.note===true,slot:r.slot===true,subs:(Array.isArray(r.subs)?r.subs:[]).map(str).filter(Boolean),log,sd}}
+// Money entries (expenses and money received) and timer sessions are validated like items.
+const CURRENCIES=['Rs.','₹','$','€','£','¥'];
+function cleanMoney(r,seen){r=obj(r);const amt=Math.round(+r.amt*100)/100;
+ if(!['out','in'].includes(r.type)||!Number.isFinite(amt)||amt<=0||amt>1e9||!DATE.test(r.date)||isNaN(date(r.date)))return null;
+ let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
+ return {id,type:r.type,amt,note:str(r.note).trim().slice(0,120),cat:str(r.cat).slice(0,30),via:str(r.via).slice(0,30),date:r.date,ts:Number.isFinite(+r.ts)?+r.ts:0}}
+function cleanSession(r,seen){r=obj(r);const ms=Math.round(+r.ms);
+ if(!DATE.test(r.date)||isNaN(date(r.date))||!Number.isFinite(ms)||ms<1000||ms>172800000)return null;
+ let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
+ return {id,label:str(r.label).trim().slice(0,80)||'Timer',taskId:/^[\w-]{1,64}$/.test(str(r.taskId))?str(r.taskId):'',date:r.date,ms,end:Number.isFinite(+r.end)?+r.end:0,
+  laps:(Array.isArray(r.laps)?r.laps:[]).map(obj).filter(l=>Number.isFinite(+l.ms)&&+l.ms>=0&&+l.ms<=ms+1000).map(l=>({ms:Math.round(+l.ms),note:str(l.note).trim().slice(0,60)})).sort((a,b)=>a.ms-b.ms).slice(0,200)}}
 function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new Set(),arch=Array.isArray(o.archive)?o.archive:[],fix=l=>l.map(i=>cleanItem(i,seen)).filter(Boolean),
- items=fix(o.items),archive=fix(arch),anchors={};
+ items=fix(o.items),archive=fix(arch),anchors={},
+ moneySeen=new Set(),money=(Array.isArray(o.money)?o.money:[]).map(m=>cleanMoney(m,moneySeen)).filter(Boolean).slice(-20000),
+ sessSeen=new Set(),sessions=(Array.isArray(o.sessions)?o.sessions:[]).map(m=>cleanSession(m,sessSeen)).filter(Boolean).slice(-2000);
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
-  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive}}}
+  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive,money,sessions,timer:null,   // a timer that was running is not restored
+  currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
 // Fills in anything missing on items loaded from older versions. Runs on every render, so it must stay cheap.
-function repair(){db.archive=db.archive||[];for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
+function repair(){db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
 
 // ---- schedule logic ----
 // ---- repeating tasks ----
@@ -116,6 +130,26 @@ function moveBackError(i,to){if(!DATE.test(to||'')||isNaN(date(to)))return 'Pick
  if(to<add(today(),-365))return 'That is more than a year ago.';
  if(isRecurring(i)&&i.lastDone&&to<=i.lastDone)return `It was last finished on ${fmt(i.lastDone)}. Pick a later day.`;
  return ''}
+// ---- reordering (Tasks timeline) ----
+// What the timeline shows together for one day and list, in display order (db.items order is the order).
+const timelineGroup=(d,list)=>db.items.filter(x=>!x.slot&&!x.note&&due(x,d)&&!done(x,d)&&(x.list||'My Tasks')===(list||'My Tasks'));
+// Swaps a task with the neighbour above (-1) or below (+1) in its group. Returns whether anything moved.
+function moveInGroup(i,dir){const g=timelineGroup(i.date,i.list),k=g.indexOf(i),j=k+dir;if(k<0||j<0||j>=g.length)return false;
+ const a=db.items.indexOf(i),b=db.items.indexOf(g[j]);[db.items[a],db.items[b]]=[db.items[b],db.items[a]];return true}
+// Why a task cannot be dropped on `day` (empty when it can).
+function dropError(i,day){if(!DATE.test(day||'')||isNaN(date(day)))return 'Pick a valid day.';if(day===i.date)return '';
+ if(day<i.date)return moveBackError(i,day);
+ return day>add(today(),730)?'That is too far ahead.':''}
+// Drops a task on a day, before or after another item (or at the end of that day's list when ref is null).
+// Dropping next to an item in another list puts the task in that list. Returns an error message or ''.
+function dropTask(i,day,ref,after){const err=dropError(i,day);if(err)return err;
+ if(day!==i.date)rescheduleTo(i,day);
+ if(ref&&ref!==i&&(ref.list||'')!==(i.list||''))i.list=ref.list||'';
+ const from=db.items.indexOf(i);db.items.splice(from,1);let at;
+ if(ref&&ref!==i)at=db.items.indexOf(ref)+(after?1:0);
+ else{const g=timelineGroup(day,i.list).filter(x=>x!==i),last=g[g.length-1];at=last?db.items.indexOf(last)+1:from}
+ db.items.splice(at,0,i);return ''}
+
 // Finish a task today although it is scheduled for another day (planned for tomorrow, done now).
 // A repeating task keeps its rhythm; a one-off task simply moves to today.
 function doneToday(i){const t=today();if(isRecurring(i)){complete(i,t);return}rescheduleTo(i,t);complete(i,t)}

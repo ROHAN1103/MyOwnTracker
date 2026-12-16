@@ -25,6 +25,13 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 - Repeating tasks (daily, weekly, monthly, yearly, from the schedule or from the day you finish).
 - **Swipe actions** you choose in Settings: complete, move to next day, archive or delete, each with Undo.
 - A tap opens the task menu, including **Done today** for a task planned for a later day and a validated **Move back…**.
+- **Reorder** with the Move up / Move down buttons in the task menu, or press and hold a task and drag it; dropping on another day moves it there (with Undo).
+- **Start timer** on any task; the tracked time shows on the card.
+
+**Tools** (the ☰ menu, in collapsible groups)
+- **Timer**: a stopwatch for quick tasks, with pause and resume, **laps and marks** (an optional note per lap, the split and total, fastest and slowest tagged, saved with the session), saved sessions, daily and weekly totals, and a live chip in the header. It keeps running if the app is closed.
+- **Expenses**: add an expense ("Breakfast Rs.100, cash") or money received, with category and payment method. The screen has three tabs so nothing needs a long scroll: **Add** (today and this month at a glance, a compact form, and your latest entries), **Stats** (spent, received and net for a day, week or month, default month, with spending by category, by payment method and a per-day chart) and **Entries** (the list for the period, which you can tap to edit or delete). **Export** produces a CSV (Excel and Google Sheets friendly) for today, this week, this month, this year or a custom date range, from the Export button or the ☰ menu. The currency is set in Settings.
+- **Today card**: a picture of the day's timeline with finished and open items marked, to share or save (light, dark or your current theme).
 
 **Everywhere**
 - Undo for destructive or bulk actions.
@@ -76,6 +83,11 @@ www/            the whole app (plain scripts; load order is in index.html)
   core.js       state, storage and recovery, backup validation, schedule logic (no DOM)
   icons.js      icon paths (Material Icons)
   swipe.js      swipe gestures on task cards
+  reorder.js    press-and-hold drag to reorder tasks and move them between days
+  daycard.js    the shareable picture of a day (drawn on a canvas)
+  timer.js      the stopwatch and its saved sessions
+  money.js      expenses and money received, and their stats
+  drawer.js     the ☰ menu
   sheets.js     pickers, sheets, toasts, ask() confirmation and undoable()
   templates.js  starter habits
   form.js       the add/edit dialog and new-habit wizard

@@ -1,11 +1,12 @@
 // main.js: page-level event handling, sharing, back button, swipe between tabs, and startup.
-async function share(name,text,file){try{if(!P)return alert(text);if(!file)return await P.Share.share({text});const r=await P.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await P.Share.share({files:[r.uri]});db.backedUp=today();save()}catch(e){if(!/cancel/i.test(e.message))alert('Sharing failed.')}}
+async function share(name,text,file){try{if(!P)return alert(text);if(!file)return await P.Share.share({text});const r=await P.Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});await P.Share.share({files:[r.uri]});if(/backup/.test(name)){db.backedUp=today();save()}}catch(e){if(!/cancel/i.test(e.message))alert('Sharing failed.')}}
 
 document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,id,d,t,n,v}=b.dataset,i=db.items.find(x=>x.id===id);
+ if(b.closest('#drawer'))$('#drawer').close();
  if(a==='new')return open(null,t,v);if(a==='edit')return open(i);if(a==='close')return $('#dlg').close();if(a==='shut')return $('#set').close();
- if(a==='settings'){$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;$('#swipeR').value=db.swipeR;$('#swipeL').value=db.swipeL;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
+ if(a==='settings'){$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;$('#currency').value=db.currency;$('#swipeR').value=db.swipeR;$('#swipeL').value=db.swipeL;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
  if(a==='backup')return share('daytrack-backup.json',JSON.stringify(db),true);
- if(a==='share')return share('',[fmt(sel),...db.items.filter(x=>due(x,sel)).map(x=>`${done(x,sel)?'✓':'○'} ${x.time||''} ${x.title}`)].join('\n'));
+ if(a==='share')return dayCardSheet(sel);
  if(a==='del'){const it=editing;return ask('Delete this?',`"${it.title}" and all its history will be removed.`,'Delete',true).then(ok=>{if(!ok)return;$('#dlg').close();undoable('Deleted',()=>{db.items=db.items.filter(x=>x!==it)})})}
  if(a==='tab')tab=v;else if(a==='sub')sub=v;else if(a==='view')view=v;else if(a==='cat')cat=cat===v?'':v;else if(a==='day')sel=v;
  else if(a==='fold'){i.fold=!i.fold;save()}
@@ -23,6 +24,10 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 document.oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('#list').innerHTML=list()}};
 document.onchange=e=>{const x=e.target;
  if(x.id==='week'){db.week=+x.value;save();render();return}
+ if(x.id==='xfrom'||x.id==='xto'){xr[x.id==='xfrom'?'from':'to']=x.value;exportSheet();return}
+ if(x.id==='currency'){db.currency=x.value;save();render();return}
+ if(x.id==='mdate'){mf.date=x.value;moneyRender();return}
+ if(x.id==='cardhabits'){cardOpts.habits=x.checked;dayCardSheet(cardDay);return}
  if(x.id==='swipeR'||x.id==='swipeL'){db[x.id]=x.value;save();render();return}
  if(x.id==='mbdate'){const i=db.items.find(z=>z.id===x.dataset.id);if(!i)return;const err=moveBackError(i,x.value);if(err)return alert(err);$('#pop').close();return undoable('Moved back to '+fmt(x.value),()=>rescheduleTo(i,x.value))}
  if(x.form?.id==='form')return sync();
@@ -40,7 +45,7 @@ $('#main').addEventListener('pointerup',e=>{if(x0===null||tab!=='Habits')return;
 
 // Back button: close the top-most sheet, step back through the wizard, return to Habits, then double-tap to exit.
 let quit=0;const App=P&&Capacitor.Plugins.App;
-function goBack(){for(const id of ['#ask','#opt','#icons','#wheel','#pop','#set'])if($(id).open)return $(id).close();
+function goBack(){for(const id of ['#ask','#opt','#icons','#wheel','#pop','#share','#timer','#money','#drawer','#set'])if($(id).open)return $(id).close();
  if(dlg.open){if(dlg.classList.contains('expand'))return dlg.classList.remove('expand');if(wizard&&step){step--;return steps()}
   if(F().title.value&&shot()!==snap)return void ask('Discard changes?','What you entered will be lost.','Discard',true).then(ok=>ok&&dlg.close());return dlg.close()}
  if(tab!=='Habits'){tab='Habits';return render()}if(sub!=='Today'){sub='Today';return render()}
@@ -55,9 +60,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){newDay();
 
 // ---- startup ----
 $('#add').innerHTML=svg('add');
+$('#menubtn').innerHTML=svg('menu');
 const gear=$('[data-a=settings]');gear.className='icon';gear.innerHTML=svg('settings');
 // Once a week at most, remind people with data who have not backed it up for a month.
 function backupNudge(){const age=db.backedUp?(date(today())-date(db.backedUp))/864e5:Infinity,seen=db.nudged?(date(today())-date(db.nudged))/864e5:Infinity;
  if(!P||!db.items.length||age<30||seen<7)return;db.nudged=today();save();
  toast('You have not backed up your data in a while.',{label:'Back up',fn:()=>share('daytrack-backup.json',JSON.stringify(db),true)})}
-load().then(()=>{scheduleReminders(1000);setTimeout(backupNudge,2500);firstRun()});
+load().then(()=>{timerTick();scheduleReminders(1000);setTimeout(backupNudge,2500);firstRun()});

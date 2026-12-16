@@ -14,7 +14,7 @@ nav{position:fixed;left:14px;right:90px;bottom:calc(var(--safe-area-inset-bottom
 #add{position:fixed;right:14px;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);width:64px;height:64px;border-radius:20px;font-size:30px}
 dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--ink)}dialog label{display:block;margin:8px 0}dialog :is(input:not([type=checkbox]),select,textarea){width:100%}[hidden]{display:none!important}
 </style><link rel="stylesheet" href="theme.css"></head><body>
-<header class="row"><h2 class="grow" id="title"></h2><button data-a="settings" class="icon" aria-label="Settings"></button></header><main id="main"></main>
+<header class="row"><button id="menubtn" class="icon" data-x="d-menu" aria-label="Menu"></button><h2 class="grow" id="title"></h2><button id="timerchip" class="chip" data-x="d-timer" hidden></button><button data-a="settings" class="icon" aria-label="Settings"></button></header><main id="main"></main>
 <nav id="nav"></nav><button id="add" class="on" data-a="new" aria-label="Add">+</button>
 <dialog id="dlg"><form method="dialog" id="form" novalidate><h2 id="ft"></h2><div id="bar"></div>
 <section data-s="0"><label>Name<input name="title" placeholder="What are you working on?"></label>
@@ -32,4 +32,4 @@ dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--i
 <label><input type="checkbox" name="note"> Note only (no tick box)</label></section>
 <div class="row"><button type="button" data-w="back">Back</button><button type="button" class="on grow" data-w="next">Continue</button><button class="on grow" id="ok">Save</button><button type="button" data-a="close">Cancel</button><button type="button" data-a="del" id="del">Delete</button></div></form></dialog>
 <dialog id="set"></dialog>
-<script src="core.js"></script><script src="icons.js"></script><script src="swipe.js"></script><script src="sheets.js"></script><script src="templates.js"></script><script src="form.js"></script><script src="views.js"></script><script src="settings.js"></script><script src="reminders.js"></script><script src="main.js"></script></body></html>
+<script src="core.js"></script><script src="icons.js"></script><script src="swipe.js"></script><script src="reorder.js"></script><script src="sheets.js"></script><script src="daycard.js"></script><script src="timer.js"></script><script src="money.js"></script><script src="drawer.js"></script><script src="templates.js"></script><script src="form.js"></script><script src="views.js"></script><script src="settings.js"></script><script src="reminders.js"></script><script src="main.js"></script></body></html>

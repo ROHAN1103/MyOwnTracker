@@ -1,6 +1,6 @@
 // Times the HTML builders (what render() runs on every tap) with a heavy data set: 30 habits x 3 years of logs + 300 tasks.
 const { sandbox } = require('../test/helpers');
-const s = sandbox(['core.js', 'icons.js', 'sheets.js', 'views.js']);
+const s = sandbox(['core.js', 'icons.js', 'sheets.js', 'timer.js', 'views.js']);
 s.run(`(()=>{const t=today(),big=[];
  for(let h=0;h<30;h++){const log={};for(let n=0;n<1100;n++)if((n+h)%3)log[add(t,-n)]=h%2?1:2+(n%3);big.push({id:'p'+h,title:'Habit '+h,icon:'i:star',color:'#78b0ff',type:h%2?'check':'measure',repeat:h%5===0?'week':'daily',times:3,target:2,unit:'km',date:add(t,-1100),log,sd:{},days:[],subs:[],cat:''})}
  for(let k=0;k<300;k++)big.push({id:'q'+k,title:'Task '+k,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:add(t,k%40-20),target:1,log:{},sd:{},days:[],subs:[],cat:''});

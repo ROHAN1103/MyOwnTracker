@@ -7,14 +7,15 @@ function swipeAct(i,d,a){const t=today();
  if(a==='archive')return undoable('Archived',()=>{db.archive.push(i);db.items=db.items.filter(z=>z!==i)},10000);
  if(a==='delete')return undoable('Deleted',()=>{db.items=db.items.filter(z=>z!==i)},10000)}
 
+let dragActive=false;   // set by reorder.js while a task is being dragged
 (function(){
  const COMMIT=96,MAX=150;let st=null,swallow={w:null,until:0};
  const action=dx=>dx>0?db.swipeR:db.swipeL,live=a=>!!a&&a!=='none';
  // A drag must not also count as a tap on the card it moved (taps elsewhere, such as the Undo button, are never blocked).
  document.addEventListener('click',e=>{if(performance.now()<swallow.until&&swallow.w&&e.target.closest?.('.swipe')===swallow.w){e.stopImmediatePropagation();e.preventDefault()}},true);
- document.addEventListener('pointerdown',e=>{const w=e.target.closest?.('.swipe');if(!w||(e.pointerType==='mouse'&&e.button!==0))return;
+ document.addEventListener('pointerdown',e=>{if(dragActive)return;const w=e.target.closest?.('.swipe');if(!w||(e.pointerType==='mouse'&&e.button!==0))return;
   st={w,card:w.querySelector('.tcard'),x:e.clientX,y:e.clientY,id:e.pointerId,on:false,dx:0}});
- document.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
+ document.addEventListener('pointermove',e=>{if(dragActive){st=null;return}if(!st||e.pointerId!==st.id)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
   if(!st.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){st=null;return}            // a vertical scroll, not a swipe
    if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.4){st.on=true;st.w.classList.add('dragging');try{st.w.setPointerCapture(e.pointerId)}catch(_){}}else return}
   const on=live(action(dx)),x=Math.max(-MAX,Math.min(MAX,on?dx:dx*.15));st.dx=x;      // no action set for that side: only a little resistance
