@@ -26,11 +26,13 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 - **Swipe actions** you choose in Settings: complete, move to next day, archive or delete, each with Undo.
 - A tap opens the task menu, including **Done today** for a task planned for a later day and a validated **Move back…**.
 - **Reorder** with the Move up / Move down buttons in the task menu, or press and hold a task and drag it; dropping on another day moves it there (with Undo).
+- **Swipe sideways** on the screen (or on a card whose swipe has no action) to switch between Timeline and All tasks; on Habits it moves between Today, Measure, Tick and Weekly.
+- A grip handle on each open task drags it at once; pressing and holding the card works too.
 - **Start timer** on any task; the tracked time shows on the card.
 
 **Tools** (the ☰ menu, in collapsible groups)
 - **Timer**: a stopwatch for quick tasks, with pause and resume, **laps and marks** (an optional note per lap, the split and total, fastest and slowest tagged, saved with the session), saved sessions, daily and weekly totals, and a live chip in the header. It keeps running if the app is closed.
-- **Expenses**: record what you spend and what you receive, per **account** (cash, a bank, a credit card, a savings trust). With more than one account, a picker opens first and the account bar at the top switches between them or shows everything together, with each account's balance (opening balance plus received minus spent). The screen has four tabs so nothing needs a long scroll: **Add** (due recurring payments, today and this month, a compact form and your latest entries), **Stats** (spent, received and net for a day, week or month, by category, by payment method and per day), **Entries** (tap one to edit or delete) and **Repeat** (recurring payments). Amounts use small symbols instead of words and are shortened (Rs.1.25L) so they always fit. **Recurring payments** (for example a weekly saving, rent or a salary) track every occurrence as paid, due or skipped, with Pay early, Skip, Undo and an optional automatic mode that records each one on its due date. **Export** produces a CSV for today, this week, this month, this year or a custom range, for the current account or all of them. The currency is set in Settings.
+- **Expenses**: record what you spend and what you receive, per **account** (cash, a bank, a credit card, a savings trust). With more than one account, a picker opens first and the account bar at the top switches between them or shows everything together, with each account's balance (opening balance plus received minus spent). The screen has four tabs so nothing needs a long scroll: **Add** (due recurring payments, today and this month, a compact form and your latest entries), **Stats** (spent, received and net for a day, week or month, by category, by payment method and per day), **Entries** (tap one to edit or delete) and **Repeat** (recurring payments). Amounts use small symbols instead of words and are shortened (Rs.1.25L) so they always fit. **Recurring payments** (a weekly saving, rent, a subscription) are created in the Repeat tab and track every occurrence as paid, due or skipped, with Pay early, Skip, Undo and an optional automatic mode. They are not tied to one account: you choose the account when you pay. In the Add form, **Paid to** lists them; picking one fills in the details and settles that occurrence. When one month costs more, use **Other amount** on that payment: pay a different amount just this time, or make it the usual amount from now on. Categories are shown with a dot instead of an emoji, and accounts are chosen from square tiles. **Export** produces a CSV for today, this week, this month, this year or a custom range, for the current account or all of them. The currency is set in Settings.
 - **Today card**: a picture of the day's timeline with finished and open items marked, to share or save (light, dark or your current theme).
 
 **Everywhere**
@@ -43,6 +45,9 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 
 - **No network.** The app declares no `INTERNET` permission, and a Content-Security-Policy in `www/index.html` blocks every network request.
 - **No permission prompts** to use the app. Android only asks to show notifications if you pick a reminder, and everything else keeps working if you decline.
+- **Passcode for expenses** (Settings → Money): a 4-digit code asked each time the expenses open, including the CSV export, and again after the app goes to the background. Only a salted hash is stored. It is a screen lock, not encryption, and backups are not locked. If the code is forgotten, "Forgot passcode?" erases the expenses (not habits or tasks) and removes the lock.
+- **Clear data** (Settings → Your data): clear habits, tasks, plan slots and notes, the archive, the expenses of one account or of all accounts, recurring payments, timer sessions, or everything, each with a confirmation and Undo. Settings and the passcode are kept.
+- **Storage** (Settings → Your data): shows how much space the data uses and how many expense entries it holds (up to 20,000 are kept), warns when it grows large, and offers a backup. Every **Clear** asks "Back up, then clear" or "Clear now".
 - **Local storage only** (Android Preferences; `localStorage` in a browser). Two rolling backups are kept (`daytrack.bak1`, `daytrack.bak2`). If the main copy is damaged, the app recovers from them automatically and keeps the damaged copy as `daytrack.damaged`. If nothing readable exists, it refuses to overwrite anything.
 - **Sharing is explicit.** Data leaves the device only when you tap Share on a plan, habit or backup. Android's own device backup may also copy app data to your Google account; see [PRIVACY.md](PRIVACY.md).
 
@@ -87,6 +92,7 @@ www/            the whole app (plain scripts; load order is in index.html)
   daycard.js    the shareable picture of a day (drawn on a canvas)
   timer.js      the stopwatch and its saved sessions
   money.js      expenses and money received, and their stats
+  safety.js     the expenses passcode and the Clear data sheet
   drawer.js     the ☰ menu
   sheets.js     pickers, sheets, toasts, ask() confirmation and undoable()
   templates.js  starter habits

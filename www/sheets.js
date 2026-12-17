@@ -20,8 +20,8 @@ function redraw(d,html){const t=d.querySelector(':scope > .toast');d.innerHTML=h
 // ask(title,text,ok,danger) resolves true when confirmed, false on cancel, Escape or the back button.
 function ask(title,text,ok='Confirm',danger=false){return new Promise(res=>{const d=$('#ask');d.returnValue='';
  d.innerHTML=`<form method="dialog"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button value="0" class="grow">Cancel</button><button value="1" class="grow ${danger?'btn-danger':'btn-save'}">${esc(ok)}</button></div></form>`;
- let over=false;const fin=v=>{if(!over){over=true;res(v)}};
- d.addEventListener('close',()=>fin(d.returnValue==='1'),{once:true});
+ let over=false;const onclose=()=>{if(!d.open)fin(d.returnValue==='1')},fin=v=>{if(!over){over=true;d.removeEventListener('close',onclose);res(v)}};   // a late 'close' from the previous question must not answer this one
+ d.addEventListener('close',onclose);
  d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>fin(b.value==='1')));d.showModal()})}
 // Runs a change, saves, re-renders and offers Undo (restores a snapshot of all data taken just before).
 function undoable(msg,fn,ms){const snap=JSON.stringify(db);fn();save();render();toast(msg,{label:'Undo',ms,fn:()=>{db=JSON.parse(snap);save();render()}})}
@@ -113,7 +113,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
  if(x==='backto'){const err=moveBackError(i,v);if(err)return alert(err);return end('Moved back to '+fmt(v),()=>rescheduleTo(i,v))}
  if(x==='backpick'){const el=$('#mbdate');el.value=add(i.date,-1);return choose(el)}
  if(b.closest('#drawer')&&x!=='close-drawer')$('#drawer').close();
- { const mr=moneyAct(x,v,id);if(mr!==false)return mr }                                    // accounts and recurring payments live in money.js
+ { const mr=moneyAct(x,v,id);if(mr!==false)return mr }
+ { const sr=typeof safetyAct==='function'?safetyAct(x,v,id):false;if(sr!==false)return sr }   // passcode and clear data live in safety.js                                    // accounts and recurring payments live in money.js
  if(x==='d-menu')return drawerSheet();
  if(x==='close-drawer')return $('#drawer').close();
  if(x==='d-timer')return timerSheet();
@@ -132,6 +133,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
  if(x==='starttimer'){$('#pop').close();if(db.timer){alert('A timer is already running.');return timerSheet()}timerStart(i.title,i.id);save();render();return timerSheet()}
  // money
  if(x==='close-money')return $('#money').close();
+ if(x==='d-export'&&db.lock&&!moneyUnlocked)return lockPrompt('Expenses are locked','Enter your passcode',()=>exportSheet(true));   // the export needs the passcode too
  if(x==='mexport'||x==='d-export')return exportSheet(true);
  if(x==='xfrom'||x==='xto')return choose($('#'+x));
  if(x==='xdo')return exportDo(v);

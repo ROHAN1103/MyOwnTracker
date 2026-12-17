@@ -38,7 +38,7 @@ const themeById=id=>THEMES.find(t=>t.id===id);
 const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
 
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main'},broken=false;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
 let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
@@ -97,13 +97,53 @@ function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new 
  items=fix(o.items),archive=fix(arch),anchors={},
  moneySeen=new Set(),accSeen=new Set(),accounts=(Array.isArray(o.accounts)?o.accounts:[]).map(a=>cleanAccount(a,accSeen)).filter(Boolean).slice(0,30),
  accIds=new Set((accounts.length?accounts:(accounts.push({id:'main',name:'Main account',icon:'💰',open:0}),accounts)).map(a=>a.id)),
- money=(Array.isArray(o.money)?o.money:[]).map(m=>cleanMoney(m,moneySeen,accIds,accounts[0].id)).filter(Boolean).slice(-20000),
+ money=(Array.isArray(o.money)?o.money:[]).map(m=>cleanMoney(m,moneySeen,accIds,accounts[0].id)).filter(Boolean).slice(-MONEY_CAP),
  planSeen=new Set(),plans=(Array.isArray(o.plans)?o.plans:[]).map(p=>cleanPlan(p,planSeen,accIds,accounts[0].id)).filter(Boolean).slice(0,200),
  sessSeen=new Set(),sessions=(Array.isArray(o.sessions)?o.sessions:[]).map(m=>cleanSession(m,sessSeen)).filter(Boolean).slice(-2000);
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
   backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
-  currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
+  lock:cleanLock(o.lock),currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
+// ---- how much is stored ----
+// Everything is one JSON document on the phone. Android sets no hard limit, but a very large document makes saving and starting slower, and a
+// browser's localStorage holds about 5 MB for all three copies. Past MONEY_CAP entries, the oldest are dropped when a backup is restored.
+const MONEY_CAP=20000,SIZE_WARN=2*1024*1024,SIZE_HIGH=4*1024*1024;
+function storageInfo(){const s=JSON.stringify(db),bytes=typeof TextEncoder==='function'?new TextEncoder().encode(s).length:s.length,money=db.money.length;
+ return {bytes,money,items:db.items.length,sessions:db.sessions.length,plans:db.plans.length,
+  level:bytes>=SIZE_HIGH||money>=MONEY_CAP?'full':bytes>=SIZE_WARN||money>=MONEY_CAP*.8?'warn':'ok',
+  fill:Math.min(1,Math.max(bytes/SIZE_HIGH,money/MONEY_CAP))}}
+const sizeText=b=>b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1)+' MB';
+
+// ---- passcode for the expenses (a screen lock, not encryption: the data itself is stored as usual) ----
+// Only a salted hash of the 4-digit code is kept. The hash is stretched so that it is not a plain lookup.
+const LOCK_LEN=4;
+function lockHash(pin,salt){let h1=0xdeadbeef,h2=0x41c6ce57;const t=salt+':'+pin;
+ for(let r=0;r<3000;r++)for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);h1^=h2>>>15}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+ return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')}
+const validPin=p=>typeof p==='string'&&/^[0-9]{4}$/.test(p);
+function makeLock(pin){const s=Math.random().toString(36).slice(2,10).padEnd(8,'0');return {s,h:lockHash(pin,s)}}
+const lockCheck=pin=>!!db.lock&&validPin(pin)&&lockHash(pin,db.lock.s)===db.lock.h;
+function cleanLock(l){l=obj(l);return /^[a-z0-9]{1,16}$/.test(str(l.s))&&/^[0-9a-f]{16}$/.test(str(l.h))?{s:l.s,h:l.h}:null}
+
+// ---- clearing data ----
+// What each "Clear" button removes. Settings (theme, currency, swipe actions, the passcode) are never touched.
+const isHabit=i=>i.repeat!=='once',isTask=i=>i.repeat==='once'&&!i.slot&&!i.note,isPlanItem=i=>i.repeat==='once'&&(i.slot||i.note);
+function clearCounts(){const c={habits:db.items.filter(isHabit).length,tasks:db.items.filter(isTask).length,plan:db.items.filter(isPlanItem).length,archive:db.archive.length,
+  sessions:db.sessions.length,plans:db.plans.length,money:db.money.length,acc:{}};for(const a of db.accounts)c.acc[a.id]=0;for(const e of db.money)c.acc[e.acc]=(c.acc[e.acc]||0)+1;return c}
+// kind: habits | tasks | plan | archive | sessions | plans | money (acc = an account id, or omitted for all accounts) | all
+function clearData(kind,acc){
+ const dropMoney=ids=>{const gone=db.money.filter(e=>!ids||ids.has(e.acc));
+  for(const e of gone){const p=e.rid&&db.plans.find(x=>x.id===e.rid);if(p&&e.due){p.skips=p.skips||[];if(!p.skips.includes(e.due))p.skips.push(e.due)}}   // a recurring payment must not look unpaid just because its record was cleared
+  db.money=db.money.filter(e=>!gone.includes(e))};
+ if(kind==='habits')db.items=db.items.filter(i=>!isHabit(i));
+ else if(kind==='tasks')db.items=db.items.filter(i=>!isTask(i));
+ else if(kind==='plan')db.items=db.items.filter(i=>!isPlanItem(i));
+ else if(kind==='archive')db.archive=[];
+ else if(kind==='sessions'){db.sessions=[];db.timer=null}
+ else if(kind==='plans')db.plans=[];
+ else if(kind==='money')dropMoney(acc&&acc!=='all'?new Set([acc]):null);
+ else if(kind==='all'){Object.assign(db,{items:[],archive:[],anchors:{},snoozes:[],money:[],sessions:[],timer:null,plans:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],moneyAcc:'all',lastAcc:'main',celebrated:'',backedUp:''})}}
 // Fills in anything missing on items loaded from older versions. Runs on every render, so it must stay cheap.
 function repair(){if(!db.accounts?.length||!db.plans)migrateMoney();db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
 

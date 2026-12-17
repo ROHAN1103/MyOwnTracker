@@ -43,7 +43,8 @@ const formAcc=()=>scope()!=='all'?scope():(accById(mf.acc)?mf.acc:db.lastAcc);  
 const totalBalance=()=>r2(db.accounts.reduce((s,a)=>s+accBalance(a.id),0));
 // Category and payment method last used for this kind of entry (so a repeat entry is two taps).
 function moneyDefaults(type){const last=[...db.money].reverse().find(e=>e.type===type);return {cat:last?.cat||MONEY_CATS[type][0],via:last?.via||'Cash'}}
-function moneyOpen(){autoPostPlans();Object.assign(mf,{type:'out',amt:'',note:'',date:today(),edit:null,acc:db.lastAcc,plan:''},moneyDefaults('out'));mv.anchor=today();mv.tab='add';moneyRender();$('#money').showModal();
+let moneyUnlocked=false;   // true while the expenses screen is open after the passcode was entered
+function moneyOpen(){if(db.lock&&!moneyUnlocked&&typeof lockPrompt==='function')return lockPrompt('Expenses are locked','Enter your passcode',()=>{moneyUnlocked=true;moneyOpen()});autoPostPlans();Object.assign(mf,{type:'out',amt:'',note:'',date:today(),edit:null,acc:db.lastAcc,plan:''},moneyDefaults('out'));mv.anchor=today();mv.tab='add';moneyRender();$('#money').showModal();
  if(db.accounts.length>1)accountSheet()}                                                          // with several accounts, ask which one first
 // The account a payment comes from when you tap Paid: the one you are working in, else the one used last.
 const payAcc=()=>scope()!=='all'?scope():db.lastAcc;
@@ -193,8 +194,8 @@ function planState(p,now=today()){
  return {rows,ahead,due,overdue:due.filter(r=>r.date<now),paidCount:mine.length,paidTotal:r2(mine.reduce((s,e)=>s+e.amt,0)),
   target:due[0]||ahead.find(r=>r.state==='upcoming')||null}}     // what to act on next: the oldest unpaid occurrence, or the next one coming
 // Records a payment for one occurrence (paidOn defaults to today). Returns the entry, or null when it was already paid.
-function planPay(p,due,paidOn=today(),acc=p.acc||db.lastAcc){if(db.money.some(e=>e.rid===p.id&&e.due===due))return null;
- const e={id:uid(),type:p.type,amt:p.amt,note:p.name,cat:p.cat,via:p.via,acc,date:paidOn,ts:Date.now(),rid:p.id,due};db.money.push(e);db.lastAcc=acc;return e}
+function planPay(p,due,paidOn=today(),acc=p.acc||db.lastAcc,amt=p.amt){if(db.money.some(e=>e.rid===p.id&&e.due===due))return null;
+ const e={id:uid(),type:p.type,amt,note:p.name,cat:p.cat,via:p.via,acc,date:paidOn,ts:Date.now(),rid:p.id,due};db.money.push(e);db.lastAcc=acc;return e}
 function planSkip(p,due){p.skips=p.skips||[];if(!p.skips.includes(due))p.skips.push(due)}
 const planSkipOverdue=(p,now=today())=>planState(p,now).overdue.forEach(r=>planSkip(p,r.date));
 // Plans set to add themselves: records every occurrence that has come due, dated on its due date. Returns how many were added.
@@ -259,10 +260,14 @@ function planSave(){pfRead();const name=pf.name.trim(),amt=parseAmt(pf.amt);
  $('#pop').close();mv.tab='plans';
  undoable(pf.id?'Recurring payment updated':'Recurring payment added',()=>{if(pf.id){const p=db.plans.find(x=>x.id===pf.id);if(p)Object.assign(p,rec)}else db.plans.push({id:uid(),skips:[],...rec})});autoPostPlans()}
 // One plan in detail: totals and every occurrence with its state, and what can be done to each.
+// Pay one occurrence with a different amount (a bigger bill this month): just this time, or from now on.
+function planAmtSheet(id,d){const p=db.plans.find(x=>x.id===id);if(!p)return;
+ pop(`<div class="row"><h2 class="grow">${esc(p.name)}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><p><small>${planWhen(d)} · usual amount ${moneyFmt(p.amt)}</small></p><input id="pamt" class="full" inputmode="decimal" placeholder="Amount" value="${p.amt}" aria-label="Amount"><button class="btn-save" data-x="plan-payamt" data-id="${p.id}" data-v="${d}|once">Pay this amount, just this time</button><button data-x="plan-payamt" data-id="${p.id}" data-v="${d}|always">Pay it and use it from now on</button>`);
+ setTimeout(()=>{const f=$('#pamt');f?.focus();f?.select()},60)}
 function planSheet(id){const p=db.plans.find(x=>x.id===id);if(!p)return;const s=planState(p),past=[...s.rows].reverse().slice(0,12),sh=[...past,...s.ahead.slice(0,2)];
  const label={paid:r=>`Paid ${fmt(r.entry.date,{day:'numeric',month:'short'})}`,skipped:()=>'Skipped',due:r=>r.date<today()?'Overdue':'Due today',upcoming:()=>'Coming up'};
  const btn=(x,t,cls='')=>`<button class="${cls} sm" data-x="${x}" data-id="${p.id}"`;
- const act=r=>r.state==='due'||r.state==='upcoming'?`<button class="${r.state==='due'?'btn-save':''} sm" data-x="plan-pay" data-id="${p.id}" data-v="${r.date}">${r.state==='due'?(p.type==='in'?'Received':'Paid'):'Pay early'}</button><button class="sm" data-x="plan-skip" data-id="${p.id}" data-v="${r.date}">Skip</button>`
+ const act=r=>r.state==='due'||r.state==='upcoming'?`<button class="${r.state==='due'?'btn-save':''} sm" data-x="plan-pay" data-id="${p.id}" data-v="${r.date}">${r.state==='due'?(p.type==='in'?'Received':'Paid'):'Pay early'}</button><button class="sm" data-x="plan-amt" data-id="${p.id}" data-v="${r.date}" aria-label="Pay a different amount">Other amount</button><button class="sm" data-x="plan-skip" data-id="${p.id}" data-v="${r.date}">Skip</button>`
   :r.state==='paid'?`<button class="sm ghost" data-x="plan-unpay" data-id="${p.id}" data-v="${r.entry.id}">Undo</button>`:`<button class="sm ghost" data-x="plan-unskip" data-id="${p.id}" data-v="${r.date}">Unskip</button>`;
  pop(`<div data-plan="${p.id}"><div class="row"><span class="ci big dot">${DOT}</span><div class="grow"><h2>${esc(p.name)}</h2><small class="muted">${moneyFmt(p.amt)} · ${freqText(p.every)}${p.auto?' · automatic':''}${p.auto&&db.accounts.length>1?' · from '+esc(accName(p.acc)):''}</small></div><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div>
   <div class="mtot"><div><small>${p.type==='in'?'Received':'Paid'}</small><b>${s.paidCount}×</b></div><div><small>Total</small><b>${moneyShort(s.paidTotal)}</b></div><div><small>${s.due.length?'Due':'Next'}</small><b class="${s.due.length?'warn':''}">${s.due.length||(s.target?planWhen(s.target.date):'—')}</b></div></div>
@@ -294,6 +299,10 @@ function moneyAct(x,v,id){const plan=()=>db.plans.find(z=>z.id===id);
   case 'pfdatepick':pfRead();choose($('#pfdate'));return true;
   case 'pfsave':planSave();return true;
   case 'plan-pay':{const p=plan(),acc=payAcc();if(p)undoable(`${p.name}: ${p.type==='in'?'received':'paid'} ${moneyFmt(p.amt)}${db.accounts.length>1?' · '+accName(acc):''}`,()=>planPay(p,v,today(),acc));return true}
+  case 'plan-amt':planAmtSheet(id,v);return true;
+  case 'plan-payamt':{const p=plan(),[d,mode]=v.split('|'),amt=parseAmt($('#pamt')?.value);if(!p)return true;
+   if(!Number.isFinite(amt)||amt<=0||amt>=1e12){alert('Enter an amount greater than zero.');return true}
+   const acc=payAcc();$('#pop').close();undoable(`${p.name}: ${p.type==='in'?'received':'paid'} ${moneyFmt(amt)}${mode==='always'?' · new usual amount':''}`,()=>{planPay(p,d,today(),acc,amt);if(mode==='always')p.amt=amt});return true}
   case 'plan-skip':{const p=plan();if(p)undoable('Skipped '+planWhen(v),()=>planSkip(p,v));return true}
   case 'plan-unskip':{const p=plan();if(p)undoable('Unskipped',()=>{p.skips=(p.skips||[]).filter(d=>d!==v)});return true}
   case 'plan-unpay':undoable('Payment removed',()=>{db.money=db.money.filter(e=>e.id!==v)});return true;

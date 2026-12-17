@@ -585,6 +585,88 @@ const delId=db.plans[0].id;moneyAct('plan-del','',delId);await sl(150);c17('#ask
 put('RC-delete-keeps-history','plans='+db.plans.length+'|entries='+db.money.length+'|same='+(db.money.length===before));
 $('#money').close();db.money=[];reset();
 }catch(e){put('ERROR17',String(e&&e.stack||e))}
+try{
+const c18=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today(),keep=db.items,keepSR=db.swipeR,keepSL=db.swipeL;
+const mk=(id,o)=>Object.assign({id,title:'T '+id,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+const seedItems=()=>[mk('h1',{repeat:'daily',title:'Hab'}),mk('t1',{}),mk('t2',{}),mk('s1',{slot:true,time:'10:00',dur:'30'}),mk('n1',{note:true})];
+db.items=seedItems();
+const ptr=(el,type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:5,pointerType:'touch',isPrimary:true}));
+const swipe=(el,dx)=>{ptr(el,'pointerdown',300,300);ptr(el,'pointermove',300+dx/2,302);ptr(el,'pointermove',300+dx,304);ptr(el,'pointerup',300+dx,304)};
+// ---------------- swipe between Timeline and All tasks ----------------
+tab='Tasks';view='Timeline';render();
+swipe($('#main .tabs'),-200);put('SN-left-on-header','view='+view);
+swipe($('#main .tabs'),-200);put('SN-left-at-end','view='+view);
+swipe($('#main .tabs'),200);put('SN-right-back','view='+view);
+swipe($('#main .tabs'),-30);put('SN-short-swipe-ignored','view='+view);
+db.swipeR='none';db.swipeL='none';render();swipe(document.querySelector('.swipe')||$('#main .tabs'),-200);put('SN-card-no-action-navigates','view='+view+'|cardFound='+!!document.querySelector('.swipe'));
+view='Timeline';db.swipeL='next';render();const ci=db.items.length;const card=document.querySelector('.swipe');if(card){swipe(card,-200);await sl(400)}put('SN-card-with-action-keeps-view','view='+view);
+db.swipeR=keepSR;db.swipeL=keepSL;db.items=keep;view='Timeline';tab='Habits';sub='Today';render();
+sub='Today';swipe($('#main'),-200);put('SN-habits-still-swipe','sub='+sub);sub='Today';render();
+// ---------------- clear data ----------------
+db.items=seedItems();render();c18('[data-a=settings]');c18('[data-x=clearsheet]');
+put('CL-sheet',[...document.querySelectorAll('#pop .clrow')].map(b=>b.textContent.split(' ').join('_')+(b.disabled?'(off)':'')).join(' | '));
+const hab=db.items.filter(i=>i.repeat!=='once').length;c18('#pop [data-x=clear][data-v=habits]');await sl(60);
+put('CL-ask','open='+$('#ask').open+'|title='+txt('#ask h3'));c18('#ask button[value=""]');await sl(60);put('CL-cancel-keeps',db.items.filter(i=>i.repeat!=='once').length===hab);
+c18('[data-x=clearsheet]');c18('#pop [data-x=clear][data-v=habits]');await sl(60);c18('#ask button[value="clear"]');await sl(120);
+put('CL-habits-cleared','habits='+db.items.filter(i=>i.repeat!=='once').length+'|tasksKept='+db.items.filter(i=>i.repeat==='once').length+'|toast='+txt('.toast span'));
+c18('.toast.act button');put('CL-undo','habits='+db.items.filter(i=>i.repeat!=='once').length);
+// expenses per account
+db.accounts=[{id:'main',name:'Main account',icon:'💰',open:0},{id:'hd',name:'HDFC',icon:'🏦',open:0}];db.money=[{id:'m1',type:'out',amt:10,note:'a',cat:'Food',via:'Cash',date:t,ts:1,acc:'main'},{id:'m2',type:'out',amt:20,note:'b',cat:'Food',via:'Cash',date:t,ts:2,acc:'hd'},{id:'m3',type:'out',amt:30,note:'c',cat:'Food',via:'Cash',date:t,ts:3,acc:'hd'}];
+c18('[data-x=clearsheet]');put('CL-account-rows',[...document.querySelectorAll('#pop .clrow')].filter(b=>/money/.test(b.dataset.v)).map(b=>b.dataset.v+'='+b.querySelector('b').textContent).join(','));
+c18('#pop [data-x=clear][data-v="money:hd"]');await sl(60);put('CL-ask-account',txt('#ask h3'));c18('#ask button[value="clear"]');await sl(120);
+put('CL-account-cleared','left='+db.money.map(e=>e.id).join(',')+'|accounts='+db.accounts.length);
+c18('.toast.act button');put('CL-account-undo','entries='+db.money.length);
+c18('[data-x=clearsheet]');c18('#pop [data-x=clear][data-v=all]');await sl(60);put('CL-all-ask',txt('#ask h3'));c18('#ask button[value="clear"]');await sl(120);
+put('CL-all-cleared','items='+db.items.length+'|money='+db.money.length+'|accounts='+db.accounts.length+'|currencyKept='+db.currency);c18('.toast.act button');put('CL-all-undo','items>0='+(db.items.length>0)+'|money='+db.money.length);
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+// ---------------- storage and backup-before-clear ----------------
+db.items=seedItems();db.money=[{id:'m1',type:'out',amt:10,note:'a',cat:'Food',via:'Cash',date:t,ts:1,acc:'main'}];render();c18('[data-a=settings]');c18('[data-x=storage]');
+put('ST-sheet','title='+txt('#pop h2')+'|bar='+!!$('#pop .sbar')+'|rows='+[...document.querySelectorAll('#pop .srow2')].map(r=>r.textContent.split(' ').join('_')).join(',')+'|msg='+txt('#pop p.muted:nth-of-type(2)'));
+put('ST-label','val='+txt('#storval')+'|level='+storageInfo().level);
+db.money=Array.from({length:17000},(_,n)=>({id:'x'+n,type:'out',amt:1,note:'',cat:'Food',via:'Cash',date:t,ts:n,acc:'main'}));c18('[data-x=close]');c18('[data-x=storage]');
+put('ST-warn','level='+storageInfo().level+'|warnText='+!!document.querySelector('#pop p.warn')+'|bar='+document.querySelector('#pop .sbar').className);
+db.money=Array.from({length:20000},(_,n)=>({id:'x'+n,type:'out',amt:1,note:'',cat:'Food',via:'Cash',date:t,ts:n,acc:'main'}));put('ST-full','level='+storageInfo().level);
+db.money=[{id:'m1',type:'out',amt:10,note:'a',cat:'Food',via:'Cash',date:t,ts:1,acc:'main'}];db.backedUp='';
+c18('[data-x=storebackup]');await sl(150);put('ST-backup-now','backedUp='+(db.backedUp===t)+'|toast='+txt('.toast span'));
+c18('[data-x=clearsheet]');c18('#pop [data-x=clear][data-v=tasks]');await sl(60);put('CB-choices',[...document.querySelectorAll('#ask button')].map(x=>x.textContent).join(' | '));
+db.backedUp='';c18('#ask button[value=backup]');await sl(300);put('CB-backup-then-clear','backedUp='+(db.backedUp===t)+'|tasks='+db.items.filter(i=>i.repeat==="once"&&!i.slot&&!i.note).length+'|toast='+txt('.toast span'));
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+// ---------------- passcode ----------------
+const key=s=>{for(const ch of s)c18('#pop [data-x=kpkey][data-v="'+ch+'"]')};
+c18('[data-a=settings]');put('PC-label-off',txt('#lockval'));c18('[data-x=lockmenu]');put('PC-menu-off',txt('#pop h2')+'|'+!!$('#pop [data-x=lockon]'));
+c18('#pop [data-x=lockon]');put('PC-keypad','keys='+document.querySelectorAll('#pop .key').length+'|dots='+document.querySelectorAll('#pop .pindots i').length+'|title='+txt('#pop h2'));
+key('12');put('PC-two-dots',document.querySelectorAll('#pop .pindots i.on').length);key('34');put('PC-confirm-step',txt('#pop .muted'));
+key('1239');put('PC-mismatch',txt('#pop .muted')+'|lock='+!!db.lock);
+key('1234');key('1234');put('PC-set','lock='+!!db.lock+'|plain='+(JSON.stringify(db.lock).indexOf('1234')<0)+'|label='+txt('#lockval')+'|persisted='+!!JSON.parse(localStorage.getItem('daytrack')).lock+'|toast='+txt('.toast span'));
+$('#set').close();$('#pop').close();
+db.money=[{id:'m1',type:'out',amt:10,note:'a',cat:'Food',via:'Cash',date:t,ts:1,acc:'main'}];db.accounts=[{id:'main',name:'Main account',icon:'💰',open:0}];
+moneyOpen();put('PC-locked','money='+$('#money').open+'|keypad='+!!$('#pop .kp'));
+key('0000');put('PC-wrong',txt('#pop .muted')+'|money='+$('#money').open);
+key('1234');put('PC-unlocks','money='+$('#money').open+'|keypad='+!!$('#pop .kp'));
+$('#money').close();await sl(30);moneyOpen();put('PC-relocks','money='+$('#money').open+'|keypad='+!!$('#pop .kp'));$('#pop').close();
+put('PC-drawer-hides-amount',(()=>{drawerSheet();const r=document.querySelector('#drawer').textContent.indexOf('Today Rs')<0;$('#drawer').close();return 'hidden='+r})());
+const b=document.createElement('button');b.dataset.x='d-export';document.body.append(b);b.click();put('PC-export-locked','keypad='+!!$('#pop .kp')+'|exportOpen='+!!$('#pop #xfrom'));key('1234');put('PC-export-after-pin','exportOpen='+!!$('#pop #xfrom'));b.remove();$('#pop').close();
+// change and turn off (before the lock-out test: a lock-out would refuse even the right code)
+db.lock=makeLock('4321');c18('[data-a=settings]');c18('[data-x=lockmenu]');put('PC-menu-on',[...document.querySelectorAll('#pop > button')].map(x=>x.textContent.trim()).join(' | '));
+c18('#pop [data-x=lockoff]');key('4321');put('PC-turned-off','lock='+db.lock+'|label='+txt('#lockval'));$('#set').close();$('#pop').close();
+db.lock=makeLock('1234');
+for(let n=0;n<5;n++){moneyOpen();key('9999')}put('PC-lockout',txt('#pop .muted'));key('1234');put('PC-lockout-blocks-correct','money='+$('#money').open);$('#pop').close();
+// the lock-out wears off (virtual time moves on), so use the forgot path to recover
+moneyOpen();c18('#pop [data-x=kpforgot]');await sl(60);put('PC-forgot-ask',txt('#ask h3'));c18('#ask button[value="1"]');await sl(120);
+put('PC-forgot-result','lock='+db.lock+'|money='+db.money.length+'|accounts='+db.accounts.length+'|items='+(db.items.length>0)+'|toast='+txt('.toast span'));$('#pop').close();
+// ---------------- a different amount for one payment ----------------
+db.items=keep;db.money=[];db.plans=[{id:'rent',name:'Rent',type:'out',amt:1000,cat:'Bills',via:'UPI',acc:'main',every:'1m',start:add(t,-62),auto:false,skips:[]}];
+moneyOpen();planSheet('rent');const occ=[...document.querySelectorAll('#pop [data-x=plan-amt]')].map(x=>x.dataset.v);put('PA-buttons','n='+occ.length);
+c18('#pop [data-x=plan-amt]');put('PA-sheet','input='+$('#pamt').value+'|choices='+document.querySelectorAll('#pop [data-x=plan-payamt]').length);
+$('#pamt').value='1450';c18('#pop [data-x=plan-payamt][data-v$="|once"]');await sl(80);
+put('PA-once','entry='+db.money.map(e=>e.amt+':'+e.rid).join(',')+'|usual='+db.plans[0].amt);
+planSheet('rent');c18('#pop [data-x=plan-amt]');$('#pamt').value='1200';c18('#pop [data-x=plan-payamt][data-v$="|always"]');await sl(80);
+put('PA-always','amts='+db.money.map(e=>e.amt).join(',')+'|usual='+db.plans[0].amt);
+planSheet('rent');c18('#pop [data-x=plan-amt]');$('#pamt').value='0';c18('#pop [data-x=plan-payamt][data-v$="|once"]');await sl(60);put('PA-zero-rejected','entries='+db.money.length+'|toast='+txt('.toast span'));
+$('#money').close();db.plans=[];db.money=[];db.lock=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());tab='Habits';sub='Today';render();
+}catch(e){put('ERROR18',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', () => seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', () => snap + '</body>');
 const tmp = path.join(www, '_snap.html'); fs.writeFileSync(tmp, page);

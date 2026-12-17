@@ -4,7 +4,7 @@ async function share(name,text,file){try{if(!P)return alert(text);if(!file)retur
 document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,id,d,t,n,v}=b.dataset,i=db.items.find(x=>x.id===id);
  if(b.closest('#drawer'))$('#drawer').close();
  if(a==='new')return open(null,t,v);if(a==='edit')return open(i);if(a==='close')return $('#dlg').close();if(a==='shut')return $('#set').close();
- if(a==='settings'){$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;$('#currency').value=db.currency;$('#swipeR').value=db.swipeR;$('#swipeL').value=db.swipeL;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
+ if(a==='settings'){if(typeof settingsRefresh==='function')settingsRefresh();$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;$('#currency').value=db.currency;$('#swipeR').value=db.swipeR;$('#swipeL').value=db.swipeL;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
  if(a==='backup')return share('daytrack-backup.json',JSON.stringify(db),true);
  if(a==='share')return dayCardSheet(sel);
  if(a==='del'){const it=editing;return ask('Delete this?',`"${it.title}" and all its history will be removed.`,'Delete',true).then(ok=>{if(!ok)return;$('#dlg').close();undoable('Deleted',()=>{db.items=db.items.filter(x=>x!==it)})})}
@@ -35,15 +35,19 @@ document.onchange=e=>{const x=e.target;
  if(x.form?.id==='form')return sync();
  if(x.id==='jump'&&x.value){sel=x.value;render()}
  if(['start','wake','sleep'].includes(x.id)&&x.value){db[x.id]=x.value;save();render()}
- if(x.id==='restore'&&x.files[0])x.files[0].text().then(async s=>{const {data,skipped}=sanitize(JSON.parse(s));if(!await ask('Replace all data?',`This backup has ${data.items.length} items. Your current data will be replaced.`,'Replace',true))return;const prev=JSON.stringify(db);db=data;broken=false;save();theme();render();toast(skipped?`Restored. Skipped ${skipped} invalid item${skipped>1?'s':''}.`:'Backup restored',{label:'Undo',fn:()=>{db=JSON.parse(prev);save();theme();render()}})}).catch(()=>alert('Not a Daytrack backup.'))};
+ if(x.id==='restore'&&x.files[0])x.files[0].text().then(async s=>{const {data,skipped}=sanitize(JSON.parse(s));if(!await ask('Replace all data?',`This backup has ${data.items.length} items. Your current data will be replaced.`,'Replace',true))return;const prev=JSON.stringify(db),keepLock=db.lock;db=data;if(!db.lock)db.lock=keepLock;broken=false;save();theme();render();toast(skipped?`Restored. Skipped ${skipped} invalid item${skipped>1?'s':''}.`:'Backup restored',{label:'Undo',fn:()=>{db=JSON.parse(prev);save();theme();render()}})}).catch(()=>alert('Not a Daytrack backup.'))};
 
 // A small, once-a-day acknowledgement when every habit due today is finished.
 function celebrate(){const t=today(),h=habitsToday(t);if(h.total&&h.done===h.total&&db.celebrated!==t){db.celebrated=t;save();toast('All done for today 🎉')}}
 
-// Swipe sideways on the Habits tab to move between Measure / Tick / Weekly.
-const TABS=['Today','Measure','Tick','Weekly'];let x0=null,y0=0;
-$('#main').addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
-$('#main').addEventListener('pointerup',e=>{if(x0===null||tab!=='Habits')return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return;const n=TABS.indexOf(sub)+(dx<0?1:-1);if(TABS[n]){sub=TABS[n];render()}});
+// Swipe sideways to move between Today / Measure / Tick / Weekly (Habits) and Timeline / All tasks (Tasks).
+// On a task card the swipe belongs to the card's own action (Settings), unless that direction has no action.
+const TABS=['Today','Measure','Tick','Weekly'],VIEWS=['Timeline','All tasks'];let x0=null,y0=0,onCard=false,moved=false;
+$('#main').addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;onCard=!!e.target.closest?.('.swipe');moved=false});
+$('#main').addEventListener('pointermove',e=>{if(dragActive)moved=true});
+$('#main').addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0,cardSwipe=onCard,wasDrag=moved||dragActive;x0=null;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy)||wasDrag)return;
+ if(tab==='Habits'){const n=TABS.indexOf(sub)+(dx<0?1:-1);if(TABS[n]){sub=TABS[n];render()}return}
+ if(tab==='Tasks'){if(cardSwipe){const a=dx>0?db.swipeR:db.swipeL;if(a&&a!=='none')return}const n=VIEWS.indexOf(view)+(dx<0?1:-1);if(VIEWS[n]){view=VIEWS[n];render()}}});
 
 // Back button: close the top-most sheet, step back through the wizard, return to Habits, then double-tap to exit.
 let quit=0;const App=P&&Capacitor.Plugins.App;

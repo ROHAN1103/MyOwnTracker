@@ -791,3 +791,71 @@ test('moneyFmt: negative amounts put the minus before the currency', () => {
   assert.equal(run('moneyFmt(-40)'), '−Rs.40'); assert.equal(run('moneyFmt(-1250.5)'), '−Rs.1,250.50'); assert.equal(run('moneyFmt(0)'), 'Rs.0');
   assert.equal(run('moneyShort(-40)'), '−Rs.40'); assert.equal(run('moneyShort(-125000)'), '−Rs.1.25L');
 });
+
+test('planPay: a different amount for one occurrence leaves the usual amount alone', () => {
+  run("db.money=[];db.plans=[{id:'rent',name:'Rent',type:'out',amt:1000,cat:'Bills',via:'UPI',acc:'main',every:'1m',start:'2026-01-05',auto:false,skips:[]}]");
+  const e = JSON.parse(run("JSON.stringify(planPay(db.plans[0],'2026-03-05','2026-03-05','main',1450))"));
+  assert.equal(e.amt, 1450); assert.equal(e.rid, 'rent'); assert.equal(e.due, '2026-03-05');
+  assert.equal(run('db.plans[0].amt'), 1000);
+  assert.equal(run("planPay(db.plans[0],'2026-04-05','2026-04-05','main').amt"), 1000);                // later months use the usual amount
+  run('db.money=[];db.plans=[]');
+});
+
+test('passcode: only a salted hash is stored and 4 digits are required', () => {
+  run("db.lock=makeLock('1234')");
+  const lock = JSON.parse(run('JSON.stringify(db.lock)'));
+  assert.match(lock.h, /^[0-9a-f]{16}$/); assert.ok(!JSON.stringify(lock).includes('1234'));
+  assert.equal(run("lockCheck('1234')"), true); assert.equal(run("lockCheck('1235')"), false);
+  assert.equal(run("lockCheck('12345')"), false); assert.equal(run("lockCheck('')"), false); assert.equal(run('lockCheck(1234)'), false);
+  assert.notEqual(run("lockHash('1234','aaaa')"), run("lockHash('1234','bbbb')"));                       // the salt changes the hash
+  run('db.lock=null'); assert.equal(run("lockCheck('1234')"), false);
+});
+
+test('passcode: sanitize keeps a valid lock and drops a damaged one', () => {
+  const ok = JSON.parse(run("JSON.stringify(sanitize({items:[],lock:makeLock('0000')}).data.lock)"));
+  assert.ok(ok && ok.s && ok.h);
+  for (const bad of ['null', '"x"', '{s:"a",h:"zz"}', '{s:"../",h:"0123456789abcdef"}', '[]'])
+    assert.equal(run(`sanitize({items:[],lock:${bad}}).data.lock`), null, bad);
+});
+
+test('clearData: each kind removes only its own data and keeps settings', () => {
+  const seed = () => run(`db.items=[{id:'h',repeat:'daily',title:'H'},{id:'t',repeat:'once',title:'T'},{id:'s',repeat:'once',slot:true,title:'S'},{id:'n',repeat:'once',note:true,title:'N'}];
+   db.archive=[{id:'z'}];db.sessions=[{id:'x'}];db.timer={running:true};db.currency='$';db.lock=makeLock('1111');
+   db.accounts=[{id:'main',name:'Main',icon:'x',open:0},{id:'b',name:'B',icon:'y',open:0}];
+   db.plans=[{id:'p',name:'P',type:'out',amt:5,cat:'c',via:'v',acc:'main',every:'1w',start:'2026-01-01',auto:false,skips:[]}];
+   db.money=[{id:'1',type:'out',amt:5,acc:'main',date:'2026-01-01',rid:'p',due:'2026-01-01'},{id:'2',type:'out',amt:7,acc:'b',date:'2026-01-02'}]`);
+  const ids = () => run("db.items.map(i=>i.id).join('')");
+  seed(); run("clearData('habits')"); assert.equal(ids(), 'tsn');
+  seed(); run("clearData('tasks')"); assert.equal(ids(), 'hsn');
+  seed(); run("clearData('plan')"); assert.equal(ids(), 'ht');
+  seed(); run("clearData('archive')"); assert.equal(run('db.archive.length'), 0); assert.equal(ids(), 'htsn');
+  seed(); run("clearData('sessions')"); assert.equal(run('db.sessions.length+"|"+db.timer'), '0|null');
+  seed(); run("clearData('money','b')"); assert.equal(run("db.money.map(e=>e.id).join('')"), '1');   // one account only
+  seed(); run("clearData('money','main')"); assert.equal(run("db.money.map(e=>e.id).join('')"), '2');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(db.plans[0].skips)')), ['2026-01-01']);               // its recurring payment does not turn "overdue"
+  seed(); run("clearData('money')"); assert.equal(run('db.money.length'), 0); assert.equal(run('db.accounts.length'), 2);
+  seed(); run("clearData('plans')"); assert.equal(run('db.plans.length'), 0);
+  seed(); run("clearData('all')");
+  assert.equal(run('db.items.length+db.money.length+db.plans.length+db.sessions.length+db.archive.length'), 0);
+  assert.equal(run('db.accounts.length+"|"+db.accounts[0].id'), '1|main');
+  assert.equal(run('db.currency'), '$'); assert.equal(run("lockCheck('1111')"), true);                  // settings and passcode stay
+  const c = JSON.parse(run('(seed=>JSON.stringify(clearCounts()))()')); assert.equal(c.habits, 0);
+});
+
+test('clearCounts counts per account', () => {
+  run("db.items=[{id:'h',repeat:'daily'}];db.accounts=[{id:'main',name:'M',icon:'x',open:0},{id:'b',name:'B',icon:'y',open:0}];db.money=[{id:'1',acc:'main'},{id:'2',acc:'b'},{id:'3',acc:'b'}]");
+  const c = JSON.parse(run('JSON.stringify(clearCounts())'));
+  assert.equal(c.habits, 1); assert.equal(c.money, 3); assert.deepEqual(c.acc, { main: 1, b: 2 });
+});
+
+test('storageInfo: size, counts and warning levels', () => {
+  run("db.items=[{id:'a'}];db.sessions=[];db.plans=[];db.money=[{id:'1'}]");
+  const s = JSON.parse(run('JSON.stringify(storageInfo())'));
+  assert.equal(s.level, 'ok'); assert.equal(s.money, 1); assert.equal(s.items, 1); assert.ok(s.bytes > 50 && s.fill > 0 && s.fill < 0.01);
+  run('db.money=Array.from({length:16000},(_,n)=>({id:String(n)}))'); assert.equal(run('storageInfo().level'), 'warn');   // 80% of the entry limit
+  run('db.money=Array.from({length:20000},(_,n)=>({id:String(n)}))'); assert.equal(run('storageInfo().level'), 'full');
+  run("db.money=[{id:'1',note:'x'.repeat(2.2*1024*1024)}]"); assert.equal(run('storageInfo().level'), 'warn');            // a big document warns too
+  run("db.money=[{id:'1',note:'x'.repeat(4.2*1024*1024)}]"); assert.equal(run('storageInfo().level'), 'full');
+  assert.equal(run('sizeText(500)'), '500 B'); assert.equal(run('sizeText(2048)'), '2 KB'); assert.equal(run('sizeText(1572864)'), '1.5 MB');
+  run('db.items=[];db.money=[]');
+});
