@@ -3,7 +3,8 @@
 const form=$('#form'),dlg=$('#dlg'),sec=n=>form.querySelector(`section[data-s="${n}"]`);
 const PICK={unit:['hr','min','km','pages','glasses','reps','kcal','words','games'],cat:['Health','Fitness','Study','Work','Nutrition','Social','Finances','Morning','Evening']};
 let step=0,wizard=false,snap='';
-const sync=()=>{const f=F();$('#m').hidden=f.type.value!=='measure';$('#wd').hidden=f.repeat.value!=='days';$('#pw').hidden=f.repeat.value!=='week'};
+function setLabelText(l,t){const n=[...l.childNodes].find(x=>x.nodeType===3);if(n)n.textContent=t}
+const sync=()=>{const f=F();setLabelText(f.target.closest('label'),f.avoid.checked?'At most':'Target');$('#m').hidden=f.type.value!=='measure';$('#wd').hidden=f.repeat.value!=='days';$('#pw').hidden=f.repeat.value!=='week'};
 const chips=()=>document.querySelectorAll('.chips[data-for]').forEach(c=>{const k=c.dataset.for;c.innerHTML=PICK[k].map(v=>`<button type="button" data-k="${k}" data-v="${v}" class="${F()[k].value===v?'sel':''}">${v}</button>`).join('')});
 const shot=()=>JSON.stringify([...new FormData(form)]);
 
@@ -13,7 +14,9 @@ $('#form [name=time]').closest('.row').style.display='none';
 for(const [n,ic] of Object.entries({type:'◉',target:'◎',unit:'∑',repeat:'↻',times:'#',date:'▦',remind:'♪',cat:'▣',list:'≡',priority:'⚑',subs:'☑',notes:'✎'}))F()[n].closest('label').dataset.ic=ic;
 const dateLab=F().date.closest('label'),notesLab=F().notes.closest('label'),subsLab=F().subs.closest('label'),catChips=form.querySelector('[data-for=cat]'),catLab=F().cat.closest('label'),remindLab=F().remind.closest('label');
 dateLab.classList.add('datelab');notesLab.classList.add('noteslab');F().notes.insertAdjacentHTML('beforebegin','<button type="button" data-q="expand" aria-label="Expand notes" style="margin-left:auto">⤢</button>');F().notes.rows=3;
-const noteLab=F().note.closest('label'),fromLab0=F().recurfrom.closest('label');for(const [l,x] of [[noteLab,F().note],[fromLab0,F().recurfrom]]){l.classList.add('check','sw');x.classList.add('tg')}   // yes/no choices are switches
+// yes/no choices are switches: the words on the left, the switch on the right
+const asSwitch=x=>{const l=x.closest('label'),words=l.textContent.trim(),sp=document.createElement('span');sp.textContent=words;l.textContent='';l.className='swrow';l.append(sp,x);x.classList.add('tg');return l};
+const noteLab=asSwitch(F().note),avoidLab=asSwitch(F().avoid);asSwitch(F().recurfrom);
 F().notes.placeholder='Write a note';
 subsLab.style.display='none';subsLab.insertAdjacentHTML('afterend','<div class="sublist"></div>');
 const what=[['task','Task','Track it and tick it off here'],['note','Note','Just logging what you did'],['list','Task in my list','Also add it to your task list']];
@@ -59,7 +62,7 @@ function open(i,time,day){editing=i;subEdit=-1;const f=F();form.reset();const ha
  const v=i||{icon:'⭐',color:'#8f8cff',type:'check',repeat:tab==='Habits'?'daily':'once',target:1,times:5,date:day||[habitForm?today():sel,db.start].sort()[1],time:time||''};
  for(const k of ['title','icon','color','type','target','unit','repeat','times','date','time','cat','dur','remind','list','priority','notes','multi','recur'])f[k].value=v[k]??'';
  f.title.placeholder='Name';f.notes.placeholder='Write a note';f.subs.value=(i?.subs||[]).join('\n');$('#del').hidden=!i;sync();dlg.showModal();
- f.note.checked=!!i?.note;noteLab.style.display=i&&(i.note||i.slot)?'':'none';   // only offered when editing a plan note or slot, so it can be switched back to a task
+ f.note.checked=!!i?.note;f.avoid.checked=!!i?.avoid;avoidLab.hidden=!habitForm;sync();noteLab.hidden=!(i&&(i.note||i.slot));   // only offered when editing a plan note or slot, so it can be switched back to a task
  f.recurfrom.checked=i?.recurFrom==='completion';
  if(!i)f.icon.value='i:star';$('#ft').textContent=(i?'Edit ':'New ')+(i?(i.repeat==='once'?'task':'habit'):habitForm?'habit':'task');
  dlg.className=habitForm?'full':'task';habitForm?sec(1).append(dateLab):sec(2).insertBefore(dateLab,$('#timebtn'));
@@ -78,7 +81,7 @@ function open(i,time,day){editing=i;subEdit=-1;const f=F();form.reset();const ha
 function slot(time){open(null,time||'',null);const f=F();dlg.className='planslot';$('#ft').textContent='Plan this slot';f.date.value=sel;f.time.value=time||clock((new Date().getHours()+1)*60);f.dur.value=60;f.repeat.value='once';f.what.value='task';f.title.placeholder='What are you working on?';sync();timeText();enhance()}
 // Choosing "Note" in Plan this slot shows the notes box right there.
 $('#what').addEventListener('change',()=>{const n=F().what.value==='note';dlg.classList.toggle('notemode',n);F().title.placeholder=n?'What did you do?':'What are you working on?';F().notes.placeholder=n?'Write your note here':'Write a note'});
-form.onsubmit=e=>{const f=F(),o={};for(const k of ['title','icon','color','type','unit','repeat','date','time','cat','dur','remind','list','priority','notes','multi','recur'])o[k]=f[k].value.trim();o.note=f.note.checked;o.recurFrom=f.recurfrom.checked&&o.recur?'completion':'';if(o.repeat!=='once'){o.recur='';o.recurFrom=''}o.target=+f.target.value||1;o.times=+f.times.value||1;o.days=[...document.querySelectorAll('[name=wd]:checked')].map(x=>+x.value);o.subs=f.subs.value.split('\n').map(s=>s.trim()).filter(Boolean);
+form.onsubmit=e=>{const f=F(),o={};for(const k of ['title','icon','color','type','unit','repeat','date','time','cat','dur','remind','list','priority','notes','multi','recur'])o[k]=f[k].value.trim();o.note=f.note.checked;o.avoid=f.avoid.checked&&o.repeat!=='once';o.recurFrom=f.recurfrom.checked&&o.recur?'completion':'';if(o.repeat!=='once'){o.recur='';o.recurFrom=''}o.target=+f.target.value||1;o.times=+f.times.value||1;o.days=[...document.querySelectorAll('[name=wd]:checked')].map(x=>+x.value);o.subs=f.subs.value.split('\n').map(s=>s.trim()).filter(Boolean);
  if(!o.title||(o.repeat==='days'&&!o.days.length)){e.preventDefault();return alert('Add a name and at least one weekday if selected.')}
  if(editing)Object.assign(editing,o);else{const it={id:uid(),log:{},sd:{},...o};db.items.push(it);
   if(dlg.classList.contains('planslot')){const w=f.what.value;it.slot=w!=='list';it.note=w==='note'}}
@@ -90,16 +93,16 @@ form.addEventListener('paste',e=>{if(e.target.id!=='newsub')return;const t=e.cli
 
 // ---- wizard (new habits): name -> how to track -> when ----
 const mode=()=>{const f=F();return f.repeat.value==='week'?'week':f.repeat.value==='days'?'days':f.multi.value?'multi':'daily'};
-function goal(){const f=F(),m=mode(),meas=f.type.value==='measure',key=m==='week'?'times':'target';
+function goal(){const f=F(),m=mode(),meas=f.type.value==='measure',av=f.avoid.checked,key=m==='week'?'times':'target';
  $('#goal').innerHTML=`<div class="seg">${[['check','Yes / No'],['measure','Measurable']].map(([v,t])=>`<button type="button" data-t7="${v}" class="${f.type.value===v?'sel':''}">${t}</button>`).join('')}</div>`+
-  `<p>Repeat goal</p><div class="goals">${[['daily',meas?'Every day':'Once a day'],meas?['days','Selected days']:['multi','Multiple per day'],['week','Weekly goal'],...meas?[]:[['days','Selected days']]].map(([v,t])=>`<button type="button" data-g="${v}" class="${v===m?'sel':''}">${t}</button>`).join('')}</div><p><small>${{daily:'Do it once every day.',multi:'Complete it several times each day, such as 8 glasses of water.',week:'Reach it on a set number of days each week.',days:'Pick the weekdays it repeats on.'}[m]}</small></p>`+
+  `<p>Repeat goal</p><div class="goals">${[['daily',meas||av?'Every day':'Once a day'],meas?['days','Selected days']:['multi',av?'Limit per day':'Multiple per day'],['week',av?'Clean days a week':'Weekly goal'],...meas?[]:[['days','Selected days']]].map(([v,t])=>`<button type="button" data-g="${v}" class="${v===m?'sel':''}">${t}</button>`).join('')}</div><p><small>${(av?{daily:'Stay clear of it every day.',multi:'Allow a few a day, such as 3 coffees, but no more.',week:'Stay clear of it on a set number of days each week.',days:'Pick the weekdays it counts on.'}:{daily:'Do it once every day.',multi:'Complete it several times each day, such as 8 glasses of water.',week:'Reach it on a set number of days each week.',days:'Pick the weekdays it repeats on.'})[m]}</small></p>`+
   (m==='multi'||m==='week'?`<div class="step"><button type="button" data-g="-">−</button><b>${f[key].value}<small>/${m==='week'?'week':'day'}</small></b><button type="button" data-g="+">+</button></div>`:'');
  const w=$('#wd');w.querySelector('.presets')?.remove();
  if(m==='days')w.insertAdjacentHTML('beforeend',`<div class="presets">${[['Weekdays','01234'],['Weekend','56'],['All','0123456']].map(([t,v])=>`<button type="button" class="grow" data-days="${v}">${t}</button>`).join('')}</div>`)}
 function steps(){form.querySelectorAll('.off').forEach(x=>x.classList.remove('off'));dlg.classList.toggle('wiz',wizard);$('#bar').hidden=!wizard;
  $('#ok').hidden=wizard&&step<2;$('[data-w=next]').hidden=!wizard||step===2;$('[data-w=back]').hidden=true;if(!wizard)return;
  $('#bar').style.setProperty('--p',(step+1)/3*100+'%');$('#ft').textContent=['Name your habit','How do you track it?','When should it happen?'][step];if(step===1)goal();
- const page=[[F().title.closest('label'),$('#iconbtn')],[$('#m'),$('#goal'),$('#wd'),catChips,catLab],[dateLab,$('#timebtn'),remindLab]][step];
+ const page=[[F().title.closest('label'),$('#iconbtn')],[avoidLab,$('#m'),$('#goal'),$('#wd'),catChips,catLab],[dateLab,$('#timebtn'),remindLab]][step];
  form.querySelectorAll('section').forEach(s=>{[...s.children].forEach(c=>c.classList.toggle('off',!page.includes(c)));s.classList.toggle('off',![...s.children].some(c=>page.includes(c)))});
  $('#what').classList.add('off');dlg.scrollTop=0}
 form.addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-w]');if(!b)return;const f=F();

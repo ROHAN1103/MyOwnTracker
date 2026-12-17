@@ -14,6 +14,7 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 - Yes/No habits, several-times-a-day habits ("8 glasses of water"), measurable habits (km, pages, minutes), selected weekdays, and weekly goals ("3 times a week").
 - Streaks, a 30-day rate, best streak, strongest and weakest weekday, and a per-habit stats sheet.
 - **Skip** a day or **pause** a habit without breaking the streak.
+- **Habits to avoid**: after choosing Yes / No or Measurable, choose **Build it** or **Avoid it**. An avoid habit is an ordinary habit with the same goals (every day, a limit per day, clean days a week, selected days), but it counts what happened: **I slipped** on a Yes / No habit, or a + / − counter against an "at most" limit on a measurable one. A day is on track while nothing (or no more than the limit) is logged, and the streak, grids, rates and weekday stats all work as for any other habit. **I have a craving** (in the habit's menu) starts a five-minute wait and logs it. Habits to avoid stay out of the "x of y done" count, and have their own icons (cigarette, fast food, drinks and more).
 - Cards fold to a single row; "Collapse all" folds them all.
 - Starter templates on first launch.
 
@@ -94,6 +95,7 @@ www/            the whole app (plain scripts; load order is in index.html)
   timer.js      the stopwatch and its saved sessions
   money.js      expenses and money received, and their stats
   safety.js     the expenses passcode and the Clear data sheet
+  avoid.js      habits to avoid: the Build / Avoid choice, the craving sheet and their icons
   drawer.js     the ☰ menu
   sheets.js     pickers, sheets, toasts, ask() confirmation and undoable()
   templates.js  starter habits
@@ -113,7 +115,7 @@ android/        the Capacitor Android project
 
 - **State** is one object, `db`, saved as a single JSON document. Every change calls `save()`, which writes the data and reschedules reminders.
 - **Rendering** is string templates in `views.js`; `render()` rebuilds the current screen after each change. Date formatting and arithmetic are cached, so a full render takes a few milliseconds even with years of history.
-- **Items** are habits and tasks in `db.items`. Key fields: `id`, `title`, `icon`, `color`, `type` (`check` or `measure`), `repeat` (`once`, `daily`, `days`, `week`), `date`, `target`, `unit`, `time`, `dur`, `remind`, `notes`, `subs`, `recur`, plus `log` (day → amount), `sd` (sub-task ticks), `skips`, `pauses` and `fold`. A task is an item with `repeat: 'once'`.
+- **Items** are habits and tasks in `db.items`. Key fields: `id`, `title`, `icon`, `color`, `type` (`check` or `measure`), `repeat` (`once`, `daily`, `days`, `week`), `date`, `target`, `unit`, `time`, `dur`, `remind`, `notes`, `subs`, `recur`, plus `log` (day → amount), `sd` (sub-task ticks), `skips`, `pauses`, `fold` and, for habits to avoid, `avoid` and `cravings`. A task is an item with `repeat: 'once'`.
 - **Notes** are the `notes` field of the item, stored with everything else and included in backups.
 - **Backups** are the same JSON, validated and normalized by `sanitize()` in `core.js` before anything is restored.
 - **Themes**: add an entry to `THEMES` in `core.js` and a matching block in `theme.css`; `test/themes.test.js` checks they agree and are readable.

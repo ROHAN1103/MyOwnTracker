@@ -33,7 +33,7 @@ function logSheet(i,d){pop(`<div class="row"><h2 class="grow">Log ${esc(i.title)
 // ---- the options menu for a habit or task ----
 function menuSheet(i){const habit=i.repeat!=='once',t=today(),skipT=(i.skips||[]).includes(t),paused=!!pausedOn(i,t),fut=!habit&&i.date>t,dn=!habit&&done(i,i.date),id=i.id;
  const btn=([k,ic,l])=>`<button data-x="${k}" data-id="${id}" class="${k==='delete'?'danger':''}">${svg(ic)}${l}</button>`;
- const top=[['edit','edit','Edit'],...habit?[['stats','bar_chart','Stats'],skipT?['unskip','restore','Unskip today']:['skip','redo','Skip today'],paused?['resume','play_arrow','Resume']:['pause','pause','Pause…']]
+ const top=[['edit','edit','Edit'],...habit?[['stats','bar_chart','Stats'],...i.avoid?[['craving','timer','I have a craving']]:[],skipT?['unskip','restore','Unskip today']:['skip','redo','Skip today'],paused?['resume','play_arrow','Resume']:['pause','pause','Pause…']]
    :[dn?['undone','restore','Mark not done']:['done','check',fut?`Done today (planned ${fmt(i.date)})`:'Mark done'],['next','redo','Move to next day'],['back','arrow_back','Move back…'],['starttimer','timer','Start timer']]];
  // Move up / Move down side by side, shown for open tasks while the Tasks timeline is on screen.
  let duo='';if(!habit&&!dn&&tab==='Tasks'&&view==='Timeline'){const g=timelineGroup(i.date,i.list),k=g.indexOf(i);
@@ -71,13 +71,15 @@ new MutationObserver(()=>setTimeout(()=>document.querySelectorAll('.wheel').forE
 // ---- icon and colour picker ----
 let kind='i',moreOpen=false;
 function preview(){const f=F(),b=$('#iconbtn');b.innerHTML=`<span class="ico">${glyph(f.icon.value)}</span><b>Icon and colour</b>`;custom(f.color.value)?b.style.setProperty('--c',f.color.value):b.style.removeProperty('--c')}
+// The icon groups; the Avoid group comes first while the habit is one to avoid.
+function iconGroups(){const g=Object.entries(GROUPS);if(F().avoid?.checked){const k=g.findIndex(([n])=>n==='Avoid');if(k>0)g.unshift(...g.splice(k,1))}return g}
 function picker(){const f=F(),cur=f.icon.value,c=custom(f.color.value)?f.color.value:COLORS[0],top=$('#icons').scrollTop,names=Object.keys(MORE);
  const cell=(v,h)=>`<button type="button" data-p="icon" data-v="${v}" class="${v===cur?'sel':''}" aria-label="${v.replace('i:','')}">${h}</button>`;
  const swatch=(x,label,extra='')=>`<button data-p="color" data-v="${x}" style="background:${x}" class="${x===c?'sel':''}" aria-label="${label}"${extra}></button>`;
  $('#icons').style.setProperty('--tint',c);
  $('#icons').innerHTML=`<div class="row"><h2 class="grow">Choose icon style</h2><button data-p="close" class="btn-save icon sm" aria-label="Done">${svg('check')}</button></div><div class="seg">${[['i','Icons'],['e','😊 Emojis']].map(([k,t])=>`<button data-p="kind" data-v="${k}" class="${k===kind?'sel':''}">${t}</button>`).join('')}</div>`+(kind==='i'?
   `<div class="sw">${COLORS.slice(0,MAIN).map(x=>swatch(x,'Colour '+x)).join('')}</div><details class="more"${moreOpen?' open':''}><summary>More colours</summary><div class="sw">${COLORS.slice(MAIN).map((x,k)=>swatch(x,names[k],` title="${names[k]}"`)).join('')}</div></details>`+
-  Object.entries(GROUPS).map(([g,l])=>`<h3>${g} <small>${l.length}</small></h3><div class="icons">${l.map(n=>cell('i:'+n,svg(n))).join('')}</div>`).join(''):`<div class="icons">${EMOJI.map(e=>cell(e,e)).join('')}</div>`);
+  iconGroups().map(([g,l])=>`<h3>${g} <small>${l.length}</small></h3><div class="icons">${l.map(n=>cell('i:'+n,svg(n))).join('')}</div>`).join(''):`<div class="icons">${EMOJI.map(e=>cell(e,e)).join('')}</div>`);
  const d=$('#icons details.more');if(d)d.ontoggle=()=>moreOpen=d.open;
  $('#icons').scrollTop=top}
 
@@ -87,7 +89,7 @@ const label=c=>c.tagName==='SELECT'?(c.selectedOptions[0]?.text||'Select')+' ›
 function enhance(){document.querySelectorAll('select,input[type=date],input[type=time]:not([name=time])').forEach(c=>{if(c.tagName!=='SELECT'){c.dataset.kind=c.type;c.type='hidden'}c.hidden=true;c.style.display='none';if(!c.nextElementSibling?.classList.contains('pick'))c.insertAdjacentHTML('afterend','<button type="button" class="pick" data-q="open"></button>')});
  document.querySelectorAll('.pick').forEach(b=>{const c=b.previousElementSibling;if(c.id==='jump'){b.innerHTML=svg('event');b.setAttribute('aria-label','Choose a date');b.classList.add('iconbtn')}else b.textContent=label(c)})}
 const head=t=>`<div class="row"><h3 class="grow">${t}</h3><button data-q="close" class="icon sm" aria-label="Close">${svg('close')}</button></div>`;
-function calendar(){const first=month+'-01',start=monday(first);$('#opt').innerHTML=head(fmt(first,{month:'long',year:'numeric'}))+`<div class="row"><button class="grow" data-q="mon" data-v="-1">‹</button><button class="grow" data-q="set" data-v="${today()}">Today</button><button class="grow" data-q="mon" data-v="1">›</button></div><div class="cal">${W.map((_,k)=>`<small>${fmt(add(start,k),{weekday:'narrow'})}</small>`).join('')}${Array.from({length:42},(_,k)=>{const d=add(start,k);return d.slice(0,7)===month?`<button data-q="set" data-v="${d}" class="${d===ctl.value?'on':''}">${date(d).getDate()}</button>`:'<span></span>'}).join('')}</div>`}
+function calendar(){const first=month+'-01',start=monday(first),nd=typeof noteDays==='function'?noteDays():new Set();$('#opt').innerHTML=head(fmt(first,{month:'long',year:'numeric'}))+`<div class="row"><button class="grow" data-q="mon" data-v="-1">‹</button><button class="grow" data-q="set" data-v="${today()}">Today</button><button class="grow" data-q="mon" data-v="1">›</button></div><div class="cal">${W.map((_,k)=>`<small>${fmt(add(start,k),{weekday:'narrow'})}</small>`).join('')}${Array.from({length:42},(_,k)=>{const d=add(start,k);return d.slice(0,7)===month?`<button data-q="set" data-v="${d}" class="${d===ctl.value?'on':''}"${nd.has(d)?' aria-label="'+fmt(d,{day:'numeric',month:'long'})+', has a note"':''}>${date(d).getDate()}${nd.has(d)?'<i class="ndot"></i>':''}</button>`:'<span></span>'}).join('')}</div>`}
 function choose(c){ctl=c;const o=$('#opt');
  if(c.tagName==='SELECT'){let l=[...c.options];const pr=c.name==='priority';if(pr)l.reverse();o.innerHTML=head('Choose')+l.map(x=>{const v=+x.value||0;
    return `<button class="o ${x.value===c.value?'sel':''}" data-q="set" data-v="${x.value}">${pr?`<span style="color:${FL[v]}">${svg(v?'flag':'outlined_flag')}</span>`:''}<span class="grow">${x.text}</span>${x.value===c.value?'✓':''}</button>`}).join('')}
@@ -114,7 +116,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
  if(x==='backpick'){const el=$('#mbdate');el.value=add(i.date,-1);return choose(el)}
  if(b.closest('#drawer')&&x!=='close-drawer')$('#drawer').close();
  { const mr=moneyAct(x,v,id);if(mr!==false)return mr }
- { const sr=typeof safetyAct==='function'?safetyAct(x,v,id):false;if(sr!==false)return sr }   // passcode and clear data live in safety.js                                    // accounts and recurring payments live in money.js
+ { const sr=typeof safetyAct==='function'?safetyAct(x,v,id):false;if(sr!==false)return sr }
+ { const ar=typeof avoidAct==='function'?avoidAct(x,v,id):false;if(ar!==false)return ar }   // habits to avoid live in avoid.js   // passcode and clear data live in safety.js                                    // accounts and recurring payments live in money.js
  if(x==='d-menu')return drawerSheet();
  if(x==='close-drawer')return $('#drawer').close();
  if(x==='d-timer')return timerSheet();
@@ -174,13 +177,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
 document.addEventListener('click',e=>{if(e.target.closest('[data-x=icons]')){kind=F().icon.value.startsWith('i:')||!F().icon.value?'i':'e';picker();$('#icons').showModal();return}
  const b=e.target.closest('[data-p]');if(!b)return;const {p,v}=b.dataset;if(p==='close')return $('#icons').close();if(p==='kind')kind=v;else F()[p].value=v;picker();preview()},true);
 document.addEventListener('click',e=>{
- if(e.target.closest('#add')&&tab==='Habits'){e.stopPropagation();return pop(`<h2>New habit</h2><button data-q="kind" data-v="check">✓ Yes / No<br><small>Tick it off each day</small></button><button data-q="kind" data-v="measure">▥ Measurable<br><small>Track numbers, pages or time</small></button><button data-x="close" class="btn-cancel">Cancel</button>`)}
+ if(e.target.closest('#add')&&tab==='Habits'){e.stopPropagation();return habitChooser()}
  if(tab==='Plan'&&e.target.closest('#add,[data-a=new]')){e.stopPropagation();return slot(e.target.closest('[data-t]')?.dataset.t)}
  const b=e.target.closest('[data-q]');if(!b)return;e.stopPropagation();e.preventDefault();const {q:a,v}=b.dataset;
  if(a==='open')choose(b.previousElementSibling);else if(a==='close')$('#opt').close();else if(a==='set')pickSet(v);
  else if(a==='mon'){const d=date(month+'-01');d.setMonth(d.getMonth()+ +v);month=iso(d).slice(0,7);calendar()}
  else if(a==='time'){const [h,m]=[...$('#opt').querySelectorAll('.wheel')].map(w=>Math.round(w.scrollTop/40));pickSet(two(h)+':'+two(m))}
- else if(a==='kind'){$('#pop').close();open(null);F().type.value=v;sync()}
+ else if(a==='kind')aimSheet(v)
  else if(a==='sub')addSub();else if(a==='unsub'){commitSub();setSubs(subs().filter((_,k)=>k!=v));subList()}
  else if(a==='editsub'){commitSub();subEdit=+v;subList();const x=$('#editsub');x?.focus();x?.select()}
  else if(a==='subsave')commitSub();else if(a==='subup')moveSub(+v)

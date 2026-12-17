@@ -67,6 +67,7 @@ async function save(){await persist();scheduleReminders()}
 
 // ---- backup validation ----
 const DATE=/^\d{4}-\d\d-\d\d$/,HM=/^([01]\d|2[0-3]):[0-5]\d$/,obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},str=v=>typeof v==='string'?v.slice(0,2000):typeof v==='number'?String(v):'';
+const cleanCounts=m=>{const o={};for(const [k,v] of Object.entries(obj(m)).slice(0,4000))if(DATE.test(k)&&Number.isFinite(+v)&&+v>0&&+v<=1000)o[k]=Math.round(+v);return o};
 function cleanItem(r,seen){r=obj(r);const num=(v,d)=>Number.isFinite(+v)&&+v>0?+v:d;
  if(!str(r.title).trim()||!DATE.test(r.date)||isNaN(date(r.date)))return null;
  let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
@@ -80,7 +81,7 @@ function cleanItem(r,seen){r=obj(r);const num=(v,d)=>Number.isFinite(+v)&&+v>0?+
   fold:r.fold===true&&r.repeat!=='once',skips:(Array.isArray(r.skips)?r.skips:[]).filter(d=>DATE.test(d)).slice(-400),
   pauses:(Array.isArray(r.pauses)?r.pauses:[]).map(obj).filter(p=>DATE.test(p.from)&&(p.to===''||DATE.test(p.to))).map(p=>({from:p.from,to:p.to})).slice(-100),
   recur:r.repeat==='once'&&RECUR.test(r.recur)?r.recur:'',recurFrom:r.repeat==='once'&&RECUR.test(r.recur)&&r.recurFrom==='completion'?'completion':'',
-  note:r.note===true,slot:r.slot===true,subs:(Array.isArray(r.subs)?r.subs:[]).map(str).filter(Boolean),log,sd}}
+  avoid:r.avoid===true&&r.repeat!=='once',cravings:cleanCounts(r.cravings),note:r.note===true,slot:r.slot===true,subs:(Array.isArray(r.subs)?r.subs:[]).map(str).filter(Boolean),log,sd}}
 // Money entries (expenses and money received) and timer sessions are validated like items.
 const CURRENCIES=['Rs.','₹','$','€','£','¥'];
 function cleanMoney(r,seen,accIds=new Set(),fallback=''){r=obj(r);const amt=Math.round(+r.amt*100)/100;
@@ -102,8 +103,26 @@ function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new 
  sessSeen=new Set(),sessions=(Array.isArray(o.sessions)?o.sessions:[]).map(m=>cleanSession(m,sessSeen)).filter(Boolean).slice(-2000);
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
-  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
+  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items:items.concat(migrateQuits(Array.isArray(o.quits)?o.quits.slice(0,100):[],items.concat(archive))),archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
   lock:cleanLock(o.lock),currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
+// ---- habits to avoid ----
+// A habit with avoid:true counts what happened instead of what was done: log[day] is how many slips (or how many used), and the day is
+// "done" (on track) while that stays within the limit: none for a Yes/No habit, at most `target` for a measurable or multiple-a-day one.
+// Quit habits from an earlier version (db.quits) are converted into these when data is loaded or restored.
+function cleanQuit(r,seen){r=obj(r);const title=str(r.title).trim().slice(0,60);
+ if(!title||!DATE.test(str(r.start))||isNaN(date(r.start)))return null;
+ let id=str(r.id);if(!safeId(id)||seen.has(id))id=uid();seen.add(id);
+ const money=(v,max)=>Number.isFinite(+v)&&+v>0&&+v<=max?Math.round(+v*100)/100:0,
+  counts=m=>{const o={};for(const [k,v] of Object.entries(obj(m)).slice(0,4000))if(DATE.test(k)&&Number.isFinite(+v)&&+v>0&&+v<=1000)o[k]=Math.round(+v);return o},
+  mode=r.mode==='limit'?'limit':'free',limit=mode==='limit'&&Number.isFinite(+r.limit)&&+r.limit>=1&&+r.limit<=1000?Math.round(+r.limit):mode==='limit'?1:0;
+ return {id,title,icon:'i:block',color:/^#[0-9a-f]{3,8}$/i.test(r.color)?r.color:'#f47c7c',mode,start:r.start,limit,unit:str(r.unit).trim().slice(0,20),cost:money(r.cost,1e6),perDay:money(r.perDay,1e5),
+  reason:str(r.reason).trim().slice(0,200),remind:HM.test(str(r.remind))?r.remind:'',slips:counts(r.slips),cravings:counts(r.cravings),
+  notes:(Array.isArray(r.notes)?r.notes:[]).map(obj).filter(n=>DATE.test(str(n.d))).map(n=>({d:n.d,t:Number.isFinite(+n.t)?+n.t:0,n:str(n.n).trim().slice(0,100)})).slice(-200)}}
+function quitToItem(q){const free=q.mode==='free';
+ return {id:q.id,title:q.title,icon:q.icon,color:q.color,type:free?'check':'measure',repeat:'daily',date:q.start,target:free?1:q.limit,unit:q.unit,time:q.remind,remind:q.remind?'0':'',notes:q.reason,
+  avoid:true,cravings:q.cravings,log:{...q.slips}}}
+function migrateQuits(list,items){const seen=new Set(items.map(i=>i.id)),out=[];for(const r of list){const q=cleanQuit(r,new Set());if(!q)continue;const i=cleanItem(quitToItem(q),seen);if(i)out.push(i)}return out}
+
 // ---- how much is stored ----
 // Everything is one JSON document on the phone. Android sets no hard limit, but a very large document makes saving and starting slower, and a
 // browser's localStorage holds about 5 MB for all three copies. Past MONEY_CAP entries, the oldest are dropped when a backup is restored.
@@ -145,7 +164,7 @@ function clearData(kind,acc){
  else if(kind==='money')dropMoney(acc&&acc!=='all'?new Set([acc]):null);
  else if(kind==='all'){Object.assign(db,{items:[],archive:[],anchors:{},snoozes:[],money:[],sessions:[],timer:null,plans:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],moneyAcc:'all',lastAcc:'main',celebrated:'',backedUp:''})}}
 // Fills in anything missing on items loaded from older versions. Runs on every render, so it must stay cheap.
-function repair(){if(!db.accounts?.length||!db.plans)migrateMoney();db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
+function repair(){if(db.quits?.length){db.items.push(...migrateQuits(db.quits,[...db.items,...(db.archive||[])]))}delete db.quits;if(!db.accounts?.length||!db.plans)migrateMoney();db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
 
 // ---- schedule logic ----
 // ---- repeating tasks ----
@@ -198,7 +217,10 @@ function dropTask(i,day,ref,after){const err=dropError(i,day);if(err)return err;
 // A repeating task keeps its rhythm; a one-off task simply moves to today.
 function doneToday(i){const t=today();if(isRecurring(i)){complete(i,t);return}rescheduleTo(i,t);complete(i,t)}
 
-const val=(i,d)=>i.log[d]||0,done=(i,d)=>val(i,d)>=(i.type==='measure'||i.multi?i.target:1);
+const val=(i,d)=>i.log[d]||0;
+// "Done" for a habit to avoid means on track: from its start day to today, within the limit (none for a Yes/No habit).
+const avoidOk=(i,d)=>d>=i.date&&d<=today()&&val(i,d)<=(i.type==='measure'||i.multi?i.target:0),
+ done=(i,d)=>i.avoid?avoidOk(i,d):val(i,d)>=(i.type==='measure'||i.multi?i.target:1);
 const count=(i,d)=>W.filter((_,n)=>done(i,add(monday(d),n))).length;
 // Skips are single days; pauses are ranges (to:'' means until resumed). A skipped day neither counts nor breaks a streak.
 const pausedOn=(i,d)=>(i.pauses||[]).find(p=>d>=p.from&&(!p.to||d<=p.to)),skipped=(i,d)=>(i.skips||[]).includes(d)||!!pausedOn(i,d);
@@ -209,7 +231,7 @@ function toggleSkip(i,d){const s=i.skips||[];i.skips=s.includes(d)?s.filter(x=>x
 function due(i,d){if(i.repeat==='once')return i.date===d;if(d<i.date)return false;if(skipped(i,d)&&!done(i,d))return false;if(i.repeat==='days')return i.days.includes(dow(d));return i.repeat!=='week'||done(i,d)||count(i,d)<i.times}
 function streakOf(i){let n=0,d=today();if(i.repeat==='week'){d=monday(d);if(count(i,d)<i.times)d=add(d,-7);
   while(d>=monday(i.date)){if(count(i,d)>=i.times)n++;else if(!weekPaused(i,d))break;d=add(d,-7)}return {n,unit:'weeks'}}
- if(!done(i,d))d=add(d,-1);while(d>=i.date){if(due(i,d)){if(!done(i,d))break;n++}d=add(d,-1)}return {n,unit:'days'}}
+ if(!done(i,d)&&!i.avoid)d=add(d,-1);while(d>=i.date){if(due(i,d)){if(!done(i,d))break;n++}d=add(d,-1)}return {n,unit:'days'}}
 const streak=i=>{const s=streakOf(i);return s.n+' '+s.unit};
 
 // ---- stats (computed on demand for the stats sheet) ----
@@ -226,7 +248,8 @@ function rate(i,days=30){const t=today();
 // Per-week totals for the last n weeks, oldest first: summed amounts for measurable habits, completed days otherwise.
 function weekTotals(i,n=12){const m=monday(today());return Array.from({length:n},(_,k)=>{const w=add(m,-7*(n-1-k));return W.reduce((s,_,x)=>{const d=add(w,x);return s+(i.type==='measure'?val(i,d):done(i,d)?1:0)},0)})}
 // How many of today's habits are finished. Skipped, paused and already-met weekly habits are not counted.
-function habitsToday(t=today()){const l=db.items.filter(i=>i.repeat!=='once'&&(due(i,t)||done(i,t)));return {total:l.length,done:l.filter(i=>done(i,t)).length}}
+function habitsToday(t=today()){const l=db.items.filter(i=>i.repeat!=='once'&&!i.avoid&&(due(i,t)||done(i,t)));   // habits to avoid are on track by default, so they stay out of the "x of y done" count
+ return {total:l.length,done:l.filter(i=>done(i,t)).length}}
 // Completion by weekday over recent weeks (daily and selected-day habits): [{due,done}] for Mon..Sun. Today still pending is ignored.
 function weekdayRates(i,weeks=12){const t=today(),r=Array.from({length:7},()=>({due:0,done:0}));if(i.repeat==='week')return r;
  for(let k=0;k<weeks*7;k++){const d=add(t,-k);if(d<i.date||!due(i,d))continue;if(done(i,d)){r[dow(d)].due++;r[dow(d)].done++}else if(d!==t)r[dow(d)].due++}return r}

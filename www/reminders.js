@@ -5,8 +5,8 @@ const HORIZON_DAYS=30,MAX_NOTIFICATIONS=200,SNOOZE_MIN=10,ACTIONS='reminder';
 // The notifications that should exist from `now` onwards: one per due, unfinished, timed item that has a reminder.
 function upcoming(now=new Date()){const want=[],start=iso(now);
  for(let n=0;n<HORIZON_DAYS;n++){const d=add(start,n);
-  for(const i of db.items){if(!i.time||i.note||i.remind==null||i.remind===''||!due(i,d)||done(i,d))continue;
-   const at=new Date(new Date(d+'T'+i.time)-i.remind*6e4);if(at>now)want.push({title:i.title,body:'Planned for '+i.time,schedule:{at,allowWhileIdle:true},actionTypeId:ACTIONS,extra:{id:i.id,d}})}}
+  for(const i of db.items){if(!i.time||i.note||i.remind==null||i.remind===''||!due(i,d)||(done(i,d)&&!i.avoid))continue;   // a habit to avoid is "done" by default, but still gets its check-in
+   const at=new Date(new Date(d+'T'+i.time)-i.remind*6e4);if(at>now)want.push({title:i.title,body:i.avoid?'Check in: how is it going?':'Planned for '+i.time,schedule:{at,allowWhileIdle:true},actionTypeId:i.avoid?undefined:ACTIONS,extra:{id:i.id,d}})}}
  // Snoozed reminders come back at the time chosen, unless the item has been finished meanwhile.
  for(const z of db.snoozes||[]){const i=db.items.find(x=>x.id===z.id);if(i&&z.at>+now&&!done(i,z.d))want.push({title:i.title,body:'Snoozed reminder',schedule:{at:new Date(z.at),allowWhileIdle:true},actionTypeId:ACTIONS,extra:{id:z.id,d:z.d}})}
  return want.sort((a,b)=>a.schedule.at-b.schedule.at).slice(0,MAX_NOTIFICATIONS)}

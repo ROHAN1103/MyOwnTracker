@@ -698,7 +698,8 @@ const sl=ms=>new Promise(r=>setTimeout(r,ms)),t=today();
 document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
 const rich=()=>{db.accounts=[{id:'main',name:'Main account',icon:'💰',open:500},{id:'hd',name:'HDFC savings',icon:'🏦',open:5000}];
  db.money=[];const cats=['Food','Travel','Bills'];for(let n=0;n<14;n++)db.money.push({id:'f'+n,type:n%5===4?'in':'out',amt:50+n*13,note:'n'+n,cat:cats[n%3],via:'UPI',date:add(t,-n),ts:n,acc:n%2?'hd':'main'});
- db.plans=[{id:'pr',name:'Rent',type:'out',amt:1000,init:200,cat:'Bills',via:'UPI',acc:'main',every:'1m',start:add(t,-45),auto:false,skips:[]},{id:'pw',name:'Week',type:'out',amt:300,cat:'Savings',via:'UPI',acc:'hd',every:'1w',start:add(t,-10),auto:true,skips:[]}];db.moneyAcc='all';db.lastAcc='main'};
+ db.plans=[{id:'pr',name:'Rent',type:'out',amt:1000,init:200,cat:'Bills',via:'UPI',acc:'main',every:'1m',start:add(t,-45),auto:false,skips:[]},{id:'pw',name:'Week',type:'out',amt:300,cat:'Savings',via:'UPI',acc:'hd',every:'1w',start:add(t,-10),auto:true,skips:[]}];db.moneyAcc='all';db.lastAcc='main';
+ db.items.push(mkf('fa1',{repeat:'daily',avoid:true,title:'Fast food',log:{[add(t,-2)]:1}}),mkf('fa2',{repeat:'daily',type:'measure',avoid:true,target:3,unit:'cups',title:'Coffee',log:{[t]:2,[add(t,-1)]:4},cravings:{[t]:1}}))};
 const mkf=(id,o)=>Object.assign({id,title:'F '+id,icon:'i:star',color:'#78b0ff',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:['a','b'],cat:'',skips:[],pauses:[],notes:'some notes',priority:'2'},o);
 const lg={};for(let n=0;n<20;n++)lg[add(t,-n)]=1+n%3;
 db.items=[mkf('fh1',{repeat:'daily',type:'measure',target:3,unit:'km',log:lg,title:'Run'}),mkf('fh2',{repeat:'daily',log:lg,title:'Read'}),mkf('fh3',{repeat:'week',times:3,log:lg,title:'Gym'}),mkf('fh4',{repeat:'days',days:[0,2,4],title:'Walk'}),mkf('ft1',{time:'10:00',dur:'30',remind:'5'}),mkf('ft2',{date:add(t,1)}),mkf('ft3',{date:add(t,-2)}),mkf('fs1',{slot:true,time:'12:00',dur:'60'}),mkf('fn1',{note:true,time:'15:00'}),mkf('ft4',{recur:'1w',date:t,title:'Weekly'})];db.archive=[mkf('fa1',{title:'Old'})];
@@ -713,7 +714,7 @@ const states=[
  ['acc-sheet',()=>{moneyOpen();accountSheet()}],['plan-detail',()=>{moneyOpen();planSheet('pr')}],['plan-edit',()=>{moneyOpen();planEditSheet('pr')}],['export',()=>{moneyOpen();exportSheet(true)}],
  ['timer',()=>{timerStart('Fuzz','');timerSheet()}],['task-menu',()=>{tab='Tasks';render();menuSheet(anyItem())}],['habit-menu',()=>{tab='Habits';render();menuSheet(hab())}],
  ['task-form',()=>{tab='Tasks';render();open(null,'once')}],['habit-form',()=>{tab='Habits';sub='Today';render();open(null)}],['edit-habit',()=>{tab='Habits';render();open(hab())}],['edit-task',()=>{tab='Tasks';render();open(anyItem())}],
- ['slot-form',()=>{tab='Plan';render();slot('09:00')}],['day-card',()=>{tab='Plan';render();dayCardSheet(t)}],['clear',()=>{render();$('#set').showModal();clearSheet()}],['storage',()=>{render();$('#set').showModal();storageSheet()}],['lock-menu',()=>{render();$('#set').showModal();lockMenu()}],['themes',()=>{render();$('#set').showModal();themesSheet()}],
+ ['slot-form',()=>{tab='Plan';render();slot('09:00')}],['day-card',()=>{tab='Plan';render();dayCardSheet(t)}], ['clear',()=>{render();$('#set').showModal();clearSheet()}],['storage',()=>{render();$('#set').showModal();storageSheet()}],['lock-menu',()=>{render();$('#set').showModal();lockMenu()}],['themes',()=>{render();$('#set').showModal();themesSheet()}],
 ];
 let clicks=0;const bad=[];
 const desc=e=>e.tagName.toLowerCase()+[...e.attributes].filter(a=>/^data-/.test(a.name)).map(a=>'['+a.name+'='+a.value.slice(0,18)+']').join('')+':'+(e.textContent||'').trim().slice(0,14);
@@ -774,6 +775,74 @@ swipe($('#money'),200);put('SW-money-back','tab='+mv.tab);
 mv.tab='add';moneyRender();const inp=$('#money input');if(inp){swipe(inp,-200);put('SW-money-input-ignored','tab='+mv.tab)}
 $('#money').close();tab='Habits';sub='Today';render();
 }catch(e){put('ERROR22',String(e&&e.stack||e))}
+try{
+// ---------------- calendar picker dots and switches ----------------
+const t=today(),keepI=db.items;
+const mkc=(id,o)=>Object.assign({id,title:'C '+id,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+db.items=[mkc('c1',{note:true,date:add(t,3)}),mkc('c2',{date:add(t,5),notes:'text'}),mkc('c3',{date:add(t,6)})];
+sel=t;tab='Plan';render();choose($('#jump'));
+const cal=[...document.querySelectorAll('#opt .cal button')];const hasDot=d=>{const b=cal.find(x=>x.dataset.v===d);return b?(b.querySelector('.ndot')?1:0):'x'};
+put('CAL-dots','n='+document.querySelectorAll('#opt .cal .ndot').length+'|d3='+hasDot(add(t,3))+'|d5='+hasDot(add(t,5))+'|d6='+hasDot(add(t,6))+'|dot is first corner='+(document.querySelector('#opt .cal .ndot')?getComputedStyle(document.querySelector('#opt .cal .ndot')).position:''));
+$('#opt').close();
+// the week-strip dot sits in a corner
+const dt=document.querySelector('.g button[data-v="'+add(t,3)+'"] .ndot');put('CAL-strip-dot',dt?('pos='+getComputedStyle(dt).position+'|top='+getComputedStyle(dt).top+'|right='+getComputedStyle(dt).right):'none');
+// switches: words left, switch right, pill-shaped
+db.items=keepI;tab='Habits';render();open(null);const sw=$('#form [name=recurfrom]');const lab=sw.closest('label');
+put('SWT-structure','label='+lab.className+'|firstChild='+lab.firstElementChild.tagName+'|lastChild='+lab.lastElementChild.tagName+'|checkbox='+sw.type);
+dlg.close();
+db.items=keepI;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR23',String(e&&e.stack||e))}
+try{
+// ---------------- habits to avoid ----------------
+const c24=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+const t=today(),keepI=db.items;
+const vis=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null};
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+db.items=[];tab='Habits';sub='Today';render();
+put('AV-empty-create',!!document.querySelector('[data-x=newhabit]'));
+c24('[data-x=newhabit]');put('AV-chooser',[...document.querySelectorAll('#pop > button')].map(b=>b.textContent.split(String.fromCharCode(10))[0].slice(0,22)).join(' | '));
+c24('#pop [data-q=kind][data-v=check]');put('AV-aim',txt('#pop h2')+'|'+[...document.querySelectorAll('#pop [data-x=aim]')].map(b=>b.dataset.v).join(','));
+c24('#pop [data-x=aim][data-v=avoid]');put('AV-form-open','open='+$('#dlg').open+'|avoid='+F().avoid.checked+'|type='+F().type.value+'|title='+txt('#ft'));
+F().title.value='Fast food';c24('#form [data-w=next]');
+put('AV-goal-labels',[...document.querySelectorAll('#goal [data-g]')].filter(b=>b.dataset.g.length>1).map(b=>b.textContent).join(' | ')+'|switch='+vis('#form label.swrow input[name=avoid]'));
+c24('#form [data-w=next]');c24('#ok');await sl(80);
+const a1=db.items.find(i=>i.title==='Fast food');put('AV-saved',a1?('avoid='+a1.avoid+'|type='+a1.type+'|repeat='+a1.repeat):'none');
+put('AV-today-clean','row='+txt('.trow .tmain small')+'|btn='+txt('.trow .slipb')+'|over='+!!document.querySelector('.trow.over')+'|head='+txt('.todayhead b'));
+c24('.trow .slipb');await sl(30);put('AV-slipped','log='+a1.log[t]+'|btn='+txt('.trow .slipb')+'|over='+!!document.querySelector('.trow.over')+'|info='+txt('.trow .tmain small'));
+c24('.trow .slipb');await sl(30);put('AV-undo-slip','log='+(a1.log[t]||0)+'|btn='+txt('.trow .slipb'));
+// measurable avoid
+c24('#add');c24('#pop [data-q=kind][data-v=measure]');c24('#pop [data-x=aim][data-v=avoid]');
+F().title.value='Coffee';c24('#form [data-w=next]');put('AV-measure-label','label='+(F().target.closest('label').textContent.trim().slice(0,12))+'|goalBtns='+[...document.querySelectorAll('#goal [data-g]')].filter(b=>b.dataset.g.length>1).map(b=>b.textContent).join(','));
+F().target.value='3';F().unit.value='cups';c24('#form [data-w=next]');c24('#ok');await sl(80);
+const a2=db.items.find(i=>i.title==='Coffee');put('AV-measure-saved',a2?('avoid='+a2.avoid+'|target='+a2.target+'|unit='+a2.unit):'none');
+const row2=()=>[...document.querySelectorAll('.trow')].find(r=>/Coffee/.test(r.textContent));
+put('AV-measure-row',row2().querySelector('.amt').textContent+'|'+row2().querySelector('.tmain small').textContent);
+for(let n=0;n<4;n++){row2().querySelector('[data-a=plus]').click();await sl(20)}
+put('AV-over-limit','log='+a2.log[t]+'|amt='+row2().querySelector('.amt').textContent+'|over='+row2().classList.contains('over')+'|info='+row2().querySelector('.tmain small').textContent);
+row2().querySelector('[data-a=minus]').click();await sl(20);put('AV-minus','log='+a2.log[t]+'|over='+row2().classList.contains('over'));
+// build flow is unchanged
+c24('#add');c24('#pop [data-q=kind][data-v=measure]');c24('#pop [data-x=aim][data-v=build]');put('AV-build','avoid='+F().avoid.checked+'|label='+F().target.closest('label').textContent.trim().slice(0,8));$('#dlg').close();
+// selected days circles
+c24('#add');c24('#pop [data-q=kind][data-v=check]');c24('#pop [data-x=aim][data-v=build]');F().title.value='Walk';c24('#form [data-w=next]');c24('#goal [data-g=days]');
+const sp=document.querySelector('#wd span');put('AV-weekday-circles','count='+document.querySelectorAll('#wd span').length+'|w='+Math.round(sp.getBoundingClientRect().width)+'|h='+Math.round(sp.getBoundingClientRect().height));$('#dlg').close();
+// editing
+open(a1);put('AV-edit','switch='+vis('#form label.swrow input[name=avoid]')+'|checked='+F().avoid.checked);F().avoid.checked=false;$('#ok').click();await sl(60);put('AV-edit-off','avoid='+a1.avoid);open(a1);F().avoid.checked=true;$('#ok').click();await sl(60);put('AV-edit-on','avoid='+a1.avoid);
+// the grids
+sub='Tick';render();const cell=document.querySelector('.hm2 button[data-d="'+add(t,-1)+'"]');put('AV-tick-cell',cell?('done='+cell.classList.contains('done')):'none');
+if(cell){cell.click();await sl(20);put('AV-tick-cell-slip','log='+a1.log[add(t,-1)]+'|done='+document.querySelector('.hm2 button[data-d="'+add(t,-1)+'"]').classList.contains('done'))}
+sub='Today';render();
+// craving
+c24('.trow [data-x=menu]');put('AV-menu-craving',!!document.querySelector('#pop [data-x=craving]'));c24('#pop [data-x=craving]');put('AV-craving','timer='+txt('#qtimer')+'|logged='+JSON.stringify(a1.cravings));
+c24('#pop [data-x=craving-done]');put('AV-craving-done',txt('.toast span'));
+// icons
+open(null);F().avoid.checked=true;picker();put('AV-icons','firstGroup='+(document.querySelector('#icons h3')||{}).textContent+'|count='+document.querySelectorAll('#icons .icons')[0].children.length);kind='e';picker();put('AV-emoji',document.querySelector('#icons').textContent.indexOf('🚬')>=0);kind='i';$('#icons').close();$('#dlg').close();
+// only avoid habits: the header
+db.items=[a1];render();put('AV-head-only-avoid',txt('.todayhead b'));
+// old quit data is converted on load
+db.items=[];db.quits=[{id:'oq',title:'Old quit',mode:'free',start:add(t,-5),slips:{}}];repair();put('AV-migrated','items='+db.items.map(i=>i.title+':'+i.avoid).join(',')+'|quits='+('quits' in db));
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());db.items=keepI;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR24',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', () => seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', () => snap + '</body>');
 // Inline the scripts: errors from external file:// scripts are reported as a bare 'Script error.' with no message.

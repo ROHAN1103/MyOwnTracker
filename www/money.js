@@ -250,7 +250,7 @@ function planEditSheet(id){
 
   <p class="lbl">Category</p><div class="chips" role="group" aria-label="Category">${MONEY_CATS[pf.type].map(c=>chip('pfcat',c,pf.cat===c,'<i class="dot">'+DOT+'</i> '+c)).join('')}</div>
   <p class="lbl">${out?'Paid via':'Received via'}</p><div class="chips" role="group" aria-label="Method">${MONEY_VIA.map(v=>chip('pfvia',v,pf.via===v)).join('')}</div>
-  <label class="check sw autoadd"><input type="checkbox" class="tg" id="pfauto" ${pf.auto?'checked':''}> Add it automatically when it falls due</label>
+  <label class="swrow autoadd"><span>Add it automatically when it falls due</span><input type="checkbox" class="tg" id="pfauto" ${pf.auto?'checked':''}></label>
   ${pf.auto&&db.accounts.length>1?`<p class="lbl">Pay automatically from</p><div class="chips" role="group" aria-label="Account">${db.accounts.map(a=>chip('pfacc',a.id,pf.acc===a.id,a.icon+' '+esc(a.name))).join('')}</div>`:''}
   <p class="muted">${pf.auto?'It is recorded on its due date each time you open the app.':'It stays on the Repeat tab. When you pay it, choose "Paid to" in the Add form (or tap Paid), from any account you like.'}</p>
   <button class="btn-save wide" data-x="pfsave">${svg('check')}Save</button>${pf.id?`<button class="btn-delete wide" data-x="plan-del" data-id="${pf.id}">${svg('delete')}Delete</button>`:''}<button class="btn-cancel wide" data-x="close">Cancel</button>`);enhance()}

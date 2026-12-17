@@ -17,7 +17,7 @@ document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,
   return undoable(`Moved ${l.length} task${l.length>1?'s':''} to ${fmt(add(v,1))}`,()=>l.forEach(x=>rescheduleTo(x,add(v,1))),10000)}
  else{if(d>today())return alert('That day has not arrived yet.');
   if(a==='tick'&&isRecurring(i)&&!done(i,d))return undoable('Done. Next: '+fmt(nextDate(i)),()=>complete(i,d));
-  if(a==='tick')i.log[d]=done(i,d)?0:val(i,d)+1;if(a==='minus')i.log[d]=Math.max(0,val(i,d)-1);
+  if(a==='tick')i.log[d]=i.avoid?(val(i,d)?0:1):done(i,d)?0:val(i,d)+1;if(a==='plus')i.log[d]=val(i,d)+1;if(a==='minus')i.log[d]=Math.max(0,val(i,d)-1);
   if(a==='box')i.sd[d+'|'+i.subs[n]]=b.checked;save()}
  render();if(a==='tick'||a==='minus')celebrate()};
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-a=fold]')){e.preventDefault();e.target.click()}});
@@ -32,7 +32,7 @@ document.onchange=e=>{const x=e.target;
  if(x.id==='cardhabits'){cardOpts.habits=x.checked;dayCardSheet(cardDay);return}
  if(x.id==='swipeR'||x.id==='swipeL'){db[x.id]=x.value;save();render();return}
  if(x.id==='mbdate'){const i=db.items.find(z=>z.id===x.dataset.id);if(!i)return;const err=moveBackError(i,x.value);if(err)return alert(err);$('#pop').close();return undoable('Moved back to '+fmt(x.value),()=>rescheduleTo(i,x.value))}
- if(x.form?.id==='form')return sync();
+ if(x.form?.id==='form'){sync();if(x.name==='avoid'&&wizard&&step===1)goal();return}
  if(x.id==='jump'&&x.value){sel=x.value;render()}
  if(['start','wake','sleep'].includes(x.id)&&x.value){db[x.id]=x.value;save();render()}
  if(x.id==='restore'&&x.files[0])x.files[0].text().then(async s=>{const {data,skipped}=sanitize(JSON.parse(s));if(!await ask('Replace all data?',`This backup has ${data.items.length} items. Your current data will be replaced.`,'Replace',true))return;const prev=JSON.stringify(db),keepLock=db.lock;db=data;if(!db.lock)db.lock=keepLock;broken=false;save();theme();render();toast(skipped?`Restored. Skipped ${skipped} invalid item${skipped>1?'s':''}.`:'Backup restored',{label:'Undo',fn:()=>{db=JSON.parse(prev);save();theme();render()}})}).catch(()=>alert('Not a Daytrack backup.'))};

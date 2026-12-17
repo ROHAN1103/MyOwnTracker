@@ -869,3 +869,67 @@ test('plans: the starting amount is kept, cleaned and counted in the total', () 
   assert.equal(run("planState(db.plans[0],'2026-01-01').total"), 2000); assert.equal(run("planState(db.plans[0],'2026-01-01').paidTotal"), 500);
   run('db.plans=[];db.money=[]');
 });
+
+// ---- habits to avoid ----
+const avoidItem = (o = {}) => ({ id: 'av', title: 'Fast food', icon: 'i:no_fastfood', color: '#f47c7c', type: 'check', repeat: 'daily', date: '2026-03-01', target: 1, unit: '', multi: '', days: [], times: 1, log: {}, sd: {}, subs: [], skips: [], pauses: [], avoid: true, ...o });
+const withToday = (d, code) => { run(`__D=Date;Date=class extends __D{constructor(...a){if(a.length===0){super('${d}T12:00:00')}else super(...a)}static now(){return new __D('${d}T12:00:00').getTime()}}`); try { return run(code) } finally { run('Date=__D') } };
+
+test('avoid habits: a day is on track until something is logged', () => {
+  run(`db.items=[${JSON.stringify(avoidItem({ log: { '2026-03-04': 1 } }))}]`);
+  const ok = d => withToday('2026-03-10', `done(db.items[0],'${d}')`);
+  assert.equal(ok('2026-03-03'), true); assert.equal(ok('2026-03-04'), false);      // a slip
+  assert.equal(ok('2026-03-10'), true);                                             // today counts while nothing is logged
+  assert.equal(ok('2026-02-28'), false);                                            // before it started
+  assert.equal(ok('2026-03-11'), false);                                            // not yet
+  assert.equal(withToday('2026-03-10', 'streakOf(db.items[0]).n'), 6);              // clean since the slip: Mar 5 to Mar 10
+  run(`db.items=[${JSON.stringify(avoidItem({ log: { '2026-03-10': 1 } }))}]`);
+  assert.equal(withToday('2026-03-10', 'streakOf(db.items[0]).n'), 0);              // a slip today ends the streak straight away
+  run('db.items=[]');
+});
+
+test('avoid habits: measurable and multiple-a-day habits allow up to the limit', () => {
+  run(`db.items=[${JSON.stringify(avoidItem({ type: 'measure', target: 3, log: { '2026-03-02': 3, '2026-03-03': 4 } }))}]`);
+  const ok = d => withToday('2026-03-10', `done(db.items[0],'${d}')`);
+  assert.equal(ok('2026-03-02'), true); assert.equal(ok('2026-03-03'), false); assert.equal(ok('2026-03-05'), true);
+  run(`db.items=[${JSON.stringify(avoidItem({ multi: '1', target: 2, log: { '2026-03-02': 2, '2026-03-03': 3 } }))}]`);
+  assert.equal(ok('2026-03-02'), true); assert.equal(ok('2026-03-03'), false);
+  run('db.items=[]');
+});
+
+test('avoid habits: weekly goal counts clean days and the habit stays out of the "done" count', () => {
+  run(`db.items=[${JSON.stringify(avoidItem({ repeat: 'week', times: 5, log: { '2026-03-03': 1, '2026-03-05': 1 } }))}]`);   // week of Mon Mar 2
+  assert.equal(withToday('2026-03-08', "count(db.items[0],'2026-03-08')"), 5);        // 7 days, 2 slips
+  assert.equal(withToday('2026-03-08', 'streakOf(db.items[0]).n'), 1);                // the week met its goal
+  run(`db.items=[${JSON.stringify(avoidItem())}, ${JSON.stringify(avoidItem({ id: 'b', avoid: false, title: 'Read' }))}]`);
+  const h = JSON.parse(withToday('2026-03-10', 'JSON.stringify(habitsToday())'));
+  assert.equal(h.total, 1);                                                          // only the ordinary habit
+  run('db.items=[]');
+});
+
+test('cleanItem and sanitize keep avoid habits, but never for tasks', () => {
+  const keep = o => JSON.parse(run(`JSON.stringify(sanitize({items:[${JSON.stringify(o)}]}).data.items[0])`));
+  const a = keep(avoidItem({ cravings: { '2026-03-02': 2, bad: 3 } }));
+  assert.equal(a.avoid, true); assert.deepEqual(a.cravings, { '2026-03-02': 2 });
+  assert.equal(keep(avoidItem({ repeat: 'once' })).avoid, false);
+  assert.equal(keep(avoidItem({ avoid: 'yes' })).avoid, false);
+});
+
+test('quit habits from the earlier version become avoid habits', () => {
+  const q = { id: 'q1', title: 'Smoking', mode: 'free', start: '2026-03-01', slips: { '2026-03-05': 2 }, cravings: { '2026-03-06': 1 }, reason: 'Health', remind: '21:00' };
+  const l = { id: 'q2', title: 'Sugar', mode: 'limit', limit: 3, unit: 'sweets', start: '2026-03-01', slips: {} };
+  const items = JSON.parse(run(`JSON.stringify(sanitize({items:[],quits:${JSON.stringify([q, l, { title: '' }, null])}}).data.items)`));
+  assert.equal(items.length, 2);
+  const [s, g] = items;
+  assert.equal(s.avoid, true); assert.equal(s.type, 'check'); assert.equal(s.repeat, 'daily'); assert.equal(s.date, '2026-03-01');
+  assert.deepEqual(s.log, { '2026-03-05': 2 }); assert.deepEqual(s.cravings, { '2026-03-06': 1 }); assert.equal(s.notes, 'Health'); assert.equal(s.time, '21:00'); assert.equal(s.remind, '0');
+  assert.equal(g.type, 'measure'); assert.equal(g.target, 3); assert.equal(g.unit, 'sweets');
+  run("db.items=[];db.archive=[];db.quits=[{id:'q1',title:'X',mode:'free',start:'2026-03-01'}];repair()");      // loaded data is converted too
+  assert.equal(run('db.items.length'), 1); assert.equal(run("'quits' in db"), false); run('db.items=[]');
+});
+
+test('upcoming: an avoid habit still gets its reminder while it is on track', () => {
+  run(`db.snoozes=[];db.items=[${JSON.stringify(avoidItem({ time: '21:00', remind: '0' }))}]`);
+  const n = JSON.parse(run("JSON.stringify(upcoming(new Date('2026-03-10T08:00:00')).slice(0,2).map(x=>[x.title,x.body,x.actionTypeId||null]))"));
+  assert.equal(n.length, 2); assert.equal(n[0][1], 'Check in: how is it going?'); assert.equal(n[0][2], null);
+  run('db.items=[]');
+});
