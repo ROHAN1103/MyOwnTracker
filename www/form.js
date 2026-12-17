@@ -13,6 +13,8 @@ $('#form [name=time]').closest('.row').style.display='none';
 for(const [n,ic] of Object.entries({type:'◉',target:'◎',unit:'∑',repeat:'↻',times:'#',date:'▦',remind:'♪',cat:'▣',list:'≡',priority:'⚑',subs:'☑',notes:'✎'}))F()[n].closest('label').dataset.ic=ic;
 const dateLab=F().date.closest('label'),notesLab=F().notes.closest('label'),subsLab=F().subs.closest('label'),catChips=form.querySelector('[data-for=cat]'),catLab=F().cat.closest('label'),remindLab=F().remind.closest('label');
 dateLab.classList.add('datelab');notesLab.classList.add('noteslab');F().notes.insertAdjacentHTML('beforebegin','<button type="button" data-q="expand" aria-label="Expand notes" style="margin-left:auto">⤢</button>');F().notes.rows=3;
+const noteLab=F().note.closest('label'),fromLab0=F().recurfrom.closest('label');for(const [l,x] of [[noteLab,F().note],[fromLab0,F().recurfrom]]){l.classList.add('check','sw');x.classList.add('tg')}   // yes/no choices are switches
+F().notes.placeholder='Write a note';
 subsLab.style.display='none';subsLab.insertAdjacentHTML('afterend','<div class="sublist"></div>');
 const what=[['task','Task','Track it and tick it off here'],['note','Note','Just logging what you did'],['list','Task in my list','Also add it to your task list']];
 sec(2).insertAdjacentHTML('afterend',`<div id="what"><small>What is this?</small>${what.map(([v,t,s])=>`<label><input type="radio" name="what" value="${v}"><span><b>${t}</b><br><small>${s}</small></span></label>`).join('')}</div>`);
@@ -56,8 +58,9 @@ function open(i,time,day){editing=i;subEdit=-1;const f=F();form.reset();const ha
  $('#wd').innerHTML=W.map((_,n)=>`<span><input type="checkbox" name="wd" value="${n}" ${i?.days?.includes(n)?'checked':''}>${fmt(add('2024-01-01',n),{weekday:'short'})} </span>`).join('');
  const v=i||{icon:'⭐',color:'#8f8cff',type:'check',repeat:tab==='Habits'?'daily':'once',target:1,times:5,date:day||[habitForm?today():sel,db.start].sort()[1],time:time||''};
  for(const k of ['title','icon','color','type','target','unit','repeat','times','date','time','cat','dur','remind','list','priority','notes','multi','recur'])f[k].value=v[k]??'';
- f.subs.value=(i?.subs||[]).join('\n');$('#del').hidden=!i;sync();dlg.showModal();
- f.note.checked=!!i?.note;f.recurfrom.checked=i?.recurFrom==='completion';
+ f.title.placeholder='Name';f.notes.placeholder='Write a note';f.subs.value=(i?.subs||[]).join('\n');$('#del').hidden=!i;sync();dlg.showModal();
+ f.note.checked=!!i?.note;noteLab.style.display=i&&(i.note||i.slot)?'':'none';   // only offered when editing a plan note or slot, so it can be switched back to a task
+ f.recurfrom.checked=i?.recurFrom==='completion';
  if(!i)f.icon.value='i:star';$('#ft').textContent=(i?'Edit ':'New ')+(i?(i.repeat==='once'?'task':'habit'):habitForm?'habit':'task');
  dlg.className=habitForm?'full':'task';habitForm?sec(1).append(dateLab):sec(2).insertBefore(dateLab,$('#timebtn'));
  f.type.closest('label').style.display=habitForm?'none':'';subList();
@@ -73,6 +76,8 @@ function open(i,time,day){editing=i;subEdit=-1;const f=F();form.reset();const ha
  if(!i)f.color.value=COLORS[1+db.items.length%7];
  timeText();preview();flagTile();enhance();setTimeout(()=>snap=shot())}
 function slot(time){open(null,time||'',null);const f=F();dlg.className='planslot';$('#ft').textContent='Plan this slot';f.date.value=sel;f.time.value=time||clock((new Date().getHours()+1)*60);f.dur.value=60;f.repeat.value='once';f.what.value='task';f.title.placeholder='What are you working on?';sync();timeText();enhance()}
+// Choosing "Note" in Plan this slot shows the notes box right there.
+$('#what').addEventListener('change',()=>{const n=F().what.value==='note';dlg.classList.toggle('notemode',n);F().title.placeholder=n?'What did you do?':'What are you working on?';F().notes.placeholder=n?'Write your note here':'Write a note'});
 form.onsubmit=e=>{const f=F(),o={};for(const k of ['title','icon','color','type','unit','repeat','date','time','cat','dur','remind','list','priority','notes','multi','recur'])o[k]=f[k].value.trim();o.note=f.note.checked;o.recurFrom=f.recurfrom.checked&&o.recur?'completion':'';if(o.repeat!=='once'){o.recur='';o.recurFrom=''}o.target=+f.target.value||1;o.times=+f.times.value||1;o.days=[...document.querySelectorAll('[name=wd]:checked')].map(x=>+x.value);o.subs=f.subs.value.split('\n').map(s=>s.trim()).filter(Boolean);
  if(!o.title||(o.repeat==='days'&&!o.days.length)){e.preventDefault();return alert('Add a name and at least one weekday if selected.')}
  if(editing)Object.assign(editing,o);else{const it={id:uid(),log:{},sd:{},...o};db.items.push(it);

@@ -240,7 +240,7 @@ function cleanAccount(r,seen){if(!r||typeof r!=='object'||Array.isArray(r))retur
 function cleanPlan(r,seen,accIds,fallback){r=obj(r);const amt=Math.round(+r.amt*100)/100,name=str(r.name).trim().slice(0,60);
  if(!name||!['out','in'].includes(r.type)||!Number.isFinite(amt)||amt<=0||amt>1e9||!RECUR.test(str(r.every))||!DATE.test(str(r.start))||isNaN(date(r.start)))return null;
  let id=str(r.id);if(!safeId(id)||seen.has(id))id=uid();seen.add(id);
- return {id,name,type:r.type,amt,cat:str(r.cat).slice(0,30),via:str(r.via).slice(0,30),acc:accIds.has(str(r.acc))?str(r.acc):fallback,every:r.every,start:r.start,auto:r.auto===true,
+ return {id,name,type:r.type,amt,cat:str(r.cat).slice(0,30),via:str(r.via).slice(0,30),acc:accIds.has(str(r.acc))?str(r.acc):fallback,every:r.every,start:r.start,auto:r.auto===true,init:+r.init>0&&+r.init<=1e9?Math.round(+r.init*100)/100:0,   // init: what was already paid before tracking began
   skips:(Array.isArray(r.skips)?r.skips:[]).filter(d=>DATE.test(str(d))).slice(-500)}}
 // Makes sure there is at least one account and that every entry, plan and selection points at one that exists.
 function migrateMoney(){if(!Array.isArray(db.accounts)||!db.accounts.length)db.accounts=[{id:'main',name:'Main account',icon:'💰',open:0}];

@@ -57,7 +57,9 @@ function todayView(all){const t=today(),live=all.filter(i=>i.date<=t),act=live.f
  return head+act.map(todayRow).join('')+(off.length?`<h3 class="sechead">Skipped or paused</h3>`+off.map(todayRow).join(''):'')}
 
 // ---- Plan ----
-function plan(){const l=db.items.filter(i=>due(i,sel)),now=new Date(),nm=now.getHours()*60+now.getMinutes();
+// The days that have a note (a plan note, or a task or slot with notes written in it): the week strip marks them with a dot.
+const noteDays=()=>new Set(db.items.filter(i=>i.repeat==='once'&&(i.note||(i.notes&&i.notes.trim()))).map(i=>i.date));
+function plan(){const l=db.items.filter(i=>due(i,sel)),nd=noteDays(),now=new Date(),nm=now.getHours()*60+now.getMinutes();
  const nodes=[{time:db.wake,icon:'i:alarm',title:'Wake up',a:'wake'},...l.filter(i=>i.time),{time:db.sleep,icon:'i:dark_mode',title:'Wind down',a:'sleep'}].sort((a,b)=>pos(a)-pos(b));
  let end=null,marked=sel!==today(),h='';const mark=()=>{marked=true;return `<div class="nowline">${clock(nm)}</div>`};
  for(const i of nodes){const s=pos(i),len=+i.dur||0;if(!marked&&nm<s)h+=mark();
@@ -65,7 +67,7 @@ function plan(){const l=db.items.filter(i=>due(i,sel)),now=new Date(),nm=now.get
   const k=sel+i.a,own=!i.a&&tint(i);
   h+=`<div class="slot"${own?` style="${tintStyle(i)}"`:''}><small><span>${i.time}</span>${len?`<span>${clock(s+len)}</span>`:''}</small><span class="pill${own?' tint':''}" style="min-height:${56+Math.min(len,240)*.6}px">${glyph(i.icon)}</span><div ${i.a?'':`data-x="menu" data-id="${i.id}"`}>${len?`<small>${i.time} – ${clock(s+len)} · ${length(len)}</small><br>`:''}<b>${esc(i.title)}</b></div>${i.a?`<button class="circ ${db.anchors[k]?'on':''}" data-a="anchor" data-v="${k}" aria-label="Done">${db.anchors[k]?'✓':''}</button>`:i.note?'<span></span>':tick(i,sel)}</div>`;end=Math.max(end??0,s+len)}
  if(!marked)h+=mark();const rest=l.filter(i=>!i.time);
- return `<div class="g" style="grid-template-columns:repeat(7,1fr)">${W.map((n,k)=>{const d=add(monday(sel),k);return `<button data-a="day" data-v="${d}" class="${d===sel?'on':''}">${fmt(d,{weekday:'short'})}<br><b>${date(d).getDate()}</b></button>`}).join('')}</div><div class="row"><h3 class="grow">${fmt(sel,{weekday:'short',day:'numeric',month:'short'})}</h3>${sel!==today()?`<button data-a="day" data-v="${today()}">Today</button>`:''}<input type="date" id="jump" value="${sel}"><button data-a="share" class="icon" aria-label="Share this day">${svg('ios_share')}</button></div>${h}${rest.length?'<h3>Any time</h3>'+rest.map(i=>task(i,sel)).join(''):''}`}
+ return `<div class="g" style="grid-template-columns:repeat(7,1fr)">${W.map((n,k)=>{const d=add(monday(sel),k);return `<button data-a="day" data-v="${d}" class="${d===sel?'on':''}"${nd.has(d)?' aria-label="'+fmt(d,{weekday:'long',day:'numeric',month:'long'})+', has a note"':''}>${fmt(d,{weekday:'short'})}<br><b>${date(d).getDate()}</b>${nd.has(d)?'<i class="ndot"></i>':''}</button>`}).join('')}</div><div class="row"><h3 class="grow">${fmt(sel,{weekday:'short',day:'numeric',month:'short'})}</h3>${sel!==today()?`<button data-a="day" data-v="${today()}">Today</button>`:''}<input type="date" id="jump" value="${sel}"><button data-a="share" class="icon" aria-label="Share this day">${svg('ios_share')}</button></div>${h}${rest.length?'<h3>Any time</h3>'+rest.map(i=>task(i,sel)).join(''):''}`}
 
 // ---- Tasks ----
 function taskCard(i,d){const s=i.subs||[],n=s.filter(x=>i.sd[d+'|'+x]).length,

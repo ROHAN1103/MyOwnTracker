@@ -667,9 +667,118 @@ put('PA-always','amts='+db.money.map(e=>e.amt).join(',')+'|usual='+db.plans[0].a
 planSheet('rent');c18('#pop [data-x=plan-amt]');$('#pamt').value='0';c18('#pop [data-x=plan-payamt][data-v$="|once"]');await sl(60);put('PA-zero-rejected','entries='+db.money.length+'|toast='+txt('.toast span'));
 $('#money').close();db.plans=[];db.money=[];db.lock=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());tab='Habits';sub='Today';render();
 }catch(e){put('ERROR18',String(e&&e.stack||e))}
+try{
+const c19=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const vis=q=>{const e=document.querySelector(q);return !!e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none'};
+const keepItems=db.items;
+// ---------------- recurring payment: starting amount ----------------
+db.plans=[];db.money=[];moneyOpen();mv.tab='plans';moneyRender();c19('[data-x=plan-new]');
+put('IN-field','value='+$('#pfinit').value+'|label='+txt('#pop .lbl:nth-of-type(2)'));
+$('#pfname').value='Trust';$('#pfamt').value='500';$('#pfinit').value='1500';$('#pfinit').dispatchEvent(new Event('input',{bubbles:true}));c19('[data-x=pfsave]');await sl(80);
+put('IN-saved','init='+(db.plans[0]||{}).init+'|amt='+(db.plans[0]||{}).amt);
+planSheet(db.plans[0].id);put('IN-total-detail',txt('#pop .mtot div:nth-child(2) b')+'|'+(txt('#pop p.muted')||'').slice(0,40));$('#pop').close();
+c19('[data-x=plan-new]');$('#pfname').value='Bad';$('#pfamt').value='5';$('#pfinit').value='-3';c19('[data-x=pfsave]');put('IN-negative-rejected','plans='+db.plans.length+'|toast='+txt('.toast span'));$('#pop').close();
+db.plans=[];$('#money').close();
+// ---------------- Plan this slot: Note shows the notes box ----------------
+db.items=[];tab='Plan';render();slot('08:00');
+put('SL-before','notes='+vis('#extras textarea[name=notes]')+'|noteonly='+vis('input[name=note]'));
+c19('#what input[value=note]');put('SL-note-chosen','notes='+vis('#extras textarea[name=notes]')+'|subs='+vis('#extras .sublist')+'|placeholder='+$('#form [name=title]').placeholder);
+c19('#what input[value=task]');put('SL-task-chosen','notes='+vis('#extras textarea[name=notes]'));
+c19('#what input[value=note]');$('#form [name=title]').value='Went for a walk';$('#form [name=notes]').value='Felt great, 5 km';$('#form').requestSubmit?.();await sl(120);
+const ni=db.items.find(i=>i.title==='Went for a walk');put('SL-note-saved',ni?('note='+ni.note+'|notes='+ni.notes+'|slot='+ni.slot):'not saved');
+// editing it: the note-only switch is offered
+if(ni){open(ni);put('SL-edit-switch','visible='+vis('input[name=note]')+'|checked='+$('#form [name=note]').checked+'|isSwitch='+$('#form [name=note]').classList.contains('tg'));dlg.close()}
+db.items=[{id:'z',title:'Z',icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:today(),target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]}];render();open(db.items[0]);put('SL-edit-task-no-switch','visible='+vis('input[name=note]'));dlg.close();
+db.items=keepItems;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR19',String(e&&e.stack||e))}
+try{
+// ---------------- fuzz: click every visible control on every screen, look for exceptions ----------------
+const sl=ms=>new Promise(r=>setTimeout(r,ms)),t=today();
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const rich=()=>{db.accounts=[{id:'main',name:'Main account',icon:'💰',open:500},{id:'hd',name:'HDFC savings',icon:'🏦',open:5000}];
+ db.money=[];const cats=['Food','Travel','Bills'];for(let n=0;n<14;n++)db.money.push({id:'f'+n,type:n%5===4?'in':'out',amt:50+n*13,note:'n'+n,cat:cats[n%3],via:'UPI',date:add(t,-n),ts:n,acc:n%2?'hd':'main'});
+ db.plans=[{id:'pr',name:'Rent',type:'out',amt:1000,init:200,cat:'Bills',via:'UPI',acc:'main',every:'1m',start:add(t,-45),auto:false,skips:[]},{id:'pw',name:'Week',type:'out',amt:300,cat:'Savings',via:'UPI',acc:'hd',every:'1w',start:add(t,-10),auto:true,skips:[]}];db.moneyAcc='all';db.lastAcc='main'};
+const mkf=(id,o)=>Object.assign({id,title:'F '+id,icon:'i:star',color:'#78b0ff',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:['a','b'],cat:'',skips:[],pauses:[],notes:'some notes',priority:'2'},o);
+const lg={};for(let n=0;n<20;n++)lg[add(t,-n)]=1+n%3;
+db.items=[mkf('fh1',{repeat:'daily',type:'measure',target:3,unit:'km',log:lg,title:'Run'}),mkf('fh2',{repeat:'daily',log:lg,title:'Read'}),mkf('fh3',{repeat:'week',times:3,log:lg,title:'Gym'}),mkf('fh4',{repeat:'days',days:[0,2,4],title:'Walk'}),mkf('ft1',{time:'10:00',dur:'30',remind:'5'}),mkf('ft2',{date:add(t,1)}),mkf('ft3',{date:add(t,-2)}),mkf('fs1',{slot:true,time:'12:00',dur:'60'}),mkf('fn1',{note:true,time:'15:00'}),mkf('ft4',{recur:'1w',date:t,title:'Weekly'})];db.archive=[mkf('fa1',{title:'Old'})];
+const base=JSON.stringify(db);
+const reset=()=>{db=JSON.parse(base);rich();document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());mf.plan='';mf.edit=null;q='';cat=''};
+const anyItem=()=>db.items.find(i=>i.repeat==='once'&&!i.slot&&!i.note)||db.items[0],hab=()=>db.items.find(i=>i.repeat!=='once');
+const states=[
+ ['habits-today',()=>{tab='Habits';sub='Today';render()}],['habits-measure',()=>{tab='Habits';sub='Measure';render()}],['habits-tick',()=>{tab='Habits';sub='Tick';render()}],['habits-weekly',()=>{tab='Habits';sub='Weekly';render()}],
+ ['plan',()=>{tab='Plan';render()}],['tasks-timeline',()=>{tab='Tasks';view='Timeline';render()}],['tasks-all',()=>{tab='Tasks';view='All tasks';render()}],
+ ['settings',()=>{tab='Habits';render();$('#set').showModal()}],['drawer',()=>{tab='Habits';render();drawerSheet()}],
+ ['money-add',()=>{moneyOpen();mv.tab='add';moneyRender()}],['money-stats',()=>{moneyOpen();mv.tab='stats';moneyRender()}],['money-entries',()=>{moneyOpen();mv.tab='entries';moneyRender()}],['money-plans',()=>{moneyOpen();mv.tab='plans';moneyRender()}],
+ ['acc-sheet',()=>{moneyOpen();accountSheet()}],['plan-detail',()=>{moneyOpen();planSheet('pr')}],['plan-edit',()=>{moneyOpen();planEditSheet('pr')}],['export',()=>{moneyOpen();exportSheet(true)}],
+ ['timer',()=>{timerStart('Fuzz','');timerSheet()}],['task-menu',()=>{tab='Tasks';render();menuSheet(anyItem())}],['habit-menu',()=>{tab='Habits';render();menuSheet(hab())}],
+ ['task-form',()=>{tab='Tasks';render();open(null,'once')}],['habit-form',()=>{tab='Habits';sub='Today';render();open(null)}],['edit-habit',()=>{tab='Habits';render();open(hab())}],['edit-task',()=>{tab='Tasks';render();open(anyItem())}],
+ ['slot-form',()=>{tab='Plan';render();slot('09:00')}],['day-card',()=>{tab='Plan';render();dayCardSheet(t)}],['clear',()=>{render();$('#set').showModal();clearSheet()}],['storage',()=>{render();$('#set').showModal();storageSheet()}],['lock-menu',()=>{render();$('#set').showModal();lockMenu()}],['themes',()=>{render();$('#set').showModal();themesSheet()}],
+];
+let clicks=0;const bad=[];
+const desc=e=>e.tagName.toLowerCase()+[...e.attributes].filter(a=>/^data-/.test(a.name)).map(a=>'['+a.name+'='+a.value.slice(0,18)+']').join('')+':'+(e.textContent||'').trim().slice(0,14);
+const skip=e=>e.matches('input[type=file],[data-x=kpforgot],[data-x=close],[data-a=shut]')||e.closest('.toast');
+for(const [name,setup] of states){
+ let n=0;
+ for(let i=0;i<150;i++){
+  reset();try{setup()}catch(e){bad.push(name+' setup: '+e.message);break}
+  const els=[...document.querySelectorAll('[data-a],[data-x],[data-q],[data-w],#add,#menubtn,.tcard,.swipe,[data-grip]')].filter(e=>!skip(e)&&e.offsetParent!==null&&!e.disabled);
+  if(i>=els.length)break;n++;
+  const el=els[i],before=errs.length,d=desc(el);
+  try{el.click()}catch(e){bad.push(name+' > '+d+' THROW '+e.message)}
+  await sl(8);clicks++;
+  if(errs.length>before)bad.push(name+' > '+d+' ERR '+errs.slice(before).join(' / ').slice(0,200));
+ }
+ put('FZ-'+name,n);
+}
+reset();document.querySelectorAll('dialog[open]').forEach(d=>d.close());tab='Habits';sub='Today';render();db=JSON.parse(base);
+// a long random walk through the app without resetting, to catch bugs that need a particular sequence
+let sd=12345;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+reset();tab='Habits';sub='Today';render();let steps=0;const wbad=[];
+for(;steps<600;steps++){
+ const els=[...document.querySelectorAll('[data-a],[data-x],[data-q],[data-w],#add,#menubtn,.tcard,[data-grip]')].filter(e=>!skip(e)&&e.offsetParent!==null&&!e.disabled);
+ if(!els.length||rnd()<.12){document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(rnd()<.4){tab=['Habits','Plan','Tasks'][Math.floor(rnd()*3)];render()}continue}
+ const el=els[Math.floor(rnd()*els.length)],before=errs.length,d=desc(el);
+ try{el.click()}catch(e){wbad.push('step '+steps+' > '+d+' THROW '+e.message)}
+ await sl(5);if(errs.length>before)wbad.push('step '+steps+' > '+d+' ERR '+errs.slice(before).join(' / ').slice(0,200));
+ if(steps%80===79){db.items.length||(db.items=JSON.parse(base).items);render()}
+}
+put('FZ-walk',wbad.length?wbad.join(' || '):'none after '+steps+' steps');
+put('FZ-clicks',clicks);put('FZ-bad',bad.length?bad.join(' || '):'none');
+}catch(e){put('ERROR20',String(e&&e.stack||e))}
+try{
+// ---------------- week strip: a dot on days that have a note ----------------
+const t=today(),keepI=db.items;const mkn=(id,o)=>Object.assign({id,title:'N '+id,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+db.items=[mkn('a1',{note:true,date:t,time:'09:00'}),mkn('a2',{date:add(t,1),notes:'remember this'}),mkn('a3',{date:add(t,2),notes:'   '}),mkn('a4',{date:add(t,3)}),mkn('h',{repeat:'daily',notes:'habit note'})];
+sel=t;tab='Plan';render();
+const dots=[...document.querySelectorAll('.g button[data-a=day]')].map(b=>b.dataset.v+':'+(b.querySelector('.ndot')?1:0)).filter(x=>true);
+const dayDot=d=>{const b=document.querySelector('.g button[data-v="'+d+'"]');return b?(b.querySelector('.ndot')?1:0):'x'};
+put('ND-dots','today='+dayDot(t)+'|plusOneWithNotes='+dayDot(add(t,1))+'|blankNotes='+dayDot(add(t,2))+'|noNotes='+dayDot(add(t,3))+'|label='+((document.querySelector('.g button[data-v="'+t+'"]')||{}).getAttribute('aria-label')||''));
+db.items=keepI;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR21',String(e&&e.stack||e))}
+try{
+// ---------------- swipe: Plan days and Expenses tabs ----------------
+const sl=ms=>new Promise(r=>setTimeout(r,ms)),t=today();
+const ptr=(el,type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:7,pointerType:'touch',isPrimary:true}));
+const swipe=(el,dx,dy)=>{dy=dy||2;ptr(el,'pointerdown',300,300);ptr(el,'pointermove',300+dx/2,300+dy/2);ptr(el,'pointermove',300+dx,300+dy);ptr(el,'pointerup',300+dx,300+dy)};
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+sel=t;tab='Plan';render();const hd=()=>$('#main');
+swipe($('#main h3')||$('#main'),-200);put('SW-plan-next-day','sel='+(sel===add(t,1)?'tomorrow':sel));
+swipe($('#main h3')||$('#main'),200);swipe($('#main h3')||$('#main'),200);put('SW-plan-prev-days','sel='+(sel===add(t,-1)?'yesterday':sel));
+swipe($('#main h3')||$('#main'),-200,150);put('SW-plan-diagonal-ignored','sel='+(sel===add(t,-1)?'unchanged':sel));
+sel=t;tab='Habits';sub='Today';render();
+db.accounts=[{id:'main',name:'Main account',icon:'💰',open:0}];moneyOpen();mv.tab='add';moneyRender();
+swipe($('#money .mtiles')||$('#money'),-200);put('SW-money-next','tab='+mv.tab);
+swipe($('#money'),-200);swipe($('#money'),-200);swipe($('#money'),-200);put('SW-money-end','tab='+mv.tab);
+swipe($('#money'),200);put('SW-money-back','tab='+mv.tab);
+mv.tab='add';moneyRender();const inp=$('#money input');if(inp){swipe(inp,-200);put('SW-money-input-ignored','tab='+mv.tab)}
+$('#money').close();tab='Habits';sub='Today';render();
+}catch(e){put('ERROR22',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', () => seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', () => snap + '</body>');
-const tmp = path.join(www, '_snap.html'); fs.writeFileSync(tmp, page);
+// Inline the scripts: errors from external file:// scripts are reported as a bare 'Script error.' with no message.
+const inlined = page.replace(new RegExp('<script src="([^"]+)"></scr' + 'ipt>', 'g'), (m, f) => '<script>' + fs.readFileSync(path.join(www, f), 'utf8').split('</scr' + 'ipt').join('<\/scr' + 'ipt') + '</scr' + 'ipt>');
+const tmp = path.join(www, '_snap.html'); fs.writeFileSync(tmp, inlined);
 try {
   const r = cp.spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + path.join(require('os').tmpdir(), 'dt-snap-' + Date.now()), '--window-size=520,1700', '--virtual-time-budget=200000', '--enable-logging=stderr', '--v=0', '--dump-dom', 'file:///' + tmp.split(path.sep).join('/')], { encoding: 'utf8', maxBuffer: 1 << 28 });
   const m = /<pre id="__out">([\s\S]*?)<\/pre>/.exec(r.stdout || '');

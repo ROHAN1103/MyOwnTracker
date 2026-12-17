@@ -40,14 +40,26 @@ document.onchange=e=>{const x=e.target;
 // A small, once-a-day acknowledgement when every habit due today is finished.
 function celebrate(){const t=today(),h=habitsToday(t);if(h.total&&h.done===h.total&&db.celebrated!==t){db.celebrated=t;save();toast('All done for today 🎉')}}
 
-// Swipe sideways to move between Today / Measure / Tick / Weekly (Habits) and Timeline / All tasks (Tasks).
-// On a task card the swipe belongs to the card's own action (Settings), unless that direction has no action.
-const TABS=['Today','Measure','Tick','Weekly'],VIEWS=['Timeline','All tasks'];let x0=null,y0=0,onCard=false,moved=false;
-$('#main').addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;onCard=!!e.target.closest?.('.swipe');moved=false});
-$('#main').addEventListener('pointermove',e=>{if(dragActive)moved=true});
-$('#main').addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0,cardSwipe=onCard,wasDrag=moved||dragActive;x0=null;if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy)||wasDrag)return;
- if(tab==='Habits'){const n=TABS.indexOf(sub)+(dx<0?1:-1);if(TABS[n]){sub=TABS[n];render()}return}
- if(tab==='Tasks'){if(cardSwipe){const a=dx>0?db.swipeR:db.swipeL;if(a&&a!=='none')return}const n=VIEWS.indexOf(view)+(dx<0?1:-1);if(VIEWS[n]){view=VIEWS[n];render()}}});
+// ---- swipe sideways to move around ----
+// Habits: Today / Measure / Tick / Weekly. Plan: previous / next day. Tasks: Timeline / All tasks. Expenses: Add / Stats / Entries / Repeat.
+// On a task card the swipe belongs to the card's own action (Settings), unless that direction has no action. Rows that scroll sideways keep their swipe.
+const TABS=['Today','Measure','Tick','Weekly'],VIEWS=['Timeline','All tasks'],MTABS=['add','stats','entries','plans'];let swallowClick=false;
+const scrollsSideways=(el,root)=>{for(;el&&el!==root;el=el.parentElement){const o=getComputedStyle(el).overflowX;if((o==='auto'||o==='scroll')&&el.scrollWidth>el.clientWidth+2)return true}return false};
+// go(dir, target) gets 1 (swipe left: next) or -1 (swipe right: previous) and returns true when it moved.
+function swipeNav(root,go){let st=null;
+ root.addEventListener('pointerdown',e=>{swallowClick=false;st={x:e.clientX,y:e.clientY,t:e.target,drag:false}});
+ root.addEventListener('pointermove',e=>{if(st&&dragActive)st.drag=true});
+ root.addEventListener('pointerup',e=>{if(!st)return;const m=st;st=null;const dx=e.clientX-m.x,dy=e.clientY-m.y;
+  if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy)||m.drag||dragActive||m.t.closest?.('input,textarea,select')||scrollsSideways(m.t,root))return;
+  if(go(dx<0?1:-1,m.t)){swallowClick=true;setTimeout(()=>swallowClick=false,350)}})}      // the swipe must not also tap what it ended on
+document.addEventListener('click',e=>{if(swallowClick){swallowClick=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+swipeNav($('#main'),(dir,t)=>{
+ if(t.closest('.swipe')){const a=dir<0?db.swipeR:db.swipeL;if(a&&a!=='none')return false}      // a card with an action for that direction keeps the swipe
+ if(tab==='Habits'){const n=TABS.indexOf(sub)+dir;if(TABS[n]){sub=TABS[n];render();return true}return false}
+ if(tab==='Plan'){sel=add(sel,dir);render();return true}
+ if(tab==='Tasks'){const n=VIEWS.indexOf(view)+dir;if(VIEWS[n]){view=VIEWS[n];render();return true}}
+ return false});
+swipeNav($('#money'),dir=>{const n=MTABS.indexOf(mv.tab)+dir;if(MTABS[n]){mv.tab=MTABS[n];moneyRender();return true}return false});
 
 // Back button: close the top-most sheet, step back through the wizard, return to Habits, then double-tap to exit.
 let quit=0;const App=P&&Capacitor.Plugins.App;

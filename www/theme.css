@@ -420,3 +420,23 @@ label.autoadd{display:flex;align-items:center;gap:10px;margin:12px 0 4px}
 /* storage sheet */
 .sbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0}.sbar i{display:block;height:100%;border-radius:6px;background:var(--acc)}.sbar.warn i{background:#e0a64a}.sbar.full i{background:var(--bad)}
 .srow2{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}#pop p.warn{color:#e0a64a}
+
+/* switches for yes/no choices */
+dialog label.check.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;color:var(--ink);text-align:left}
+dialog input.tg{appearance:none;-webkit-appearance:none;flex:none;width:48px;min-width:48px;height:28px;padding:0;margin:0;border-radius:14px;background:var(--line);border:1px solid var(--bline);position:relative;cursor:pointer;transition:background .15s}
+dialog input.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .15s}
+dialog input.tg:checked{background:#4fbf7f;border-color:#4fbf7f}dialog input.tg:checked::after{transform:translateX(20px);background:#fff}
+dialog input.tg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* notes box: heading row, then the box at full width (also when expanded) */
+#form .noteslab{display:grid!important;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 12px}
+#form .noteslab>textarea{grid-column:1/-1;width:100%;margin:0;min-height:96px}
+#form .noteslab>button[data-q=expand]{margin:0!important;width:40px;height:40px;padding:0;border-radius:12px;display:grid;place-items:center}
+/* Plan this slot: choosing Note shows the notes box */
+#dlg.planslot.notemode #extras{display:block;order:3}#dlg.planslot.notemode #extras .sublist{display:none}#dlg.planslot.notemode #form>.row{order:4}
+/* recurring payment rows: date on the left, buttons wrap below when they do not fit */
+.occ{flex-wrap:wrap}.occ>.grow{flex:1 1 120px;min-width:120px}.occ>.grow b{white-space:nowrap}.occ .obtns{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+#form .noteslab>textarea{text-align:left}
+dialog label.sw>input.tg{order:2}dialog label.sw{text-align:left}
+
+/* a dot under a day in the week strip when that day has a note */
+.g button[data-a=day]{position:relative}.g button .ndot{position:absolute;left:50%;bottom:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:currentColor;opacity:.85}

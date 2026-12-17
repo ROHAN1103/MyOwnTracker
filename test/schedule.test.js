@@ -859,3 +859,13 @@ test('storageInfo: size, counts and warning levels', () => {
   assert.equal(run('sizeText(500)'), '500 B'); assert.equal(run('sizeText(2048)'), '2 KB'); assert.equal(run('sizeText(1572864)'), '1.5 MB');
   run('db.items=[];db.money=[]');
 });
+
+test('plans: the starting amount is kept, cleaned and counted in the total', () => {
+  run("db.money=[];db.plans=[]");
+  const mk = init => `JSON.stringify(cleanPlan({id:'p',name:'Trust',type:'out',amt:500,init:${init},every:'1w',start:'2026-01-01'},new Set(),new Set(['main']),'main').init)`;
+  assert.equal(run(mk(1500)), '1500'); assert.equal(run(mk(0)), '0'); assert.equal(run(mk('-5')), '0'); assert.equal(run(mk("'abc'")), '0'); assert.equal(run(mk('12.345')), '12.35');
+  run("db.plans=[{id:'p',name:'Trust',type:'out',amt:500,init:1500,cat:'Savings',via:'UPI',acc:'main',every:'1w',start:'2026-01-01',auto:false,skips:[]}]");
+  run("planPay(db.plans[0],'2026-01-01','2026-01-01','main')");
+  assert.equal(run("planState(db.plans[0],'2026-01-01').total"), 2000); assert.equal(run("planState(db.plans[0],'2026-01-01').paidTotal"), 500);
+  run('db.plans=[];db.money=[]');
+});
