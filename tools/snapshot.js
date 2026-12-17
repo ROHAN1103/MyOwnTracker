@@ -342,6 +342,10 @@ setup();st=await drag('b',()=>[0,0],{hold:520});put('RO-hold-without-moving','or
 setup();{const el=sw('c'),[x,y]=mid(el);ptr(el,'pointerdown',x,y);await sl(520);const r=sw('a').getBoundingClientRect();ptr(el,'pointermove',r.left+40,r.top+5);document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));ptr(el,'pointerup',r.left+40,r.top+5);await sl(100);put('RO-escape-cancels','order='+ids()+'|lifting='+!!document.querySelector('.lifting')+'|line='+!!document.querySelector('.dropline'));}
 // ---- finished tasks cannot be dragged ----
 setup();get('b').log[t]=1;render();{const el=document.querySelector('.swipe[data-id=b]');put('RO-done-not-draggable',el?('open='+el.dataset.open):'not in list');}
+// ---- the grip handle drags at once, no hold ----
+setup();{const g=sw('c').querySelector('[data-grip]'),el=sw('c'),[x,y]=mid(g);ptr(g,'pointerdown',x,y);const lifted=el.classList.contains('lifting');const r=sw('a').getBoundingClientRect();for(const k of [.5,1])ptr(el,'pointermove',x,y+(r.top+6-y)*k);ptr(el,'pointerup',x,r.top+6);await sl(120);put('RO-grip-instant','grip='+!!g+'|lifted='+lifted+'|order='+ids());}
+// ---- a finger that drifts 10px while holding still drags ----
+setup();{const el=sw('c'),[x,y]=mid(el);ptr(el,'pointerdown',x,y);ptr(el,'pointermove',x+6,y+8);await sl(520);put('RO-jitter-ok','lifted='+el.classList.contains('lifting'));ptr(el,'pointerup',x,y);await sl(100);}
 // ---- swipes still work after all of this ----
 setup();{const el=sw('b'),[x,y]=mid(el);ptr(el,'pointerdown',x,y);for(const k of [.3,.6,1])ptr(el,'pointermove',x+120*k,y);ptr(el,'pointerup',x+120,y);await sl(300);put('RO-swipe-still-works',done(get('b'),t));}
 db.items=keep;tab='Habits';sub='Today';render();
@@ -428,8 +432,10 @@ c15('#money [data-x=mtab][data-v=stats]');put('EX-totals','month stats: '+[...do
 put('EX-breakdowns','category='+[...document.querySelectorAll('#money .hbar .hl')].map(x=>x.textContent.trim()).join(' ; '));
 c15('#money [data-x=mtab][data-v=entries]');put('EX-entries','count='+document.querySelectorAll('#money .mtx').length+'|first='+txt('#money .mtx').trim());
 // suggestions remember category and method
-c15('#money [data-x=mtab][data-v=add]');c15('#money [data-x=mtype][data-v=out]');put('EX-suggestions',[...document.querySelectorAll('#money [data-x=msug]')].map(b=>b.textContent).join(','));
-c15('#money [data-x=msug][data-v=Breakfast]');put('EX-suggestion-fills','note='+mf.note+'|cat='+mf.cat+'|via='+mf.via);
+c15('#money [data-x=mtab][data-v=add]');c15('#money [data-x=mtype][data-v=out]');
+// typing a reason must not add anything that looks like a category: no suggestion chips, the category list is fixed
+const catsBefore=[...document.querySelectorAll('#money [data-x=mcat]')].map(b=>b.dataset.v).join();$('#mnote').value='Breakfast';$('#mnote').dispatchEvent(new Event('input',{bubbles:true}));
+put('EX-no-suggestion-chips','chips='+document.querySelectorAll('#money [data-x=msug]').length+'|categoriesUnchanged='+([...document.querySelectorAll('#money [data-x=mcat]')].map(b=>b.dataset.v).join()===catsBefore)+'|categories='+catsBefore);
 // validation
 $('#mamt').value='';$('#mamt').dispatchEvent(new Event('input',{bubbles:true}));c15('#money [data-x=madd]');put('EX-validation-empty',txt('.toast span')+'|count='+db.money.length);
 $('#mamt').value='abc';$('#mamt').dispatchEvent(new Event('input',{bubbles:true}));c15('#money [data-x=madd]');put('EX-validation-letters',txt('.toast span'));
@@ -492,6 +498,93 @@ db.money=[];c16('#menubtn');c16('#drawer [data-x=d-export]');c16('#pop [data-x=x
 saveText=realSave;let clicked=0;const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){clicked++;put('XP-download','name='+this.download+'|href='+this.href.slice(0,5))};await saveText('test.csv','a,b');HTMLAnchorElement.prototype.click=oc;put('XP-download-clicked',clicked);
 db.money=[];
 }catch(e){put('ERROR16',String(e&&e.stack||e))}
+try{
+const c17=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+const setv=(sel,v)=>{const e=$(sel);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const t=today();
+const reset=()=>{db.money=[];db.plans=[];db.accounts=[{id:'main',name:'Main account',icon:'💰',open:0}];db.moneyAcc='all';db.lastAcc='main';db.currency='Rs.'};
+reset();
+// ---------------- accounts ----------------
+moneyOpen();put('AC-single-no-popup','popOpen='+$('#pop').open+'|bar='+txt('.accbar b.grow')+'|noAccountRow='+!document.querySelector('#money [data-x=mformacc]'));
+c17('#money [data-x=macc]');put('AC-sheet','open='+$('#pop').open+'|rows='+document.querySelectorAll('#pop .accpick').length+'|hasAll='+/All accounts/.test($('#pop').textContent)+'|new='+!!document.querySelector('#pop [data-v=new]'));
+c17('#pop [data-x=accedit][data-v=new]');setv('#afname','HDFC savings');setv('#afopen','5,000');c17('#pop [data-x=accicon][data-v="🏦"]');
+put('AC-editor','name='+$('#afname').value+'|open='+$('#afopen').value+'|icon='+document.querySelector('#pop .chipb.sel').textContent);
+c17('#pop [data-x=accsave]');
+put('AC-created','accounts='+db.accounts.map(a=>a.icon+a.name+':'+a.open).join(',')+'|scope='+(accById(db.moneyAcc)||{}).name+'|bar='+txt('.accbar').replace(/s+/g,' ').trim());
+// entries go to the account you are working in; no account row when one is selected
+setv('#mamt','100');setv('#mnote','Breakfast');c17('#money [data-x=madd]');
+put('AC-add-to-selected','acc='+accName(db.money[0].acc)+'|accountRow='+!!document.querySelector('#money [data-x=mformacc]')+'|balance='+accBalance(db.accounts[1].id)+'|bar='+txt('.accbar .bal'));
+// All accounts: an account row appears and picks where it goes
+c17('#money [data-x=macc]');c17('#pop [data-x=accpick][data-v=all]');
+put('AC-all-accounts','scope='+db.moneyAcc+'|row='+document.querySelectorAll('#money [data-x=mformacc]').length+' chips|bar='+txt('.accbar b.grow'));
+c17('#money [data-x=mformacc][data-v=main]');setv('#mamt','40');setv('#mnote','Tea');c17('#money [data-x=madd]');
+put('AC-add-to-chosen','acc='+accName(db.money[1].acc)+'|lastAcc='+accName(db.lastAcc));
+put('AC-balances','main='+accBalance('main')+'|hdfc='+accBalance(db.accounts[1].id)+'|all='+totalBalance());
+// scope filters tiles, stats and entries
+c17('#money [data-x=macc]');c17('#pop [data-x=accpick][data-v="'+db.accounts[1].id+'"]');
+put('AC-scoped-tiles','today='+[...document.querySelectorAll('#money .mtile')[0].querySelectorAll('b')].map(b=>b.textContent).join(','));
+c17('#money [data-x=mtab][data-v=entries]');put('AC-scoped-entries','count='+document.querySelectorAll('#money .mtx').length+'|first='+txt('#money .mtx b'));
+c17('#money [data-x=mtab][data-v=add]');
+// opening Expenses with several accounts asks which one
+$('#money').close();moneyOpen();put('AC-popup-on-open','popOpen='+$('#pop').open+'|title='+txt('#pop h2')+'|balances='+[...document.querySelectorAll('#pop .accpick')].map(b=>b.textContent.replace(/s+/g,' ').trim()).join(' ; '));
+c17('#pop [data-x=accpick][data-v=all]');
+// export follows the account
+const saved=[];const realSave=saveText;saveText=async(n,tx)=>{saved.push({n,tx})};
+c17('#money [data-x=macc]');c17('#pop [data-x=accpick][data-v="'+db.accounts[1].id+'"]');c17('#money [data-x=mexport]');
+put('AC-export-sheet','accountChips='+[...document.querySelectorAll('#pop [data-x=xall]')].map(b=>b.textContent+(b.classList.contains('sel')?'*':'')).join('/'));
+c17('#pop [data-x=xdo][data-v=today]');await sl(60);const rowsOf=tx=>tx.slice(1).split(String.fromCharCode(13,10)).filter(Boolean).slice(1);
+put('AC-export-scoped','rows='+rowsOf(saved[0].tx).length+'|'+rowsOf(saved[0].tx)[0]);
+c17('#money [data-x=mexport]');c17('#pop [data-x=xall][data-v="1"]');c17('#pop [data-x=xdo][data-v=today]');await sl(60);put('AC-export-all','rows='+rowsOf(saved[1].tx).length);saveText=realSave;
+// rename, duplicate names, delete (entries move) and undo
+c17('#money [data-x=macc]');c17('#pop [data-x=accedit][data-v="'+db.accounts[1].id+'"]');setv('#afname','Main account');c17('#pop [data-x=accsave]');put('AC-duplicate-name',txt('.toast span')+'|names='+db.accounts.map(a=>a.name).join(','));
+setv('#afname','HDFC Bank');c17('#pop [data-x=accsave]');put('AC-renamed',db.accounts[1].name);
+const hid=db.accounts[1].id;c17('#money [data-x=macc]');c17('#pop [data-x=accedit][data-v="'+hid+'"]');c17('#pop [data-x=accdel]');await sl(150);
+put('AC-delete-asks',$('#ask').open+'|'+txt('#ask p'));c17('#ask button[value="1"]');await sl(300);
+put('AC-deleted','accounts='+db.accounts.length+'|entriesOnMain='+db.money.filter(e=>e.acc==='main').length+'|of='+db.money.length+'|scope='+db.moneyAcc+'|undo='+!!document.querySelector('.toast.act button'));
+document.querySelector('.toast.act button').click();put('AC-delete-undo','accounts='+db.accounts.length+'|hdfcEntries='+db.money.filter(e=>e.acc===hid).length);
+$('#money').close();
+// ---------------- tiles never overflow ----------------
+reset();db.money=[{id:'big1',type:'out',amt:12345678.9,note:'Land',cat:'Other',via:'Bank',date:t,ts:1,acc:'main',rid:'',due:''},{id:'big2',type:'in',amt:987654321.5,note:'Sale',cat:'Other',via:'Bank',date:t,ts:2,acc:'main',rid:'',due:''}];
+moneyOpen();const clipped=sel=>[...document.querySelectorAll(sel)].filter(b=>b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().right>b.closest('.mtile,.mtot>div').getBoundingClientRect().right+1).length;
+put('TL-tiles-fit','texts='+[...document.querySelectorAll('#money .mtile b')].map(b=>b.textContent).join(',')+'|clipped='+clipped('#money .mtile b')+'|symbols='+[...document.querySelectorAll('#money .mtile .sym')].map(i=>i.getAttribute('aria-label')).join(',')+'|noWords='+!/Spent|Received/.test(txt('#money .mtiles')));
+c17('#money [data-x=mtab][data-v=stats]');put('TL-stats-fit','texts='+[...document.querySelectorAll('#money .mtot b')].map(b=>b.textContent).join(',')+'|clipped='+clipped('#money .mtot b')+'|symbols='+[...document.querySelectorAll('#money .mtot .sym')].map(i=>i.getAttribute('aria-label')).join(','));
+$('#money').close();
+// ---------------- recurring payments ----------------
+reset();moneyOpen();c17('#money [data-x=mtab][data-v=plans]');put('RC-empty','tab='+document.querySelector('#money [data-x=mtab].sel').textContent+'|hint='+/repeat/.test(txt('#money .mstats'))+'|new='+!!document.querySelector('#money [data-x=plan-new]'));
+c17('#money [data-x=plan-new]');
+put('RC-editor','title='+txt('#pop h2')+'|freqs='+[...document.querySelectorAll('#pop [data-x=pffreq]')].map(b=>b.textContent).join('/')+'|cat='+document.querySelector('#pop [data-x=pfcat].sel').dataset.v+'|via='+document.querySelector('#pop [data-x=pfvia].sel').dataset.v+'|freq='+document.querySelector('#pop [data-x=pffreq].sel').dataset.v);
+c17('#pop [data-x=pfsave]');put('RC-validate-name',txt('.toast span'));
+setv('#pfname','Savings trust');c17('#pop [data-x=pfsave]');put('RC-validate-amount',txt('.toast span'));
+setv('#pfamt','500');const pd=$('#pfdate');pd.value=add(t,-14);pd.dispatchEvent(new Event('change',{bubbles:true}));put('RC-start-set',txt('#pop [data-x=pfdatepick]'));
+c17('#pop [data-x=pfsave]');await sl(100);
+put('RC-saved','plans='+db.plans.length+'|'+JSON.stringify((({name,amt,every,start,cat,via,auto})=>({name,amt,every,startOk:start===add(t,-14),cat,via,auto}))(db.plans[0]))+'|tab='+mv.tab+'|popClosed='+!$('#pop').open);
+put('RC-card','text='+txt('#money .plan').replace(/s+/g,' ').trim()+'|isdue='+!!document.querySelector('#money .plan.isdue'));
+c17('#money [data-x=mtab][data-v=add]');put('RC-banner','text='+txt('#money .dueban b')+'|rows='+document.querySelectorAll('#money .duerow').length+'|seeAll='+!!document.querySelector('#money .dueban .linkbtn'));
+c17('#money .duerow [data-x=plan-pay]');
+put('RC-paid-banner','entries='+db.money.length+'|e='+JSON.stringify((({amt,note,cat,via,rid,due,date})=>({amt,note,cat,via,ridOk:rid===db.plans[0].id,due:due===add(t,-14),paidToday:date===t}))(db.money[0]))+'|toast='+txt('.toast span')+'|bannerNow='+txt('#money .dueban b'));
+put('RC-counts-in-stats','spent='+moneyStats(t.slice(0,7)+'-01',t.slice(0,7)+'-31').out);
+c17('#money [data-x=mtab][data-v=plans]');c17('#money [data-x=plan-open]');
+put('RC-detail','open='+$('#pop').open+'|totals='+[...document.querySelectorAll('#pop .mtot b')].map(b=>b.textContent).join(',')+'|rows='+[...document.querySelectorAll('#pop .occ')].map(o=>o.className.replace('occ ','')).join(','));
+c17('#pop .occ.due [data-x=plan-skip]');put('RC-skip','states='+[...document.querySelectorAll('#pop .occ')].map(o=>o.className.replace('occ ','')).join(',')+'|skips='+db.plans[0].skips.length);
+c17('#pop .occ.skipped [data-x=plan-unskip]');put('RC-unskip','states='+[...document.querySelectorAll('#pop .occ')].map(o=>o.className.replace('occ ','')).join(','));
+c17('#pop .occ.paid [data-x=plan-unpay]');put('RC-unpay','entries='+db.money.length+'|states='+[...document.querySelectorAll('#pop .occ')].map(o=>o.className.replace('occ ','')).join(','));
+c17('#pop [data-x=plan-skipall]');put('RC-skip-overdue','states='+[...document.querySelectorAll('#pop .occ')].map(o=>o.className.replace('occ ','')).join(',')+'|nextShown='+/Next|Fri|Mon|Tue|Wed|Thu|Sat|Sun/.test(txt('#pop .mtot')));
+// pay the coming one early
+c17('#pop .occ.upcoming [data-x=plan-pay]');put('RC-pay-early','entries='+db.money.length+'|due='+(db.money[db.money.length-1]||{}).due+'|isFuture='+((db.money[db.money.length-1]||{}).due>t));
+// automatic plan records itself on the due dates
+$('#pop').close();c17('#money [data-x=plan-new]');setv('#pfname','Auto saver');setv('#pfamt','250');const pd2=$('#pfdate');pd2.value=add(t,-7);pd2.dispatchEvent(new Event('change',{bubbles:true}));
+const ac=$('#pfauto');ac.checked=true;ac.dispatchEvent(new Event('change',{bubbles:true}));put('RC-auto-hint',txt('#pop .muted'));c17('#pop [data-x=pfsave]');await sl(150);
+const au=db.money.filter(e=>e.note==='Auto saver');put('RC-auto-posted','entries='+au.map(e=>e.due===add(t,-7)?'d-7':e.due===t?'today':e.due).join(',')+'|dated on due dates='+au.every(e=>e.date===e.due)+'|toast='+txt('.toast span'));
+autoPostPlans();put('RC-auto-idempotent',db.money.filter(e=>e.note==='Auto saver').length);
+// scoped to an account, and deleting keeps the history
+const before=db.money.length;c17('#money [data-x=mtab][data-v=plans]');
+const pid=db.plans[0].id;$('#money').close();c17('[data-a=settings]');$('#set').close();
+db.plans[0].acc='main';moneyOpen();c17('#money [data-x=mtab][data-v=plans]');
+const delId=db.plans[0].id;moneyAct('plan-del','',delId);await sl(150);c17('#ask button[value="1"]');await sl(300);
+put('RC-delete-keeps-history','plans='+db.plans.length+'|entries='+db.money.length+'|same='+(db.money.length===before));
+$('#money').close();db.money=[];reset();
+}catch(e){put('ERROR17',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', () => seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', () => snap + '</body>');
 const tmp = path.join(www, '_snap.html'); fs.writeFileSync(tmp, page);

@@ -15,4 +15,5 @@ $('#drawer').addEventListener('toggle',e=>{const g=e.target.closest?.('.dgroup')
 $('#drawer').addEventListener('click',e=>{if(e.target===$('#drawer'))$('#drawer').close()});
 
 // Keeps the open tool screens and the header timer chip up to date after any change (called at the end of render()).
-function sheetsRefresh(){timerTick();if($('#timer').open)timerSheet();if($('#money').open)moneyRender()}
+function sheetsRefresh(){timerTick();if($('#timer').open)timerSheet();if($('#money').open)moneyRender();
+ const pp=document.querySelector('#pop [data-plan]');if(pp&&$('#pop').open)planSheet(pp.dataset.plan)}

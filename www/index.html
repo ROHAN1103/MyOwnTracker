@@ -1,17 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Daytrack</title><meta name="theme-color" content="#2B2B2B"><script src="boot.js"></script><style>
 :root{--bg:#0c0d14;--card:#171925;--ink:#f1f2f8;--mute:#898da3;--line:#2c2f42;--acc:#8f8cff;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 12px) 14px 140px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 12px) 14px 140px}
 button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:38px}
 .on{background:var(--acc);border-color:var(--acc);color:#0c0d14}.row{display:flex;gap:8px;align-items:center}.grow{flex:1;min-width:0}small{color:var(--mute)}
 .tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0}.tabs .sel{color:var(--acc);border-color:var(--acc)}
 .card{border:1px solid var(--c);background:var(--card);border-radius:20px;padding:12px;margin:12px 0}
-.ico{width:48px;height:48px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:22px;flex:none}
+.ico{width:48px;height:48px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:20px;flex:none}
 .g{display:grid;gap:4px;margin-top:10px;text-align:center;font-size:11px}.g button{padding:3px 0;min-height:34px;min-width:0;border-radius:8px}
 .g .done{background:var(--c);color:#0c0d14}.now{outline:2px solid var(--ink)}
 .gap{margin-left:69px;border-left:3px dotted var(--acc);padding:28px 24px}
 .circ{width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;flex:none}
 nav{position:fixed;left:14px;right:90px;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);display:flex;padding:6px;gap:4px;background:var(--card);border:1px solid var(--acc);border-radius:40px}nav button{flex:1;border:0;border-radius:30px}
-#add{position:fixed;right:14px;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);width:64px;height:64px;border-radius:20px;font-size:30px}
+#add{position:fixed;right:14px;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 12px);width:64px;height:64px;border-radius:20px;font-size:28px}
 dialog{width:94vw;border:0;border-radius:20px;background:var(--bg);color:var(--ink)}dialog label{display:block;margin:8px 0}dialog :is(input:not([type=checkbox]),select,textarea){width:100%}[hidden]{display:none!important}
 </style><link rel="stylesheet" href="theme.css"></head><body>
 <header class="row"><button id="menubtn" class="icon" data-x="d-menu" aria-label="Menu"></button><h2 class="grow" id="title"></h2><button id="timerchip" class="chip" data-x="d-timer" hidden></button><button data-a="settings" class="icon" aria-label="Settings"></button></header><main id="main"></main>

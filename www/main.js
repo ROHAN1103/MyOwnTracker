@@ -25,6 +25,8 @@ document.oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('#list').innerHTML
 document.onchange=e=>{const x=e.target;
  if(x.id==='week'){db.week=+x.value;save();render();return}
  if(x.id==='xfrom'||x.id==='xto'){xr[x.id==='xfrom'?'from':'to']=x.value;exportSheet();return}
+ if(x.id==='pfdate'){pf.start=x.value;planEditSheet();return}
+ if(x.id==='pfauto'){pf.auto=x.checked;pfRead();planEditSheet();return}
  if(x.id==='currency'){db.currency=x.value;save();render();return}
  if(x.id==='mdate'){mf.date=x.value;moneyRender();return}
  if(x.id==='cardhabits'){cardOpts.habits=x.checked;dayCardSheet(cardDay);return}
@@ -55,7 +57,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-nav]')){e.stopP
 
 // Re-render when the date changes while the app stays open.
 let day=today();
-const newDay=()=>{const t=today();if(t===day)return;if(sel===day)sel=t;day=t;render()};
+const newDay=()=>{const t=today();if(t===day)return;if(sel===day)sel=t;day=t;render();autoPostPlans()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){newDay();scheduleReminders(2000)}});setInterval(newDay,60000);
 
 // ---- startup ----
@@ -66,4 +68,4 @@ const gear=$('[data-a=settings]');gear.className='icon';gear.innerHTML=svg('sett
 function backupNudge(){const age=db.backedUp?(date(today())-date(db.backedUp))/864e5:Infinity,seen=db.nudged?(date(today())-date(db.nudged))/864e5:Infinity;
  if(!P||!db.items.length||age<30||seen<7)return;db.nudged=today();save();
  toast('You have not backed up your data in a while.',{label:'Back up',fn:()=>share('daytrack-backup.json',JSON.stringify(db),true)})}
-load().then(()=>{timerTick();scheduleReminders(1000);setTimeout(backupNudge,2500);firstRun()});
+load().then(()=>{autoPostPlans();timerTick();scheduleReminders(1000);setTimeout(backupNudge,2500);firstRun()});

@@ -474,7 +474,7 @@ test('sanitize: money entries and sessions are validated, a running timer is not
 });
 
 // ---- money ----
-const moneyEntry = (o = {}) => ({ id: 'e' + Math.random().toString(36).slice(2), type: 'out', amt: 100, note: 'Breakfast', cat: 'Food', via: 'Cash', date: '2026-12-16', ts: 1, ...o });
+const moneyEntry = (o = {}) => ({ id: 'e' + Math.random().toString(36).slice(2), acc: 'main', type: 'out', amt: 100, note: 'Breakfast', cat: 'Food', via: 'Cash', date: '2026-12-16', ts: 1, ...o });
 const setMoney = list => { s.ctx.__m = list; run('db.money=__m'); };
 
 test('moneyFmt / parseAmt: Indian grouping for Rs., no stray decimals, forgiving input', () => {
@@ -514,15 +514,6 @@ test('moneyStats: totals, net, breakdowns, per-day amounts, ordering', () => {
   assert.deepEqual(st.list.map(e => e.ts), [9, 7, 5, 1]);                                                        // newest day first, then newest entry
   const empty = JSON.parse(run("JSON.stringify(moneyStats('2027-01-01','2027-01-31'))"));
   assert.equal(empty.out, 0); assert.equal(empty.net, 0); assert.deepEqual(empty.byCat, []); assert.equal(empty.days.length, 31);
-  setMoney([]);
-});
-
-test('moneyNotes: frequent notes with the category and method last used', () => {
-  setMoney([moneyEntry({ note: 'Breakfast', cat: 'Food', via: 'Cash', ts: 1 }), moneyEntry({ note: 'breakfast', cat: 'Food', via: 'UPI', ts: 2 }), moneyEntry({ note: 'Bus', cat: 'Travel', via: 'Cash' }), moneyEntry({ type: 'in', note: 'Salary', cat: 'Salary' })]);
-  const n = JSON.parse(run("JSON.stringify(moneyNotes('out'))"));
-  assert.equal(n[0].n, 2); assert.equal(n[0].note.toLowerCase(), 'breakfast'); assert.equal(n[0].via, 'UPI');    // the later use wins
-  assert.deepEqual(n.map(x => x.note.toLowerCase()), ['breakfast', 'bus']);
-  assert.deepEqual(JSON.parse(run("JSON.stringify(moneyNotes('in'))")).map(x => x.note), ['Salary']);
   setMoney([]);
 });
 
@@ -633,10 +624,10 @@ test('moneyCsv: header, chronological rows, amounts, currency, Excel-friendly en
     moneyEntry({ date: '2026-11-30', amt: 999, ts: 2 }),                                          // outside the range
   ]);
   const csv = run("moneyCsv('2026-12-01','2026-12-31')");
-  assert.ok(csv.startsWith(BOM + 'Date,Type,Category,Note,Method,Amount,Signed amount,Currency' + EOL));
+  assert.ok(csv.startsWith(BOM + 'Date,Type,Account,Category,Note,Method,Amount,Signed amount,Currency' + EOL));
   const lines = csv.slice(1).split(EOL); assert.equal(lines.pop(), '');                              // ends with a line break
-  assert.deepEqual(lines.slice(1), ['2026-12-14,Received,Salary,Salary,Bank,25000.00,25000.00,Rs.', '2026-12-16,Expense,Food,Breakfast,Cash,100.00,-100.00,Rs.', '2026-12-16,Expense,Shopping,Groceries,UPI,1250.50,-1250.50,Rs.']);
-  const none = run("moneyCsv('2027-01-01','2027-01-31')"); assert.equal(none, BOM + 'Date,Type,Category,Note,Method,Amount,Signed amount,Currency' + EOL);   // header only
+  assert.deepEqual(lines.slice(1), ['2026-12-14,Received,Main account,Salary,Salary,Bank,25000.00,25000.00,Rs.', '2026-12-16,Expense,Main account,Food,Breakfast,Cash,100.00,-100.00,Rs.', '2026-12-16,Expense,Main account,Shopping,Groceries,UPI,1250.50,-1250.50,Rs.']);
+  const none = run("moneyCsv('2027-01-01','2027-01-31')"); assert.equal(none, BOM + 'Date,Type,Account,Category,Note,Method,Amount,Signed amount,Currency' + EOL);   // header only
   setMoney([]);
 });
 
@@ -671,4 +662,132 @@ test('exportRanges and exportRangeError', () => {
   assert.equal(run("exportRangeError('2026-01-01','2026-01-31')"), ''); assert.equal(run("exportRangeError('2026-01-01','2026-01-01')"), '');
   assert.match(run("exportRangeError('2026-02-01','2026-01-31')"), /start date/); assert.match(run("exportRangeError('','2026-01-31')"), /both/); assert.match(run("exportRangeError('2026-13-01','2026-01-31')"), /both/);
   assert.equal(run("exportFileName('2026-12-01','2026-12-31')"), 'daytrack-expenses_2026-12-01_to_2026-12-31.csv'); assert.equal(run("exportFileName('2026-12-16','2026-12-16')"), 'daytrack-expenses_2026-12-16.csv');
+});
+
+// ---- accounts and recurring plans in backups ----
+test('sanitize: accounts, plans and entry links are validated; entries fall back to the first account', () => {
+  const t = run('today()');
+  s.ctx.__o = {
+    items: [], lastAcc: 'ghost', moneyAcc: 'ghost',
+    accounts: [{ id: 'bank', name: ' HDFC ', icon: '🏦', open: '1500.555' }, { id: 'bank', name: 'Dup id' }, { name: '', icon: '', open: 'x' }, null],
+    money: [
+      { id: 'm1', type: 'out', amt: 50, date: t, acc: 'bank', rid: 'p1', due: t },
+      { id: 'm2', type: 'out', amt: 20, date: t, acc: 'unknown-account', rid: 'bad id!', due: 'nope' },
+    ],
+    plans: [
+      { id: 'p1', name: ' Savings trust ', type: 'out', amt: 500, cat: 'Savings', via: 'UPI', acc: 'bank', every: '1w', start: t, auto: true, skips: [t, 'bad'] },
+      { name: 'No frequency', type: 'out', amt: 5, every: 'sometimes', start: t }, { name: 'Free', type: 'out', amt: 0, every: '1w', start: t }, { name: 'Bad type', type: 'x', amt: 5, every: '1w', start: t },
+    ],
+  };
+  const r = JSON.parse(run('JSON.stringify(sanitize(__o).data)'));
+  assert.equal(r.accounts.length, 3); assert.equal(r.accounts[0].name, 'HDFC'); assert.equal(r.accounts[0].open, 1500.56);
+  assert.equal(new Set(r.accounts.map(a => a.id)).size, 3); assert.equal(r.accounts[2].name, 'Account'); assert.equal(r.accounts[2].open, 0);
+  assert.equal(r.money[0].acc, 'bank'); assert.equal(r.money[0].rid, 'p1'); assert.equal(r.money[0].due, t);
+  assert.equal(r.money[1].acc, 'bank'); assert.equal(r.money[1].rid, ''); assert.equal(r.money[1].due, '');          // unknown account -> the first one; bad link dropped
+  assert.equal(r.plans.length, 1); assert.equal(r.plans[0].name, 'Savings trust'); assert.equal(r.plans[0].auto, true); assert.deepEqual(r.plans[0].skips, [t]);
+  assert.equal(r.moneyAcc, 'all'); assert.equal(r.lastAcc, 'bank');
+});
+
+test('sanitize: a backup without accounts gets a default one; migrateMoney repairs older saved data', () => {
+  const t = run('today()');
+  s.ctx.__o = { items: [], money: [{ type: 'out', amt: 5, date: t }] };
+  const r = JSON.parse(run('JSON.stringify(sanitize(__o).data)'));
+  assert.equal(r.accounts.length, 1); assert.equal(r.accounts[0].id, 'main'); assert.equal(r.money[0].acc, 'main'); assert.deepEqual(r.plans, []);
+  // old saved data: no accounts field, entries without an account, a selection that no longer exists
+  s.ctx.__old = { money: [{ id: 'a', type: 'out', amt: 5, date: t }, { id: 'b', type: 'out', amt: 6, date: t, acc: 'gone' }], moneyAcc: 'gone', lastAcc: 'gone' };
+  run('db.accounts=undefined;db.plans=undefined;db.money=__old.money;db.moneyAcc=__old.moneyAcc;db.lastAcc=__old.lastAcc;migrateMoney()');
+  assert.equal(run('db.accounts.length'), 1); assert.deepEqual(JSON.parse(run('JSON.stringify(db.money.map(e=>e.acc))')), ['main', 'main']);
+  assert.equal(run('db.moneyAcc'), 'all'); assert.equal(run('db.lastAcc'), 'main'); assert.deepEqual(JSON.parse(run('JSON.stringify(db.plans)')), []);
+  run('db.money=[]');
+});
+
+// ---- accounts ----
+const twoAccounts = () => { s.ctx.__a = [{ id: 'main', name: 'Main account', icon: '💰', open: 1000 }, { id: 'bank', name: 'HDFC', icon: '🏦', open: 0 }]; run("db.accounts=__a;db.moneyAcc='all'"); };
+
+test('accBalance: opening balance plus received minus spent, per account', () => {
+  twoAccounts();
+  setMoney([moneyEntry({ amt: 200 }), moneyEntry({ type: 'in', amt: 5000, acc: 'bank' }), moneyEntry({ amt: 300, acc: 'bank' }), moneyEntry({ type: 'in', amt: 50 })]);
+  assert.equal(run("accBalance('main')"), 850);           // 1000 - 200 + 50
+  assert.equal(run("accBalance('bank')"), 4700);          // 5000 - 300
+  assert.equal(run("accBalance('nope')"), 0);
+  setMoney([]);
+});
+
+test('moneyStats and moneyCsv respect the selected account', () => {
+  twoAccounts();
+  setMoney([moneyEntry({ amt: 200, date: '2026-12-16' }), moneyEntry({ amt: 300, acc: 'bank', date: '2026-12-16' }), moneyEntry({ type: 'in', amt: 5000, acc: 'bank', date: '2026-12-16' })]);
+  const st = acc => JSON.parse(run(`JSON.stringify(moneyStats('2026-12-01','2026-12-31',${JSON.stringify(acc)}))`));
+  assert.equal(st('all').out, 500); assert.equal(st('main').out, 200); assert.equal(st('bank').out, 300); assert.equal(st('bank').in, 5000); assert.equal(st('main').in, 0);
+  run("db.moneyAcc='bank'"); assert.equal(JSON.parse(run("JSON.stringify(moneyStats('2026-12-01','2026-12-31'))")).out, 300);    // the default follows the selection
+  run("db.moneyAcc='all'");
+  const rows = acc => run(`moneyCsv('2026-12-01','2026-12-31',${JSON.stringify(acc)})`).slice(1).split('\r\n').filter(Boolean).slice(1);
+  assert.equal(rows('all').length, 3); assert.equal(rows('bank').length, 2); assert.ok(rows('bank').every(r => r.includes(',HDFC,')));
+  setMoney([]);
+});
+
+test('moneyShort: big amounts are shortened to fit a tile, small ones are left alone', () => {
+  run("db.currency='Rs.'");
+  assert.equal(run('moneyShort(8679)'), 'Rs.8,679'); assert.equal(run('moneyShort(25000)'), 'Rs.25,000'); assert.equal(run('moneyShort(1250.5)'), 'Rs.1,250.50');
+  assert.equal(run('moneyShort(125000)'), 'Rs.1.25L'); assert.equal(run('moneyShort(2345678)'), 'Rs.23.46L'); assert.equal(run('moneyShort(34000000)'), 'Rs.3.4Cr');
+  assert.equal(run('moneyShort(-125000)'), '−Rs.1.25L');
+  for (const n of [0, 5, 99999, 123456.78, 9999999, 1e8, 123456789]) assert.ok(run(`moneyShort(${n})`).length <= 11, 'fits: ' + n);
+  run("db.currency='$'"); assert.equal(run('moneyShort(1234)'), '$1,234'); assert.equal(run('moneyShort(123456789)'), '$123.46M'); run("db.currency='Rs.'");
+});
+
+// ---- recurring payments ----
+const plan = (o = {}) => ({ id: 'p1', name: 'Savings trust', type: 'out', amt: 500, cat: 'Savings', via: 'UPI', acc: 'main', every: '1w', start: '2026-12-01', auto: false, skips: [], ...o });
+const setPlans = list => { s.ctx.__p = list; run('db.plans=__p'); };
+
+test('planDates / planState: occurrences, their states, totals and what to act on next', () => {
+  setMoney([]); setPlans([plan()]);
+  const P = () => s.ctx.__p[0];
+  assert.deepEqual(JSON.parse(run("JSON.stringify(planDates(__p[0],'2026-12-16'))")), ['2026-12-01', '2026-12-08', '2026-12-15']);
+  let st = JSON.parse(run("JSON.stringify(planState(__p[0],'2026-12-16'))"));
+  assert.deepEqual(st.rows.map(r => r.state), ['due', 'due', 'due']); assert.equal(st.overdue.length, 3);
+  assert.deepEqual(st.ahead.map(r => r.date), ['2026-12-22', '2026-12-29', '2027-01-05']); assert.equal(st.target.date, '2026-12-01');   // the oldest unpaid one first
+  // pay the first two, skip the third
+  setMoney([moneyEntry({ rid: 'p1', due: '2026-12-01', amt: 500, date: '2026-12-02' }), moneyEntry({ rid: 'p1', due: '2026-12-08', amt: 500, date: '2026-12-08' })]);
+  P().skips = ['2026-12-15'];
+  st = JSON.parse(run("JSON.stringify(planState(__p[0],'2026-12-16'))"));
+  assert.deepEqual(st.rows.map(r => r.state), ['paid', 'paid', 'skipped']); assert.equal(st.due.length, 0);
+  assert.equal(st.paidCount, 2); assert.equal(st.paidTotal, 1000); assert.equal(st.target.date, '2026-12-22'); assert.equal(st.target.state, 'upcoming');
+  // paying the next one early moves the target on
+  setMoney([...s.ctx.__m, moneyEntry({ rid: 'p1', due: '2026-12-22', amt: 500, date: '2026-12-16' })]);
+  st = JSON.parse(run("JSON.stringify(planState(__p[0],'2026-12-16'))")); assert.equal(st.ahead[0].state, 'paid'); assert.equal(st.target.date, '2026-12-29');
+  // a plan that starts in the future has nothing due yet
+  setPlans([plan({ start: '2026-12-20' })]); st = JSON.parse(run("JSON.stringify(planState(__p[0],'2026-12-16'))"));
+  assert.equal(st.rows.length, 0); assert.equal(st.target.date, '2026-12-20');
+  setMoney([]); setPlans([]);
+});
+
+test('planPay / planSkip / plansAutoPost / plansDue', () => {
+  const t = run('today()'), d = n => run(`add('${t}',${n})`);
+  setMoney([]); setPlans([plan({ start: d(-14), id: 'w' }), plan({ id: 'auto', name: 'Auto saver', auto: true, start: d(-7), every: '1w', amt: 250 }), plan({ id: 'later', start: d(30) })]);
+  const get = id => s.ctx.__p.find(p => p.id === id);
+  s.ctx.__w = get('w');
+  const e = JSON.parse(run(`JSON.stringify(planPay(__w,'${d(-14)}'))`));
+  assert.equal(e.rid, 'w'); assert.equal(e.due, d(-14)); assert.equal(e.date, t); assert.equal(e.amt, 500); assert.equal(e.note, 'Savings trust'); assert.equal(e.acc, 'main');
+  assert.equal(run(`planPay(__w,'${d(-14)}')`), null);                                    // the same occurrence cannot be paid twice
+  run(`planSkip(__w,'${d(-7)}')`); run(`planSkip(__w,'${d(-7)}')`); assert.deepEqual([...get('w').skips], [d(-7)]);
+  assert.equal(run('plansDue().length'), 3);                                              // w: today's; auto: d(-7) and today's (not yet posted)
+  assert.equal(run('plansAutoPost()'), 2);                                                // only the auto plan posts itself, on the due dates
+  const auto = JSON.parse(run("JSON.stringify(db.money.filter(e=>e.rid==='auto').map(e=>[e.due,e.date]))"));
+  assert.deepEqual(auto, [[d(-7), d(-7)], [t, t]]);
+  assert.equal(run('plansAutoPost()'), 0);                                                // running again adds nothing
+  assert.deepEqual(JSON.parse(run('JSON.stringify(plansDue().map(x=>x.plan.id))')), ['w']);
+  run(`planSkipOverdue(__w,'${t}')`); run('db.plans.forEach(p=>planSkipOverdue(p))');
+  assert.equal(run("planState(__w).overdue.length"), 0);
+  setMoney([]); setPlans([]);
+});
+
+test('planState: a month-end plan keeps its rhythm and monthly steps do not drift', () => {
+  setMoney([]); setPlans([plan({ every: '1m', start: '2026-01-31' })]);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(planDates(__p[0],'2026-04-30'))")), ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']);
+  setPlans([]);
+});
+
+test('moneyFmt: negative amounts put the minus before the currency', () => {
+  run("db.currency='Rs.'");
+  assert.equal(run('moneyFmt(-40)'), '−Rs.40'); assert.equal(run('moneyFmt(-1250.5)'), '−Rs.1,250.50'); assert.equal(run('moneyFmt(0)'), 'Rs.0');
+  assert.equal(run('moneyShort(-40)'), '−Rs.40'); assert.equal(run('moneyShort(-125000)'), '−Rs.1.25L');
 });

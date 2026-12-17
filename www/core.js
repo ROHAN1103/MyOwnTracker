@@ -38,7 +38,7 @@ const themeById=id=>THEMES.find(t=>t.id===id);
 const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
 
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[]},broken=false;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main'},broken=false;
 let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
@@ -54,7 +54,7 @@ async function load(){let notice='';
    for(const k of BAK){const b=await readKey(k);if(b&&readable(b)){s=b;break}}
    if(s){notice='Your data was damaged, so it was recovered from an automatic backup.';if(bad)await writeKey(KEY+'.damaged',bad)}   // keep the unreadable copy, never delete it
    else if(bad)throw new Error('unreadable')}
-  if(s){db={...db,...JSON.parse(s)};lastGood=s}}
+  if(s){db={...db,...JSON.parse(s)};migrateMoney();lastGood=s}}
  catch(e){broken=true;alert('Saved data could not be read. It will not be overwritten.')}
  render();if(notice)toast(notice);markLoaded()}
 async function persist(){if(broken)return;
@@ -83,10 +83,11 @@ function cleanItem(r,seen){r=obj(r);const num=(v,d)=>Number.isFinite(+v)&&+v>0?+
   note:r.note===true,slot:r.slot===true,subs:(Array.isArray(r.subs)?r.subs:[]).map(str).filter(Boolean),log,sd}}
 // Money entries (expenses and money received) and timer sessions are validated like items.
 const CURRENCIES=['Rs.','₹','$','€','£','¥'];
-function cleanMoney(r,seen){r=obj(r);const amt=Math.round(+r.amt*100)/100;
+function cleanMoney(r,seen,accIds=new Set(),fallback=''){r=obj(r);const amt=Math.round(+r.amt*100)/100;
  if(!['out','in'].includes(r.type)||!Number.isFinite(amt)||amt<=0||amt>1e9||!DATE.test(r.date)||isNaN(date(r.date)))return null;
  let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
- return {id,type:r.type,amt,note:str(r.note).trim().slice(0,120),cat:str(r.cat).slice(0,30),via:str(r.via).slice(0,30),date:r.date,ts:Number.isFinite(+r.ts)?+r.ts:0}}
+ return {id,type:r.type,amt,note:str(r.note).trim().slice(0,120),cat:str(r.cat).slice(0,30),via:str(r.via).slice(0,30),date:r.date,ts:Number.isFinite(+r.ts)?+r.ts:0,
+  acc:accIds.has(str(r.acc))?str(r.acc):fallback,rid:safeId(str(r.rid))?str(r.rid):'',due:DATE.test(str(r.due))?str(r.due):''}}
 function cleanSession(r,seen){r=obj(r);const ms=Math.round(+r.ms);
  if(!DATE.test(r.date)||isNaN(date(r.date))||!Number.isFinite(ms)||ms<1000||ms>172800000)return null;
  let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
@@ -94,14 +95,17 @@ function cleanSession(r,seen){r=obj(r);const ms=Math.round(+r.ms);
   laps:(Array.isArray(r.laps)?r.laps:[]).map(obj).filter(l=>Number.isFinite(+l.ms)&&+l.ms>=0&&+l.ms<=ms+1000).map(l=>({ms:Math.round(+l.ms),note:str(l.note).trim().slice(0,60)})).sort((a,b)=>a.ms-b.ms).slice(0,200)}}
 function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new Set(),arch=Array.isArray(o.archive)?o.archive:[],fix=l=>l.map(i=>cleanItem(i,seen)).filter(Boolean),
  items=fix(o.items),archive=fix(arch),anchors={},
- moneySeen=new Set(),money=(Array.isArray(o.money)?o.money:[]).map(m=>cleanMoney(m,moneySeen)).filter(Boolean).slice(-20000),
+ moneySeen=new Set(),accSeen=new Set(),accounts=(Array.isArray(o.accounts)?o.accounts:[]).map(a=>cleanAccount(a,accSeen)).filter(Boolean).slice(0,30),
+ accIds=new Set((accounts.length?accounts:(accounts.push({id:'main',name:'Main account',icon:'💰',open:0}),accounts)).map(a=>a.id)),
+ money=(Array.isArray(o.money)?o.money:[]).map(m=>cleanMoney(m,moneySeen,accIds,accounts[0].id)).filter(Boolean).slice(-20000),
+ planSeen=new Set(),plans=(Array.isArray(o.plans)?o.plans:[]).map(p=>cleanPlan(p,planSeen,accIds,accounts[0].id)).filter(Boolean).slice(0,200),
  sessSeen=new Set(),sessions=(Array.isArray(o.sessions)?o.sessions:[]).map(m=>cleanSession(m,sessSeen)).filter(Boolean).slice(-2000);
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
-  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive,money,sessions,timer:null,   // a timer that was running is not restored
+  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items,archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
   currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
 // Fills in anything missing on items loaded from older versions. Runs on every render, so it must stay cheap.
-function repair(){db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
+function repair(){if(!db.accounts?.length||!db.plans)migrateMoney();db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
 
 // ---- schedule logic ----
 // ---- repeating tasks ----
@@ -187,3 +191,21 @@ function habitsToday(t=today()){const l=db.items.filter(i=>i.repeat!=='once'&&(d
 function weekdayRates(i,weeks=12){const t=today(),r=Array.from({length:7},()=>({due:0,done:0}));if(i.repeat==='week')return r;
  for(let k=0;k<weeks*7;k++){const d=add(t,-k);if(d<i.date||!due(i,d))continue;if(done(i,d)){r[dow(d)].due++;r[dow(d)].done++}else if(d!==t)r[dow(d)].due++}return r}
 function totalOf(i){return i.type==='measure'?Object.values(i.log).reduce((s,v)=>s+v,0):Object.keys(i.log).filter(d=>done(i,d)).length}
+
+// ---- accounts and recurring payments: validation and migration ----
+const safeId=s=>/^[\w-]{1,64}$/.test(s);
+function cleanAccount(r,seen){if(!r||typeof r!=='object'||Array.isArray(r))return null;let id=str(r.id);if(!safeId(id)||seen.has(id))id=uid();seen.add(id);
+ const open=Math.round(+r.open*100)/100;
+ return {id,name:str(r.name).trim().slice(0,30)||'Account',icon:str(r.icon).slice(0,4)||'💰',open:Number.isFinite(open)&&Math.abs(open)<=1e9?open:0}}
+function cleanPlan(r,seen,accIds,fallback){r=obj(r);const amt=Math.round(+r.amt*100)/100,name=str(r.name).trim().slice(0,60);
+ if(!name||!['out','in'].includes(r.type)||!Number.isFinite(amt)||amt<=0||amt>1e9||!RECUR.test(str(r.every))||!DATE.test(str(r.start))||isNaN(date(r.start)))return null;
+ let id=str(r.id);if(!safeId(id)||seen.has(id))id=uid();seen.add(id);
+ return {id,name,type:r.type,amt,cat:str(r.cat).slice(0,30),via:str(r.via).slice(0,30),acc:accIds.has(str(r.acc))?str(r.acc):fallback,every:r.every,start:r.start,auto:r.auto===true,
+  skips:(Array.isArray(r.skips)?r.skips:[]).filter(d=>DATE.test(str(d))).slice(-500)}}
+// Makes sure there is at least one account and that every entry, plan and selection points at one that exists.
+function migrateMoney(){if(!Array.isArray(db.accounts)||!db.accounts.length)db.accounts=[{id:'main',name:'Main account',icon:'💰',open:0}];
+ const ids=new Set(db.accounts.map(a=>a.id)),first=db.accounts[0].id;
+ db.money=db.money||[];db.plans=db.plans||[];
+ for(const e of db.money)if(!ids.has(e.acc))e.acc=first;
+ for(const p of db.plans)if(!ids.has(p.acc))p.acc=first;
+ if(db.moneyAcc!=='all'&&!ids.has(db.moneyAcc))db.moneyAcc='all';if(!ids.has(db.lastAcc))db.lastAcc=first}

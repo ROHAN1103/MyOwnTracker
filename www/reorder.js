@@ -1,7 +1,8 @@
 // reorder.js: press and hold a task in the Tasks timeline, then drag it to a new place. Dropping on another day moves it there.
 // (The Move up / Move down buttons in the task menu do the same job without dragging.)
 (function(){
- const HOLD=420,SLOP=9;let p=null,drag=null,raf=0,until=0;
+ const HOLD=380,SLOP=16;   // a finger always drifts a little while it holds: allow 16px before it counts as a scroll or swipe
+ let p=null,drag=null,raf=0,until=0;
  const eligible=w=>!!w&&w.dataset.open==='1'&&tab==='Tasks'&&view==='Timeline';
  const inside=(r,x,y)=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
  document.addEventListener('contextmenu',e=>{if(e.target.closest?.('.swipe'))e.preventDefault()});     // no text-selection menu on a long press
@@ -11,7 +12,9 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){e.stopPropagation();finish(null,true)}},true);
 
  document.addEventListener('pointerdown',e=>{if(drag)return;const w=e.target.closest?.('.swipe');if(!eligible(w)||(e.pointerType==='mouse'&&e.button!==0))return;
-  p={w,x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(begin,HOLD)}});
+  p={w,x:e.clientX,y:e.clientY,id:e.pointerId,timer:0};
+  if(e.target.closest('[data-grip]')){e.preventDefault();begin();return}      // the grip starts a drag at once, no hold needed
+  p.timer=setTimeout(begin,HOLD)});
  document.addEventListener('pointermove',e=>{
   if(drag){if(e.pointerId===drag.id)move(e);return}
   if(p&&e.pointerId===p.id&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>SLOP){clearTimeout(p.timer);p=null}});      // moved too soon: it is a swipe or a scroll
