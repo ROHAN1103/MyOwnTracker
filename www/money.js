@@ -183,7 +183,7 @@ function moneyShort(n){const c=db.currency||'Rs.',v=Math.abs(n),full=moneyFmt(n)
 // ---- recurring payments (for example a weekly payment to a savings trust) ----
 // A plan is {id,name,type,amt,cat,via,acc,every,start,auto,skips}. Each occurrence (start, start+every, ...) is paid, skipped, due
 // (its date has come) or upcoming. A payment is a normal entry that remembers its plan (rid) and which occurrence it settles (due).
-const FREQS=[['1d','Daily'],['1w','Weekly'],['2w','Every 2 weeks'],['1m','Monthly'],['3m','Every 3 months'],['1y','Yearly']];
+const FREQS=[['1d','Daily'],['1w','Weekly'],['1m','Monthly'],['3m','Every 3 months'],['1y','Yearly']];
 const freqText=r=>(FREQS.find(f=>f[0]===r)||[0,recurText(r)])[1];
 function planDates(p,upTo,limit=800){const out=[];for(let k=0;k<limit;k++){const d=k?stepDate(p.start,p.every,k):p.start;if(d>upTo)break;out.push(d)}return out}
 function planState(p,now=today()){

@@ -472,3 +472,11 @@ button.icon[data-a=minus]{border-radius:50%!important}
 .customrow{flex-wrap:wrap}.customrow input{flex:none!important;width:96px!important;min-height:48px!important;font-size:22px!important;text-align:center}.customrow .chips{flex:1;margin:0}
 
 #pop>button.opt .otile .ic{width:22px;height:22px}
+.customrow{flex-wrap:nowrap!important;gap:8px;align-items:center}
+.customrow .cur{flex:none;font-size:16px!important}
+.customrow input{width:72px!important;min-height:44px!important;font-size:20px!important}
+.customrow .chips{flex:1;display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;margin:0!important}
+.customrow .chips button{width:100%;min-width:0;padding:0 4px!important;min-height:44px;font-size:13px!important;white-space:nowrap}
+.customrow{flex-wrap:wrap!important}
+.customrow .chips{flex:1 1 100%!important;order:3}
+.customrow .chips button{font-size:14px!important;padding:0 6px!important;overflow:visible}
