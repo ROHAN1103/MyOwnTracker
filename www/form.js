@@ -83,9 +83,11 @@ function slot(time){open(null,time||'',null);const f=F();dlg.className='planslot
 $('#what').addEventListener('change',()=>{const n=F().what.value==='note';dlg.classList.toggle('notemode',n);F().title.placeholder=n?'What did you do?':'What are you working on?';F().notes.placeholder=n?'Write your note here':'Write a note'});
 form.onsubmit=e=>{const f=F(),o={};for(const k of ['title','icon','color','type','unit','repeat','date','time','cat','dur','remind','list','priority','notes','multi','recur'])o[k]=f[k].value.trim();o.note=f.note.checked;o.avoid=f.avoid.checked&&o.repeat!=='once';o.recurFrom=f.recurfrom.checked&&o.recur?'completion':'';if(o.repeat!=='once'){o.recur='';o.recurFrom=''}o.target=+f.target.value||1;o.times=+f.times.value||1;o.days=[...document.querySelectorAll('[name=wd]:checked')].map(x=>+x.value);o.subs=f.subs.value.split('\n').map(s=>s.trim()).filter(Boolean);
  if(!o.title||(o.repeat==='days'&&!o.days.length)){e.preventDefault();return alert('Add a name and at least one weekday if selected.')}
- if(editing)Object.assign(editing,o);else{const it={id:uid(),log:{},sd:{},...o};db.items.push(it);
+ let saved=editing;
+ if(editing)Object.assign(editing,o);else{const it={id:uid(),log:{},sd:{},...o};db.items.push(it);saved=it;
   if(dlg.classList.contains('planslot')){const w=f.what.value;it.slot=w!=='list';it.note=w==='note'}}
- save();render()};
+ save();render();
+ if(saved&&o.notes)toast('Note saved',{label:'View',ms:5000,fn:()=>noteSheet(saved)})};
 form.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newsub'){e.preventDefault();addSub()}
  if(e.target.id==='editsub'){if(e.key==='Enter'){e.preventDefault();commitSub()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();subEdit=-1;subList()}}});
 form.addEventListener('focusout',e=>{if(e.target.id==='editsub'&&!e.relatedTarget?.closest?.('.sublist'))commitSub()});

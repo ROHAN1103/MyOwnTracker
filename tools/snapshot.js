@@ -843,6 +843,24 @@ db.items=[a1];render();put('AV-head-only-avoid',txt('.todayhead b'));
 db.items=[];db.quits=[{id:'oq',title:'Old quit',mode:'free',start:add(t,-5),slips:{}}];repair();put('AV-migrated','items='+db.items.map(i=>i.title+':'+i.avoid).join(',')+'|quits='+('quits' in db));
 document.querySelectorAll('dialog[open]').forEach(d=>d.close());db.items=keepI;tab='Habits';sub='Today';render();
 }catch(e){put('ERROR24',String(e&&e.stack||e))}
+try{
+// ---------------- the eye on cards with notes ----------------
+const c25=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+const t=today(),keepI=db.items;document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+const mke=(id,o)=>Object.assign({id,title:'E '+id,icon:'i:star',color:'#9B9B9B',type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]},o);
+db.items=[mke('e1',{note:true,notes:'Plain note text'}),mke('e2',{time:'09:00',dur:'30',notes:'Timed task note'}),mke('e3',{notes:'  '}),mke('e4',{})];sel=t;tab='Plan';render();
+const eyes=[...document.querySelectorAll('#main [data-x=viewnote]')].map(b=>b.dataset.id);put('EY-eyes','ids='+eyes.join(',')+'|blankNotesNoEye='+(eyes.indexOf('e3')<0)+'|noNotesNoEye='+(eyes.indexOf('e4')<0));
+c25('#main [data-x=viewnote][data-id=e1]');put('EY-sheet',txt('#pop h2')+'|'+txt('#pop .noteview')+'|edit='+!!document.querySelector('#pop [data-x=edit]'));
+c25('#pop [data-x=edit]');put('EY-edit-opens','dlg='+$('#dlg').open+'|title='+F().title.value);$('#dlg').close();
+// saving a note offers View
+slot('08:00');F().title.value='Journal';c25('#what input[value=note]');F().notes.value='Dear diary';$('#ok').click();await sl(80);
+put('EY-saved-toast',txt('.toast span')+'|action='+txt('.toast button'));c25('.toast button');put('EY-toast-view',txt('#pop h2')+'|'+txt('#pop .noteview'));
+// no toast without a note
+$('#pop').close();document.querySelectorAll('.toast').forEach(x=>x.remove());slot('11:00');F().title.value='No text';$('#ok').click();await sl(60);put('EY-no-toast',!document.querySelector('.toast'));
+// tasks list also has the eye
+db.items=[mke('e5',{notes:'On the task card'})];tab='Tasks';view='Timeline';render();put('EY-task-card',!!document.querySelector('.tcard [data-x=viewnote]'));
+document.querySelectorAll('dialog[open]').forEach(d=>d.close());db.items=keepI;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR25',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', () => seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', () => snap + '</body>');
 // Inline the scripts: errors from external file:// scripts are reported as a bare 'Script error.' with no message.

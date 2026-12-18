@@ -452,3 +452,12 @@ button>.ndot{position:absolute;top:4px;right:5px;width:8px;height:8px;border-rad
 .trow .amt.over{color:var(--bad)}.trow.over .tprog i{background:var(--bad)}.trow.over .tmain small{color:var(--bad)}
 .trow .slipb{min-height:36px;padding:0 12px;white-space:nowrap}.trow .slipb.on{background:color-mix(in srgb,var(--bad) 22%,var(--card));border-color:var(--bad);color:var(--bad)}
 .trow .icon.avoidb{border-color:color-mix(in srgb,var(--bad) 60%,var(--line))}
+
+/* the eye on a card that has a note, and the note reader */
+button.eye{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;min-height:34px;padding:0;margin:0 0 0 4px;border-radius:50%;background:none!important;border:0!important;color:var(--mute);vertical-align:middle}
+button.eye .ic{width:20px;height:20px}
+.noteview{white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;max-height:50vh;overflow:auto;user-select:text;-webkit-user-select:text;text-align:left;font-size:14px;line-height:1.5}
+/* the note dot sits on the corner of the day's border: half outside, half inside */
+button>.ndot{top:-1px!important;right:-1px!important;width:10px!important;height:10px!important}
+
+.trow .slipb,.card .row .slipb{flex:none;min-width:58px;max-width:90px;padding:0 10px}
