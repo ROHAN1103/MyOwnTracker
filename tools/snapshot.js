@@ -861,6 +861,35 @@ $('#pop').close();document.querySelectorAll('.toast').forEach(x=>x.remove());slo
 db.items=[mke('e5',{notes:'On the task card'})];tab='Tasks';view='Timeline';render();put('EY-task-card',!!document.querySelector('.tcard [data-x=viewnote]'));
 document.querySelectorAll('dialog[open]').forEach(d=>d.close());db.items=keepI;tab='Habits';sub='Today';render();
 }catch(e){put('ERROR25',String(e&&e.stack||e))}
+try{
+// ---------------- choice buttons, limit per day, round minus, custom repeat ----------------
+const c26=q=>{const e=document.querySelector(q);if(!e)throw new Error('no '+q);e.click()},sl=ms=>new Promise(r=>setTimeout(r,ms)),txt=q=>(document.querySelector(q)||{}).textContent;
+const t=today(),keepI=db.items;document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.querySelectorAll('.toast').forEach(x=>x.remove());
+tab='Habits';sub='Today';render();c26('#add');
+put('CH-opts',[...document.querySelectorAll('#pop .opt')].map(b=>b.querySelector('b').textContent+':'+b.querySelector('small').textContent+':'+b.style.getPropertyValue('--o')).join(' | ')+'|tiles='+document.querySelectorAll('#pop .otile').length);
+c26('#pop [data-q=kind][data-v=check]');put('CH-aim',[...document.querySelectorAll('#pop .opt b')].map(b=>b.textContent).join(','));
+c26('#pop [data-x=aim][data-v=avoid]');F().title.value='Soda';c26('#form [data-w=next]');
+put('CH-avoid-yesno-goals',[...document.querySelectorAll('#goal [data-g]')].filter(b=>b.dataset.g.length>1).map(b=>b.textContent).join(' | '));
+c26('#goal [data-t7=measure]');put('CH-avoid-measure-goals',[...document.querySelectorAll('#goal [data-g]')].filter(b=>b.dataset.g.length>1).map(b=>b.textContent).join(' | ')+'|atMost='+F().target.closest('label').textContent.trim().slice(0,8));$('#dlg').close();
+// an old habit with a limit per day: switching "avoid" on drops it
+db.items=[{id:'m1',title:'Water',icon:'i:star',color:'#78b0ff',type:'check',multi:'1',repeat:'daily',date:add(t,-3),target:4,log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[]}];render();
+// round minus buttons
+db.items.push({id:'m2',title:'Coffee',icon:'i:star',color:'#78b0ff',type:'measure',repeat:'daily',date:add(t,-3),target:3,unit:'cups',log:{},sd:{},days:[],subs:[],cat:'',skips:[],pauses:[],avoid:true});render();
+const mins=[...document.querySelectorAll('[data-a=minus]')].map(b=>{const r=b.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height)+':'+getComputedStyle(b).borderRadius});put('CH-minus-round',mins.join(','));
+// custom repeat
+db.items=keepI;db.plans=[];db.money=[];moneyOpen();mv.tab='plans';moneyRender();c26('[data-x=plan-new]');
+put('CU-chips',[...document.querySelectorAll('#pop [data-x=pffreq]')].map(b=>b.textContent).join(','));
+c26('#pop [data-x=pffreq][data-v=custom]');put('CU-row','input='+!!$('#pfcn')+'|value='+(($('#pfcn')||{}).value)+'|units='+[...document.querySelectorAll('#pop [data-x=pfcu]')].map(b=>b.textContent).join('/')+'|customSel='+txt('#pop [data-x=pffreq].sel'));
+$('#pfname').value='Phone recharge';$('#pfamt').value='299';$('#pfcn').value='90';$('#pfcn').dispatchEvent(new Event('input',{bubbles:true}));
+$('#pfdate').value=add(t,-90);$('#pfdate').dispatchEvent(new Event('change',{bubbles:true}));
+put('CU-preview',txt('#pop .customrow + p')+'|every='+pf.every+'|start='+pf.start);
+c26('#pop [data-x=pfcu][data-v=w]');put('CU-unit-weeks','every='+pf.every+'|value='+$('#pfcn').value);c26('#pop [data-x=pfcu][data-v=d]');
+c26('#pop [data-x=pfsave]');await sl(80);const p0=db.plans[0];put('CU-saved',p0?('every='+p0.every+'|name='+p0.name):'none');
+put('CU-card-text',txt('.plan .pmain small')+'|next='+txt('.plan .pmain small + small'));
+c26('.plan [data-x=plan-edit]');put('CU-edit-reopens','customSel='+txt('#pop [data-x=pffreq].sel')+'|value='+$('#pfcn').value);
+c26('#pop [data-x=pffreq][data-v="1m"]');put('CU-back-to-standard','sel='+txt('#pop [data-x=pffreq].sel')+'|row='+!!$('#pfcn')+'|every='+pf.every);
+$('#pop').close();document.querySelectorAll('dialog[open]').forEach(d=>d.close());db.plans=[];db.items=keepI;tab='Habits';sub='Today';render();
+}catch(e){put('ERROR26',String(e&&e.stack||e))}
 R.errs=errs;document.getElementById('__out').textContent=JSON.stringify(R)})()</script>`;
 const page = html.replace('<script src="', () => seed + '<script src="').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'').replace('</body>', () => snap + '</body>');
 // Inline the scripts: errors from external file:// scripts are reported as a bare 'Script error.' with no message.

@@ -170,7 +170,7 @@ function repair(){if(db.quits?.length){db.items.push(...migrateQuits(db.quits,[.
 // ---- repeating tasks ----
 // A repeating task is one item that moves to its next date when finished. i.recur is like '1d', '2w', '1m', '1y';
 // i.recurFrom==='completion' counts from the day it is finished instead of the schedule.
-const RECUR=/^([1-9]d{0,2})([dwmy])$/;
+const RECUR=/^([1-9][0-9]{0,2})([dwmy])$/;
 function addMonths(s,n){const d=date(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)}
 function stepDate(s,r,k=1){const [,n,u]=RECUR.exec(r),c=+n*k;return u==='d'?add(s,c):u==='w'?add(s,7*c):addMonths(s,u==='m'?c:12*c)}
 const recurText=r=>{const m=RECUR.exec(r||'');if(!m)return '';const n=+m[1],u={d:'day',w:'week',m:'month',y:'year'}[m[2]];return n===1?'Every '+u:`Every ${n} ${u}s`};

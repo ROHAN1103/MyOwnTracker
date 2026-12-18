@@ -461,3 +461,14 @@ button.eye .ic{width:20px;height:20px}
 button>.ndot{top:-1px!important;right:-1px!important;width:10px!important;height:10px!important}
 
 .trow .slipb,.card .row .slipb{flex:none;min-width:58px;max-width:90px;padding:0 10px}
+
+/* the choice buttons when creating a habit: a coloured tile, then the title with its line of help underneath */
+#pop>button.opt{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px;border-color:color-mix(in srgb,var(--o) 55%,var(--line));background:color-mix(in srgb,var(--o) 13%,var(--card))}
+#pop>button.opt .otile{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;background:var(--o);color:#101010;font-size:20px;font-weight:700}
+#pop>button.opt .otext{display:block;min-width:0}#pop>button.opt .otext b{display:block;font-size:15px;line-height:1.25}#pop>button.opt .otext small{display:block;margin-top:2px;color:var(--mute);font-size:12px;font-weight:400;line-height:1.3}
+/* every minus button is a true circle (the small ones in the Today rows were rounded squares) */
+button.icon[data-a=minus]{border-radius:50%!important}
+/* a custom repeat: "Every [90] days" */
+.customrow{flex-wrap:wrap}.customrow input{flex:none!important;width:96px!important;min-height:48px!important;font-size:22px!important;text-align:center}.customrow .chips{flex:1;margin:0}
+
+#pop>button.opt .otile .ic{width:22px;height:22px}

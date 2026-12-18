@@ -234,18 +234,20 @@ function accDelete(){const a=accById(af.id),other=db.accounts.find(x=>x.id!==af.
 
 // ---- recurring payments: the editor and the tracker ----
 let pf={id:null,name:'',amt:'',init:'0',type:'out',cat:'Savings',via:'UPI',acc:'',every:'1w',start:'',auto:false};
-const pfRead=()=>{pf.name=$('#pfname')?.value??pf.name;pf.amt=$('#pfamt')?.value??pf.amt;pf.init=$('#pfinit')?.value??pf.init};
+const pfRead=()=>{pf.name=$('#pfname')?.value??pf.name;pf.amt=$('#pfamt')?.value??pf.amt;pf.init=$('#pfinit')?.value??pf.init;
+ const cn=$('#pfcn');if(cn){const m=RECUR.exec(pf.every)||[0,'30','d'],n=Math.round(+cn.value);pf.every=(n>=1&&n<=999?n:+m[1])+m[2]}};      // the number in the custom "every ... days" box
 const planWhen=d=>fmt(d,{weekday:'short',day:'numeric',month:'short'});
 function planEditSheet(id){
  if(id!==undefined){const p=id==='new'?null:db.plans.find(x=>x.id===id);
   pf=p?{id:p.id,name:p.name,amt:String(p.amt),init:String(p.init||0),type:p.type,cat:p.cat,via:p.via,acc:p.acc,every:p.every,start:p.start,auto:p.auto}:{id:null,name:'',amt:'',init:'0',type:'out',cat:'Savings',via:'UPI',acc:scope()==='all'?db.lastAcc:scope(),every:'1w',start:today(),auto:false}}
- const out=pf.type==='out',chip=(k,v,on,label)=>`<button type="button" class="chipb${on?' sel':''}" data-x="${k}" data-v="${esc(v)}">${label??esc(v)}</button>`;
+ const out=pf.type==='out',custom=!FREQS.some(f=>f[0]===pf.every)||pf.custom===true,cm=RECUR.exec(pf.every)||[0,'30','d'],chip=(k,v,on,label)=>`<button type="button" class="chipb${on?' sel':''}" data-x="${k}" data-v="${esc(v)}">${label??esc(v)}</button>`;
  pop(`<div class="row"><h2 class="grow">${pf.id?'Edit recurring payment':'New recurring payment'}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div>
   ${pf.type==='in'?`<div class="seg sm" role="group" aria-label="Type"><button data-x="pftype" data-v="out">Expense</button><button data-x="pftype" data-v="in" class="sel">Received</button></div>`:''}
   <input id="pfname" class="full" placeholder="${out?'What is it? e.g. Savings trust':'What is it? e.g. Salary'}" maxlength="60" value="${esc(pf.name)}" aria-label="Name">
   <div class="amtrow"><span class="cur">${esc(db.currency)}</span><input id="pfamt" inputmode="decimal" placeholder="Amount" value="${esc(pf.amt)}" aria-label="Amount"></div>
   <p class="lbl">${out?'Already paid before you started':'Already received before you started'} (optional)</p><div class="amtrow"><span class="cur">${esc(db.currency)}</span><input id="pfinit" inputmode="decimal" placeholder="0" value="${esc(pf.init)}" aria-label="Starting amount"></div>
-  <p class="lbl">How often</p><div class="chips" role="group" aria-label="How often">${FREQS.map(([v,t])=>chip('pffreq',v,pf.every===v,t)).join('')}</div>
+  <p class="lbl">How often</p><div class="chips" role="group" aria-label="How often">${FREQS.map(([v,t])=>chip('pffreq',v,!custom&&pf.every===v,t)).join('')}${chip('pffreq','custom',custom,'Custom')}</div>
+  ${custom?`<div class="amtrow customrow"><span class="cur">Every</span><input id="pfcn" inputmode="numeric" maxlength="3" value="${cm[1]}" aria-label="Number"><div class="chips" role="group" aria-label="Unit">${[['d','days'],['w','weeks'],['m','months']].map(([u,t])=>chip('pfcu',u,cm[2]===u,t)).join('')}</div></div><p class="muted">${DATE.test(pf.start)?`First payment ${planWhen(pf.start)}, then ${planWhen(stepDate(pf.start,pf.every))}.`:''} For example, a 90-day recharge is 90 days.</p>`:''}
   <p class="lbl">First payment</p><input type="hidden" id="pfdate" data-kind="date" value="${pf.start}"><button class="wide" data-x="pfdatepick">${fmt(pf.start,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</button>
 
   <p class="lbl">Category</p><div class="chips" role="group" aria-label="Category">${MONEY_CATS[pf.type].map(c=>chip('pfcat',c,pf.cat===c,'<i class="dot">'+DOT+'</i> '+c)).join('')}</div>
@@ -297,7 +299,8 @@ function moneyAct(x,v,id){const plan=()=>db.plans.find(z=>z.id===id);
   case 'pfcat':pfRead();pf.cat=v;planEditSheet();return true;
   case 'pfvia':pfRead();pf.via=v;planEditSheet();return true;
   case 'pfacc':pfRead();pf.acc=v;planEditSheet();return true;
-  case 'pffreq':pfRead();pf.every=v;planEditSheet();return true;
+  case 'pffreq':pfRead();if(v==='custom'){pf.custom=true;if(FREQS.some(f=>f[0]===pf.every))pf.every='30d'}else{pf.custom=false;pf.every=v}planEditSheet();return true;
+  case 'pfcu':pfRead();pf.every=(RECUR.exec(pf.every)||[0,'30'])[1]+v;pf.custom=true;planEditSheet();return true;
   case 'pfdatepick':pfRead();choose($('#pfdate'));return true;
   case 'pfsave':planSave();return true;
   case 'plan-pay':{const p=plan(),acc=payAcc();if(p)undoable(`${p.name}: ${p.type==='in'?'received':'paid'} ${moneyFmt(p.amt)}${db.accounts.length>1?' · '+accName(acc):''}`,()=>planPay(p,v,today(),acc));return true}
@@ -313,4 +316,4 @@ function moneyAct(x,v,id){const plan=()=>db.plans.find(z=>z.id===id);
   case 'xall':xr.all=v==='1';exportSheet();return true;
  }
  return false}
-document.addEventListener('input',e=>{if(e.target.id==='afname'||e.target.id==='afopen')afRead();if(e.target.id==='pfname'||e.target.id==='pfamt'||e.target.id==='pfinit')pfRead()});
+document.addEventListener('input',e=>{if(e.target.id==='afname'||e.target.id==='afopen')afRead();if(e.target.id==='pfname'||e.target.id==='pfamt'||e.target.id==='pfinit'||e.target.id==='pfcn')pfRead()});

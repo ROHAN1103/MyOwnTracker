@@ -27,9 +27,10 @@ EMOJI.push(...'🚬 🍔 🍟 🍕 🍺 🍷 🍬 🍩 🍫 🥤 🎮 📺 📱 
 
 // ---- creating a habit: Yes / No or Measurable, then Build or Avoid ----
 let newKind='check';
-function habitChooser(){pop(`<h2>New habit</h2><button data-q="kind" data-v="check">✓ Yes / No<br><small>Tick it off each day</small></button><button data-q="kind" data-v="measure">▥ Measurable<br><small>Track numbers, pages or time</small></button><button data-x="close" class="btn-cancel">Cancel</button>`)}
+const opt=(attrs,color,mark,title,sub)=>`<button class="opt" ${attrs} style="--o:${color}"><span class="otile" aria-hidden="true">${mark}</span><span class="otext"><b>${title}</b><small>${sub}</small></span></button>`;
+function habitChooser(){pop(`<h2>New habit</h2>${opt('data-q="kind" data-v="check"','#57c278',svg('check'),'Yes / No','Tick it off each day')}${opt('data-q="kind" data-v="measure"','#4aa3f0',svg('bar_chart'),'Measurable','Track numbers, pages or time')}<button data-x="close" class="btn-cancel">Cancel</button>`)}
 function aimSheet(kind){newKind=kind;
- pop(`<h2>What is your aim?</h2><button data-x="aim" data-v="build">＋ Build it<br><small>Do it regularly and keep the streak</small></button><button data-x="aim" data-v="avoid">⊘ Avoid it<br><small>Quit it, or keep it to a minimum</small></button><button data-x="close" class="btn-cancel">Cancel</button>`)}
+ pop(`<h2>What is your aim?</h2>${opt('data-x="aim" data-v="build"','#57c278',svg('add'),'Build it','Do it regularly and keep the streak')}${opt('data-x="aim" data-v="avoid"','#e8708f',svg('block'),'Avoid it','Quit it, or keep it to a minimum')}<button data-x="close" class="btn-cancel">Cancel</button>`)}
 
 // ---- craving: a five-minute wait ----
 const CRAVING_MS=5*60*1000;let qTimer=0;const stopQTimer=()=>{clearInterval(qTimer);qTimer=0};

@@ -933,3 +933,12 @@ test('upcoming: an avoid habit still gets its reminder while it is on track', ()
   assert.equal(n.length, 2); assert.equal(n[0][1], 'Check in: how is it going?'); assert.equal(n[0][2], null);
   run('db.items=[]');
 });
+
+test('custom repeat: every N days follows the date, not the calendar month', () => {
+  run("db.money=[];db.plans=[{id:'r',name:'Recharge',type:'out',amt:299,init:0,cat:'Bills',via:'UPI',acc:'main',every:'90d',start:'2026-09-18',auto:false,skips:[]}]");
+  assert.deepEqual(JSON.parse(run("JSON.stringify(planDates(db.plans[0],'2027-03-31'))")), ['2026-09-18', '2026-12-17', '2027-03-17']);   // 90 days, not "3 months" (Dec 18)
+  assert.equal(run("freqText('90d')"), 'Every 90 days'); assert.equal(run("freqText('1m')"), 'Monthly');
+  assert.equal(run("sanitize({items:[],plans:[{id:'r',name:'Recharge',type:'out',amt:299,every:'90d',start:'2026-09-18'}]}).data.plans.length"), 1);
+  assert.equal(run("sanitize({items:[],plans:[{id:'r',name:'x',type:'out',amt:299,every:'1000d',start:'2026-09-18'}]}).data.plans.length"), 0);
+  run('db.plans=[]');
+});

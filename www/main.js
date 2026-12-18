@@ -25,6 +25,7 @@ document.oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('#list').innerHTML
 document.onchange=e=>{const x=e.target;
  if(x.id==='week'){db.week=+x.value;save();render();return}
  if(x.id==='xfrom'||x.id==='xto'){xr[x.id==='xfrom'?'from':'to']=x.value;exportSheet();return}
+ if(x.id==='pfcn'){pfRead();planEditSheet();return}
  if(x.id==='pfdate'){pf.start=x.value;planEditSheet();return}
  if(x.id==='pfauto'){pf.auto=x.checked;pfRead();planEditSheet();return}
  if(x.id==='currency'){db.currency=x.value;save();render();return}
@@ -32,7 +33,8 @@ document.onchange=e=>{const x=e.target;
  if(x.id==='cardhabits'){cardOpts.habits=x.checked;dayCardSheet(cardDay);return}
  if(x.id==='swipeR'||x.id==='swipeL'){db[x.id]=x.value;save();render();return}
  if(x.id==='mbdate'){const i=db.items.find(z=>z.id===x.dataset.id);if(!i)return;const err=moveBackError(i,x.value);if(err)return alert(err);$('#pop').close();return undoable('Moved back to '+fmt(x.value),()=>rescheduleTo(i,x.value))}
- if(x.form?.id==='form'){sync();if(x.name==='avoid'&&wizard&&step===1)goal();return}
+ if(x.form?.id==='form'){if(x.name==='avoid'&&x.checked&&F().type.value!=='measure')F().multi.value='';   // a limit per day is what Measurable is for
+  sync();if(x.name==='avoid'&&wizard&&step===1)goal();return}
  if(x.id==='jump'&&x.value){sel=x.value;render()}
  if(['start','wake','sleep'].includes(x.id)&&x.value){db[x.id]=x.value;save();render()}
  if(x.id==='restore'&&x.files[0])x.files[0].text().then(async s=>{const {data,skipped}=sanitize(JSON.parse(s));if(!await ask('Replace all data?',`This backup has ${data.items.length} items. Your current data will be replaced.`,'Replace',true))return;const prev=JSON.stringify(db),keepLock=db.lock;db=data;if(!db.lock)db.lock=keepLock;broken=false;save();theme();render();toast(skipped?`Restored. Skipped ${skipped} invalid item${skipped>1?'s':''}.`:'Backup restored',{label:'Undo',fn:()=>{db=JSON.parse(prev);save();theme();render()}})}).catch(()=>alert('Not a Daytrack backup.'))};
