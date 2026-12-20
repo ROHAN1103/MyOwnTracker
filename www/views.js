@@ -73,8 +73,15 @@ const noteDays=()=>new Set(db.items.filter(i=>i.repeat==='once'&&(i.note||(i.not
 function plan(){const l=db.items.filter(i=>due(i,sel)),nd=noteDays(),now=new Date(),nm=now.getHours()*60+now.getMinutes();
  const nodes=[{time:db.wake,icon:'i:alarm',title:'Wake up',a:'wake'},...l.filter(i=>i.time),{time:db.sleep,icon:'i:dark_mode',title:'Wind down',a:'sleep'}].sort((a,b)=>pos(a)-pos(b));
  let end=null,marked=sel!==today(),h='';const mark=()=>{marked=true;return `<div class="nowline">${clock(nm)}</div>`};
- for(const i of nodes){const s=pos(i),len=+i.dur||0;if(!marked&&nm<s)h+=mark();
+ // Items that overlap in time are grouped and drawn side by side; wake up / wind down always stand alone.
+ const groups=[];for(const i of nodes){const s=pos(i),g=groups[groups.length-1];
+  if(g&&!i.a&&!g.a&&(s<g.end||s===g.start)){g.items.push(i);g.end=Math.max(g.end,s+(+i.dur||0))}else groups.push({a:!!i.a,items:[i],start:s,end:s+(+i.dur||0)})}
+ const cell=(i,G)=>{const len=+i.dur||0,s=pos(i),own=tint(i),top=Math.min(80,Math.round((s-G.start)*.8)),hgt=100+Math.min(len,360)*.8;   // length and start show in the card: longer = taller, later = lower
+  return `<div class="slot scell" style="${own?tintStyle(i)+';':''}min-height:${Math.round(hgt)}px;margin-top:${top}px"><span class="pill${own?' tint':''}">${glyph(i.icon)}</span><div data-x="menu" data-id="${i.id}"><small>${i.time}${len?' – '+clock(s+len):''}</small><br><b>${esc(i.title)}</b>${eye(i)}</div>${i.note?'':tick(i,sel)}</div>`};
+ for(const G of groups){const s=G.start;if(!marked&&nm<s)h+=mark();
   if(end!==null){const g=s-end;h+=`<div class="free"><small>${g<0?'Overlaps the item above':g?'◷ '+length(g)+' gap':''}</small>${g>=30?`<div class="row"><button data-a="new" data-t="${clock(end)}">+ Plan this slot</button><button data-x="tasks" aria-label="Open tasks">☑</button></div>`:''}</div>`}
+  if(G.items.length>1){h+=`<div class="slotgrp"><small><span>${G.items[0].time}</span><span>${clock(G.end)}</span></small><div class="side">${G.items.map(i=>cell(i,G)).join('')}</div></div>`;end=Math.max(end??0,G.end);continue}
+  const i=G.items[0],len=+i.dur||0;
   const k=sel+i.a,own=!i.a&&tint(i);
   h+=`<div class="slot"${own?` style="${tintStyle(i)}"`:''}><small><span>${i.time}</span>${len?`<span>${clock(s+len)}</span>`:''}</small><span class="pill${own?' tint':''}" style="min-height:${56+Math.min(len,240)*.6}px">${glyph(i.icon)}</span><div ${i.a?'':`data-x="menu" data-id="${i.id}"`}>${len?`<small>${i.time} – ${clock(s+len)} · ${length(len)}</small><br>`:''}<b>${esc(i.title)}</b>${i.a?'':eye(i)}</div>${i.a?`<button class="circ ${db.anchors[k]?'on':''}" data-a="anchor" data-v="${k}" aria-label="Done">${db.anchors[k]?'✓':''}</button>`:i.note?'<span></span>':tick(i,sel)}</div>`;end=Math.max(end??0,s+len)}
  if(!marked)h+=mark();const rest=l.filter(i=>!i.time);

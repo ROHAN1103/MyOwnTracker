@@ -7,6 +7,7 @@ const seedSrc = fs.readFileSync(path.join(__dirname, 'snapshot.js'), 'utf8').mat
 const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
 const scenes = {
   habits_today: "tab='Habits';sub='Today';render()", habits_folded: "tab='Habits';sub='Weekly';db.items.forEach(i=>i.fold=true);render()", habits_measure: "tab='Habits';sub='Measure';render()", habits_tick: "tab='Habits';sub='Tick';render()", habits_weekly: "tab='Habits';sub='Weekly';render()",
+  plan_overlap: "tab='Plan';const t=today(),mk=(id,title,time,dur,icon,color)=>({id,title,icon,color,type:'check',repeat:'once',date:t,target:1,log:{},sd:{},days:[],subs:[],time,dur,notes:''});db.items.push(mk('o1','Kite','15:00',60,'i:star','#7ed6a0'),mk('o2','Boat','15:00',45,'i:star','#f47c7c'),mk('o3','Call','15:30',30,'i:star','#7aa7f0'),mk('o4','Gym','18:00',60,'i:star','#c79af0'));render()",
   plan: "tab='Plan';render()", tasks: "tab='Tasks';view='Timeline';render()", tasks_all: "tab='Tasks';view='All tasks';render()",
   form_task: "tab='Tasks';render();open(null)", form_habit: "tab='Habits';render();open(null)", settings: "render();$('#set').showModal();enhance()",
   keypad: "render();keypad('check','Expenses are locked','Enter your passcode',()=>0);kp.buf='12';kpDraw()",
