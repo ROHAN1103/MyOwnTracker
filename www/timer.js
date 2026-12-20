@@ -28,6 +28,9 @@ const weekMs=anchor=>{const f=monday(anchor),l=add(f,6);return sumMs(db.sessions
 const timerRecent=(limit=6)=>[...new Set([...db.sessions].sort((a,b)=>b.end-a.end).slice(0,100).map(s=>s.label))].slice(0,limit);
 // 5:09 or 1:05:09 for the big display; 1h 05m / 5m / 9s for summaries.
 const clockText=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return (h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(x).padStart(2,'0')};
+// The same with milliseconds, for the big display and the laps: 5:09.042
+const msPart=ms=>String(Math.floor(ms)%1000).padStart(3,'0'),clockMs=ms=>clockText(ms)+'.'+msPart(ms);
+const bigClock=ms=>clockText(ms)+'<small class="ms">.'+msPart(ms)+'</small>';
 const durText=ms=>{const s=Math.round(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?`${h}h ${String(m).padStart(2,'0')}m`:m?`${m}m`:`${s}s`};
 
 // ---- screen ----
@@ -35,7 +38,7 @@ document.body.insertAdjacentHTML('beforeend','<dialog id="timer" aria-label="Tim
 let tLabel='',tTask='',tMark='';
 // One row per lap, newest first: number, optional note, the split since the previous lap, and the total at that lap.
 const lapHtml=laps=>{const rows=lapSplits(laps),{fast,slow}=lapRange(rows);
- return [...rows].reverse().map(r=>`<div class="lap"><span class="n">#${r.n}</span><span class="grow">${esc(r.note)}${r.n-1===fast?' <em>fastest</em>':''}${r.n-1===slow?' <em>slowest</em>':''}</span><b>+${clockText(r.split)}</b><small>${clockText(r.ms)}</small></div>`).join('')};
+ return [...rows].reverse().map(r=>`<div class="lap"><span class="n">#${r.n}</span><span class="grow">${esc(r.note)}${r.n-1===fast?' <em>fastest</em>':''}${r.n-1===slow?' <em>slowest</em>':''}</span><b>+${clockMs(r.split)}</b><small>${clockMs(r.ms)}</small></div>`).join('')};
 function timerSheet(){const t=db.timer,d=$('#timer'),keep=d.scrollTop,tdy=today(),todays=sessionsOn(tdy),task=t?.taskId?db.items.find(i=>i.id===t.taskId):null;
  const open=db.items.filter(i=>i.repeat==='once'&&!i.note&&due(i,tdy)&&!done(i,tdy)).slice(0,4);
  const chip=(label,id,ic)=>`<button type="button" class="chipb${label===tLabel&&id===tTask?' sel':''}" data-x="tpick" data-v="${esc(label)}" data-id="${id}">${ic?`<span class="ci">${glyph(ic)}</span>`:''}${esc(label)}</button>`;
@@ -50,14 +53,18 @@ function timerSheet(){const t=db.timer,d=$('#timer'),keep=d.scrollTop,tdy=today(
   <button class="btn-delete wide" data-x="tdiscard">${svg('delete')}Discard</button>`;
  const fmtT=ms=>{const x=new Date(ms);return two(x.getHours())+':'+two(x.getMinutes())};
  redraw(d,`<div class="row"><h2 class="grow">Timer</h2><button data-x="close-timer" class="icon sm" aria-label="Close">${svg('close')}</button></div>
-  <div class="tdisplay" id="tdisplay" aria-live="off">${clockText(timerMs(t))}</div>${t?running:idle}
+  <div class="tdisplay" id="tdisplay" aria-live="off">${bigClock(timerMs(t))}</div>${t?running:idle}
   <div class="tstats"><div><b>${durText(sumMs(todays))}</b><small>today</small></div><div><b>${durText(weekMs(tdy))}</b><small>this week</small></div></div>
   ${todays.length?`<h3 class="sechead">Today</h3>${todays.map(s=>`<div class="srow2"><span class="grow"><b>${esc(s.label)}</b><small>${s.end?'until '+fmtT(s.end):''}${s.laps?.length?` · ${s.laps.length} lap${s.laps.length>1?'s':''}`:''}</small></span><b>${durText(s.ms)}</b><button class="icon sm ghost" data-x="tdel" data-v="${s.id}" aria-label="Delete session">${svg('close')}</button></div>${s.laps?.length?`<details class="slaps"><summary>Laps</summary><div class="laps">${lapHtml(s.laps)}</div></details>`:''}`).join('')}`:'<p class="muted">Finished timers appear here.</p>'}`);
  if(!d.open)d.showModal();d.scrollTop=keep;timerTick()}
 // Updates the big display and the header chip once a second (only text changes, so typing is never interrupted).
 function timerTick(){const t=db.timer,chip=$('#timerchip');if(chip){chip.hidden=!t;if(t){chip.textContent='⏱ '+clockText(timerMs(t))+(t.running?'':' ⏸');chip.setAttribute('aria-label','Timer '+(t.running?'running':'paused')+', '+clockText(timerMs(t)))}}
- const el=$('#tdisplay');if(el&&$('#timer').open)el.textContent=clockText(timerMs(t))}
+ const el=$('#tdisplay');if(el&&$('#timer').open)el.innerHTML=bigClock(timerMs(t))}
 setInterval(timerTick,1000);
+// While the timer sheet is open and running, the display redraws every frame so the milliseconds move.
+function msLoop(){const t=db.timer,el=$('#tdisplay');if(t?.running&&el&&$('#timer').open){el.innerHTML=bigClock(timerMs(t));requestAnimationFrame(msLoop)}else msOn=false}
+let msOn=false;
+new MutationObserver(()=>{if(!msOn&&$('#timer').open&&db.timer?.running){msOn=true;requestAnimationFrame(msLoop)}}).observe($('#timer'),{childList:true,attributes:true,subtree:true});
 document.addEventListener('input',e=>{if(e.target.id==='tlabel'){tLabel=e.target.value;tTask=''}if(e.target.id==='tmark')tMark=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tlabel'){e.preventDefault();$('#timer [data-x=tstart]')?.click()}
  if(e.key==='Enter'&&e.target.id==='tmark'){e.preventDefault();$('#timer [data-x=tlap]')?.click()}});

@@ -942,3 +942,10 @@ test('custom repeat: every N days follows the date, not the calendar month', () 
   assert.equal(run("sanitize({items:[],plans:[{id:'r',name:'x',type:'out',amt:299,every:'1000d',start:'2026-09-18'}]}).data.plans.length"), 0);
   run('db.plans=[]');
 });
+
+test('streak wording is singular for one', () => {
+  assert.equal(run("unitName({n:1,unit:'days'})"), 'day');
+  assert.equal(run("unitName({n:1,unit:'weeks'})"), 'week');
+  assert.equal(run("unitName({n:2,unit:'days'})"), 'days');
+  assert.equal(run("unitName({n:0,unit:'days'})"), 'days');
+});

@@ -56,7 +56,7 @@ function insight(i){const r=weekdayRates(i).map((x,k)=>({k,n:x.due,p:x.due?Math.
  return hi.p-lo.p<20?'':`<p class="insight">Strongest on <b>${dn(hi.k)}</b> (${hi.p}%), weakest on <b>${dn(lo.k)}</b> (${lo.p}%).</p>`}
 function statsSheet(i){const cur=streakOf(i),best=bestStreak(i),bars=weekTotals(i,12),max=Math.max(...bars,1),tot=totalOf(i),m=i.type==='measure';
  const stat=(n,l)=>`<div><b>${n}</b><small>${l}</small></div>`,fmtN=n=>+n.toFixed(1);
- pop(`<div class="row"><h2 class="grow">${esc(i.title)}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><div class="stats" style="--c:${esc(i.color)}">${stat(cur.n+' '+cur.unit,'current streak')}${stat(best.n+' '+best.unit,'best streak')}${stat(rate(i,30)+'%',i.repeat==='week'?'last 4 weeks':'last 30 days')}${stat(fmtN(tot)+(m&&i.unit?' '+esc(i.unit):''),m?'total logged':'times done')}</div>${insight(i)}<small>${m?'Amount per week':'Days done per week'}, last 12 weeks</small><div class="bars" style="--c:${esc(i.color)}">${bars.map((v,k)=>`<span title="${fmtN(v)}" class="${k===11?'now':''}" style="--h:${Math.round(v/max*100)}%"></span>`).join('')}</div>`)}
+ pop(`<div class="row"><h2 class="grow">${esc(i.title)}</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><div class="stats" style="--c:${esc(i.color)}">${stat(cur.n+' '+unitName(cur),'current streak')}${stat(best.n+' '+unitName(best),'best streak')}${stat(rate(i,30)+'%',i.repeat==='week'?'last 4 weeks':'last 30 days')}${stat(fmtN(tot)+(m&&i.unit?' '+esc(i.unit):''),m?'total logged':'times done')}</div>${insight(i)}<small>${m?'Amount per week':'Days done per week'}, last 12 weeks</small><div class="bars" style="--c:${esc(i.color)}">${bars.map((v,k)=>`<span title="${fmtN(v)}" class="${k===11?'now':''}" style="--h:${Math.round(v/max*100)}%"></span>`).join('')}</div>`)}
 
 // ---- time sheet (start and end wheels) ----
 let S=420,E=480;const cols=()=>[...document.querySelectorAll('.wheel')];
@@ -174,7 +174,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
  if(x==='archived'){$('#set').close();return pop(`<h3>Archived</h3>${db.archive.map(z=>`<button data-x="restore" data-id="${z.id}">Restore ${esc(z.title)}</button>`).join('')||'<p>Nothing archived.</p>'}<button data-x="close" class="btn-cancel">Close</button>`)}
  if(x==='restore')return end('Restored',()=>{const z=db.archive.find(q=>q.id===id);db.items.push(z);db.archive=db.archive.filter(q=>q!==z)});
  if(x==='plus'){$('#amt').value=+$('#amt').value+ +v;return}
- if(x==='log'){const n=+$('#amt').value;if(!(n>=0))return;i.log[d]=n;if(isRecurring(i)&&done(i,d))advance(i);done_();return celebrate()}
+ if(x==='log'){const n=+$('#amt').value;if(!(n>=0))return;i.log[d]=n;if(n>0&&!i.avoid&&i.repeat!=='once'&&d<i.date)i.date=d;if(isRecurring(i)&&done(i,d))advance(i);done_();return celebrate()}
  if(x==='time')return timeSheet();
  if(x==='dur'){E=(S+ +v)%1440;place();return wheelHead()}
  if(x==='timeok'||x==='timeclear'){const f=F(),on=x==='timeok';f.time.value=on?clock(S):'';f.dur.value=on?(E-S+1440)%1440||'':'';$('#wheel').close();timeText()}

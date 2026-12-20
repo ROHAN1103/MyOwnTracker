@@ -8,7 +8,7 @@ const TEMPLATES=[
  {title:'Journal',icon:'i:edit',color:'#f47c7c',detail:'Once a day',type:'check',repeat:'daily'},
  {title:'Sleep on time',icon:'i:bed',color:'#66d9e0',detail:'Once a day',type:'check',repeat:'daily'},
 ];
-function templatesSheet(){pop(`<div class="row"><h2 class="grow">Start with a few habits</h2><button data-x="close" aria-label="Close">${svg('close')}</button></div><p><small>Tick the ones you want. You can change or delete them later.</small></p>
+function templatesSheet(){pop(`<div class="row"><h2 class="grow">Start with a few habits</h2><button data-x="close" class="icon sm" aria-label="Close">${svg('close')}</button></div><p><small>Tick the ones you want. You can change or delete them later.</small></p>
  <div class="tpl">${TEMPLATES.map((t,k)=>`<label class="row" style="--c:${t.color}"><input type="checkbox" name="tpl" value="${k}"><span class="ico tint">${glyph(t.icon)}</span><span class="grow"><b>${esc(t.title)}</b><br><small>${esc(t.detail)}</small></span></label>`).join('')}</div>
  <div class="foot"><button class="btn-save" data-x="addtemplates">${svg('check')}Add selected</button><button data-x="close">Not now</button></div>`)}
 function addTemplates(){const picked=[...document.querySelectorAll('#pop [name=tpl]:checked')].map(x=>TEMPLATES[+x.value]);

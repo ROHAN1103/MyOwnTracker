@@ -63,7 +63,7 @@ const only = process.argv[4];
 for (const [name, code] of Object.entries(scenes)) {
   if (only && name !== only) continue;
   const page = html.replace('<script src="', seedSrc.replace(/^/, '') + '<script src="').replace('</body>',
-    `<style>*{animation:none!important;transition:none!important}</style><script>try{db.theme='${theme}';${code}}catch(e){document.body.insertAdjacentHTML('afterbegin','<pre style="color:red">'+e+'</pre>')}</script></body>`);
+    `<style>*{animation:none!important;transition:none!important}</style><script>try{db.theme='${theme}';${code}}catch(e){document.querySelector('dialog[open]').insertAdjacentHTML('afterbegin','<pre style="color:red">'+e+'</pre>')}</script></body>`);
   const tmp = path.join(www, `_shot_${name}.html`), wrap = path.join(www, `_wrap_${name}.html`); fs.writeFileSync(tmp, page);
   fs.writeFileSync(wrap, `<!doctype html><body style="margin:0;background:#555"><iframe src="_shot_${name}.html" style="width:412px;height:915px;border:0;display:block"></iframe></body>`);
   try {

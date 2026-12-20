@@ -232,7 +232,8 @@ function due(i,d){if(i.repeat==='once')return i.date===d;if(d<i.date)return fals
 function streakOf(i){let n=0,d=today();if(i.repeat==='week'){d=monday(d);if(count(i,d)<i.times)d=add(d,-7);
   while(d>=monday(i.date)){if(count(i,d)>=i.times)n++;else if(!weekPaused(i,d))break;d=add(d,-7)}return {n,unit:'weeks'}}
  if(!done(i,d)&&!i.avoid)d=add(d,-1);while(d>=i.date){if(due(i,d)){if(!done(i,d))break;n++}d=add(d,-1)}return {n,unit:'days'}}
-const streak=i=>{const s=streakOf(i);return s.n+' '+s.unit};
+const unitName=s=>s.n===1?s.unit.slice(0,-1):s.unit;   // 1 day, 2 days
+const streak=i=>{const s=streakOf(i);return s.n+' '+unitName(s)};
 
 // ---- stats (computed on demand for the stats sheet) ----
 // Longest run so far. Today never breaks a run while it is still pending.

@@ -8,11 +8,11 @@ const tint=i=>custom(i.color),tintStyle=i=>tint(i)?`--c: ${i.color} !important;`
 
 // ---- habits to avoid: the controls count what happened (a slip, or how many), see core.js ----
 const avoidCtl=(i,t)=>{const x=val(i,t);
- return i.type==='measure'||i.multi?`<button data-a="minus" ${at(i,t)} class="icon sm" aria-label="Remove one"${x?'':' disabled'}>${svg('remove')}</button><span class="amt${x>i.target?' over':''}">${+x.toFixed(1)}<small>/${i.target}</small></span><button data-a="plus" ${at(i,t)} class="icon tickb avoidb" aria-label="Add one: ${esc(i.title)}">${svg('add')}</button>`
+ return i.type==='measure'||i.multi?`<button data-a="minus" ${at(i,t)} class="icon tickb avoidb" aria-label="Remove one"${x?'':' disabled'}>${svg('remove')}</button><button data-a="plus" ${at(i,t)} class="icon tickb avoidb" aria-label="Add one: ${esc(i.title)}">${svg('add')}</button>`
   :`<button data-a="tick" ${at(i,t)} class="sm slipb${x?' on':''}" aria-pressed="${x>0}" aria-label="${x?'Undo the slip':'I slipped'}: ${esc(i.title)}">${x?'Undo':'Slip'}</button>`};
 function avoidInfo(i,t){const x=val(i,t),sk=streakOf(i),lim=i.type==='measure'||i.multi,u=i.unit?' '+i.unit:'',p=[];
- if(lim)p.push(x>i.target?`Over: ${+x.toFixed(1)} of ${i.target}${u}`:`${+x.toFixed(1)} of ${i.target}${u} today`);else p.push(x?'Slipped today':'Clean so far today');
- if(i.repeat==='week')p.push(`${count(i,t)}/${i.times} clean days this week`);else if(sk.n)p.push(`${sk.n} ${sk.n===1?sk.unit.replace(/s$/,''):sk.unit} ${lim?'on track':'clean'}`);return p.join(' · ')}
+ if(lim)p.push(x>i.target?`Over: ${+x.toFixed(1)} of ${i.target}${u}`:`${+x.toFixed(1)} of ${i.target}${u} today`);else if(x)p.push('Slipped today');
+ if(i.repeat==='week')p.push(`${count(i,t)}/${i.times} clean days this week`);else if(sk.n)p.push(`${sk.n} ${unitName(sk)} ${lim?'on track':'clean'}`);return p.join(' · ')}
 
 // ---- Habits ----
 const unit8=(i,n)=>`${+n.toFixed(1)}<i>${esc(i.unit)}</i>`,cellVal=(i,n)=>n?unit8(i,n):'<span class="zero">–</span>';
@@ -23,7 +23,7 @@ function cell(i,d,text){if(d>today())return '<span class="e"></span>';const m=i.
 const weekInfo=(i,t)=>` · ${count(i,t)}/${i.repeat==='week'?i.times:i.repeat==='days'?i.days.length:7} this week`;
 // Thin progress bar for today: share of the target reached (done or not for yes/no habits).
 const progBar=(i,t)=>{const r=i.type==='measure'||i.multi?Math.min(1,val(i,t)/i.target):done(i,t)?1:0;return `<div class="tprog" aria-hidden="true"><i style="width:${Math.round(r*100)}%"></i></div>`};
-function habit(i){const t=today(),m=i.type==='measure',mon=monday(t),days=W.map((_,k)=>fmt(add(mon,k),{weekday:'short'}));const sk=streakOf(i);let ctl='',body,info=sk.n?`🔥 ${sk.n} ${sk.unit}`:'No streak yet';
+function habit(i){const t=today(),m=i.type==='measure',mon=monday(t),days=W.map((_,k)=>fmt(add(mon,k),{weekday:'short'}));const sk=streakOf(i);let ctl='',body,info=sk.n?`🔥 ${sk.n} ${unitName(sk)}`:'No streak yet';
  if(sub!=='Weekly'||i.fold)ctl=i.avoid?avoidCtl(i,t):m?`<button data-a="reset" ${at(i,t)} class="icon" aria-label="Reset today">${svg('refresh')}</button><button data-a="set" ${at(i,t)} class="icon${done(i,t)?' ok':''}" aria-label="Log today">${svg('add')}</button>`:`<button data-a="minus" ${at(i,t)} class="icon" aria-label="Remove one for today">${svg('remove')}</button><button data-a="tick" ${at(i,t)} class="icon${done(i,t)?' ok':''}" aria-label="Mark done today">${svg('check')}</button>`;
  if(i.fold)body='';   // folded: header only
  else if(sub==='Measure'){const ws=[6,5,4,3,2,1,0].map(n=>add(mon,-7*n)),tot=ws.map(w=>W.reduce((s,_,k)=>s+val(i,add(w,k)),0)),live=tot.filter((_,k)=>add(ws[k],6)>=i.date);
@@ -53,13 +53,13 @@ function habits(){const all=db.items.filter(i=>i.repeat!=='once'),cats=[...new S
  return tabs+`<p class="row">${cats.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}</p>`+bar+(l.map(habit).join('')||(all.length?'<p>Nothing in this view.</p>':EMPTY_HABITS))}
 
 // ---- Today: one compact row per habit due today ----
-const todayInfo=i=>{const sk=streakOf(i),p=[];if(sk.n)p.push(`🔥 ${sk.n} ${sk.unit}`);if(i.repeat==='week')p.push(`${count(i,today())}/${i.times} this week`);return p.join(' · ')||'No streak yet'};
+const todayInfo=i=>{const sk=streakOf(i),p=[];if(sk.n)p.push(`🔥 ${sk.n} ${unitName(sk)}`);if(i.repeat==='week')p.push(`${count(i,today())}/${i.times} this week`);return p.join(' · ')||'No streak yet'};
 function todayRow(i){const t=today(),m=i.type==='measure',dn=done(i,t),off=skipped(i,t)&&!dn,pz=pausedOn(i,t),x=val(i,t),pr=i.avoid?(m||i.multi?Math.min(1,x/i.target):x?1:0):m||i.multi?Math.min(1,x/i.target):dn?1:0;
  let ctl='',info=i.avoid?avoidInfo(i,t):todayInfo(i);
  if(off)info=pz?`⏸ paused${pz.to?' until '+fmt(pz.to):''}`:'Skipped today';
  else if(i.avoid)ctl=avoidCtl(i,t);
  else if(m)ctl=`<span class="amt">${+x.toFixed(1)}<small>/${i.target} ${esc(i.unit)}</small></span><button data-a="set" ${at(i,t)} class="icon tickb${dn?' ok':''}" aria-label="Log ${esc(i.title)}">${svg(dn?'check':'add')}</button>`;
- else if(i.multi)ctl=`<button data-a="minus" ${at(i,t)} class="icon sm" aria-label="Remove one">${svg('remove')}</button><span class="amt">${x}<small>/${i.target}</small></span><button data-a="tick" ${at(i,t)} class="icon tickb${dn?' ok':''}" aria-label="Add one">${svg(dn?'check':'add')}</button>`;
+ else if(i.multi)ctl=`<button data-a="minus" ${at(i,t)} class="icon tickb" aria-label="Remove one">${svg('remove')}</button><span class="amt">${x}<small>/${i.target}</small></span><button data-a="tick" ${at(i,t)} class="icon tickb${dn?' ok':''}" aria-label="Add one">${svg(dn?'check':'add')}</button>`;
  else ctl=`<button data-a="tick" ${at(i,t)} class="icon tickb${dn?' ok':''}" aria-pressed="${dn}" aria-label="${dn?'Mark not done':'Mark done'}: ${esc(i.title)}">${dn?svg('check'):''}</button>`;
  return `<div class="trow${dn&&!i.avoid?' isdone':''}${off?' isoff':''}${i.avoid&&!dn&&!off?' over':''}" style="${tintStyle(i)||`--c:${i.color}`}"><span class="ico${tint(i)?' tint':''}">${glyph(i.icon)}</span><button class="tmain" data-x="menu" data-id="${i.id}" aria-label="Options for ${esc(i.title)}"><b>${esc(i.title)}</b><small>${esc(info)}</small>${off?'':`<span class="tprog" aria-hidden="true"><i style="width:${Math.round(pr*100)}%"></i></span>`}</button>${ctl}</div>`}
 function todayView(all){const t=today(),live=all.filter(i=>i.date<=t),act=live.filter(i=>due(i,t)||done(i,t)),off=live.filter(i=>!(due(i,t)||done(i,t))&&skipped(i,t)),h=habitsToday(t),pct=h.total?Math.round(h.done/h.total*100):0;

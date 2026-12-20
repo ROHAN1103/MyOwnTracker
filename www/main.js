@@ -17,6 +17,7 @@ document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,
   return undoable(`Moved ${l.length} task${l.length>1?'s':''} to ${fmt(add(v,1))}`,()=>l.forEach(x=>rescheduleTo(x,add(v,1))),10000)}
  else{if(d>today())return alert('That day has not arrived yet.');
   if(a==='tick'&&isRecurring(i)&&!done(i,d))return undoable('Done. Next: '+fmt(nextDate(i)),()=>complete(i,d));
+  if(!i.avoid&&i.repeat!=='once'&&d<i.date&&(a==='tick'||a==='plus'||a==='set'))i.date=d;   // logging a day before the start moves the start back, so the streak counts it
   if(a==='tick')i.log[d]=i.avoid?(val(i,d)?0:1):done(i,d)?0:val(i,d)+1;if(a==='plus')i.log[d]=val(i,d)+1;if(a==='minus')i.log[d]=Math.max(0,val(i,d)-1);
   if(a==='box')i.sd[d+'|'+i.subs[n]]=b.checked;save()}
  render();if(a==='tick'||a==='minus')celebrate()};
