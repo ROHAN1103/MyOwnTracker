@@ -76,8 +76,8 @@ function plan(){const l=db.items.filter(i=>due(i,sel)),nd=noteDays(),now=new Dat
  // Items that overlap in time are grouped and drawn side by side; wake up / wind down always stand alone.
  const groups=[];for(const i of nodes){const s=pos(i),g=groups[groups.length-1];
   if(g&&!i.a&&!g.a&&(s<g.end||s===g.start)){g.items.push(i);g.end=Math.max(g.end,s+(+i.dur||0))}else groups.push({a:!!i.a,items:[i],start:s,end:s+(+i.dur||0)})}
- const cell=(i,G)=>{const len=+i.dur||0,s=pos(i),own=tint(i),top=Math.min(80,Math.round((s-G.start)*.8)),hgt=100+Math.min(len,360)*.8;   // length and start show in the card: longer = taller, later = lower
-  return `<div class="slot scell" style="${own?tintStyle(i)+';':''}min-height:${Math.round(hgt)}px;margin-top:${top}px"><span class="pill${own?' tint':''}">${glyph(i.icon)}</span><div data-x="menu" data-id="${i.id}"><small>${i.time}${len?' – '+clock(s+len):''}</small><br><b>${esc(i.title)}</b>${eye(i)}</div>${i.note?'':tick(i,sel)}</div>`};
+ const cell=(i,G)=>{const len=+i.dur||0,s=pos(i),own=tint(i),top=Math.min(80,Math.round((s-G.start)*.8)),hgt=60+Math.min(len,360)*1.6;   // length and start show in the card: longer = taller, later = lower
+  return `<div class="slot scell" style="${own?tintStyle(i)+';':''}min-height:${Math.round(hgt)}px;margin-top:${top}px"><span class="pill${own?' tint':''}">${glyph(i.icon)}</span><div data-x="menu" data-id="${i.id}"><small>${i.time}${len?'–'+clock(s+len):''}</small><br><b>${esc(i.title)}</b>${eye(i)}</div>${i.note?'':tick(i,sel)}</div>`};
  for(const G of groups){const s=G.start;if(!marked&&nm<s)h+=mark();
   if(end!==null){const g=s-end;h+=`<div class="free"><small>${g<0?'Overlaps the item above':g?'◷ '+length(g)+' gap':''}</small>${g>=30?`<div class="row"><button data-a="new" data-t="${clock(end)}">+ Plan this slot</button><button data-x="tasks" aria-label="Open tasks">☑</button></div>`:''}</div>`}
   if(G.items.length>1){h+=`<div class="slotgrp"><small><span>${G.items[0].time}</span><span>${clock(G.end)}</span></small><div class="side">${G.items.map(i=>cell(i,G)).join('')}</div></div>`;end=Math.max(end??0,G.end);continue}

@@ -501,3 +501,15 @@ button.icon,button.iconbtn{padding:0!important}
 .slotgrp{position:relative}
 .slotgrp:before{content:"";position:absolute;left:83px;top:0;bottom:0;border-left:3px dotted var(--line)}
 .slotgrp .side{margin-left:34px}
+/* compact card: icon block on top, then text with the tick beside it, so height follows the item's length */
+.slot.scell{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 4px;align-content:stretch;padding:6px}
+.slot.scell .pill{grid-column:1/-1;min-height:36px}
+.slot.scell>div{grid-column:1;grid-row:2;align-self:end}
+.slot.scell>div small{white-space:nowrap;font-size:11px}
+.slot.scell>.circ,.slot.scell>span:last-child:not(.pill){grid-column:2;grid-row:2;align-self:end;margin:0}
+.slot.scell{position:relative;grid-template-columns:minmax(0,1fr)}
+.slot.scell>div{grid-column:1;grid-row:2}
+.slot.scell>.circ,.slot.scell>span:last-child:not(.pill){position:absolute;top:10px;right:10px;grid-column:auto;grid-row:auto;min-width:26px;height:26px;min-height:26px;padding:0 4px;background:var(--bg)}
+.slot.scell>.circ,.slot.scell>span:last-child:not(.pill){position:static;grid-column:1;grid-row:3;justify-self:end;align-self:end;margin:0;height:28px;min-height:28px;min-width:28px;background:none}
+.slot.scell>div small{white-space:normal;font-size:10px}
+.slot.scell .pill{min-height:30px}
