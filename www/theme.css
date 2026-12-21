@@ -513,3 +513,12 @@ button.icon,button.iconbtn{padding:0!important}
 .slot.scell>.circ,.slot.scell>span:last-child:not(.pill){position:static;grid-column:1;grid-row:3;justify-self:end;align-self:end;margin:0;height:28px;min-height:28px;min-width:28px;background:none}
 .slot.scell>div small{white-space:normal;font-size:10px}
 .slot.scell .pill{min-height:30px}
+/* compact cards: the height can follow the length even for 15 and 30 minute items */
+.slot.scell{padding:6px;gap:5px;overflow:visible}
+.slot.scell .pill{min-height:24px}.slot.scell .pill .ic{width:20px;height:20px}
+.slot.scell>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:2px}
+.slot.scell>div>small{grid-column:1/-1;display:block;white-space:nowrap;font-size:10px;letter-spacing:-.2px}
+.slot.scell>div>br{display:none}
+.slot.scell>div>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.slot.scell>div .eye{width:24px;min-width:24px;height:24px;min-height:24px}
+.slot.scell>.circ,.slot.scell>span:last-child:not(.pill){position:absolute;top:-8px;right:-6px;grid-column:auto;grid-row:auto;width:26px!important;min-width:26px!important;height:26px;min-height:26px;padding:0!important;background:var(--card);border:1px solid var(--line)}
