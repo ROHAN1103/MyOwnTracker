@@ -956,3 +956,8 @@ test('Settings: new options survive sanitize and bad values fall back', () => {
   const b = JSON.parse(run(`JSON.stringify(sanitize({items:[],mweeks:9,startTab:'x',remindDefault:'7'}).data)`));
   assert.deepEqual([b.mweeks, b.startTab, b.remindDefault, b.planSide], [7, 'Habits', '', true]);
 });
+
+test('every script in www parses (a syntax slip would leave a blank app)', () => {
+  const fs = require('fs'), path = require('path'), vm = require('node:vm'), dir = path.join(__dirname, '..', 'www');
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) new vm.Script(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f });
+});
