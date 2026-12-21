@@ -26,9 +26,9 @@ const progBar=(i,t)=>{const r=i.type==='measure'||i.multi?Math.min(1,val(i,t)/i.
 function habit(i){const t=today(),m=i.type==='measure',mon=monday(t),days=W.map((_,k)=>fmt(add(mon,k),{weekday:'short'}));const sk=streakOf(i);let ctl='',body,info=sk.n?`🔥 ${sk.n} ${unitName(sk)}`:'No streak yet';
  if(sub!=='Weekly'||i.fold)ctl=i.avoid?avoidCtl(i,t):m?`<button data-a="reset" ${at(i,t)} class="icon" aria-label="Reset today">${svg('refresh')}</button><button data-a="set" ${at(i,t)} class="icon${done(i,t)?' ok':''}" aria-label="Log today">${svg('add')}</button>`:`<button data-a="minus" ${at(i,t)} class="icon" aria-label="Remove one for today">${svg('remove')}</button><button data-a="tick" ${at(i,t)} class="icon${done(i,t)?' ok':''}" aria-label="Mark done today">${svg('check')}</button>`;
  if(i.fold)body='';   // folded: header only
- else if(sub==='Measure'){const ws=[6,5,4,3,2,1,0].map(n=>add(mon,-7*n)),tot=ws.map(w=>W.reduce((s,_,k)=>s+val(i,add(w,k)),0)),live=tot.filter((_,k)=>add(ws[k],6)>=i.date);
+ else if(sub==='Measure'){const ws=Array.from({length:db.mweeks||7},(_,k)=>add(mon,-7*((db.mweeks||7)-1-k))),tot=ws.map(w=>W.reduce((s,_,k)=>s+val(i,add(w,k)),0)),live=tot.filter((_,k)=>add(ws[k],6)>=i.date);
   const foot=live.length>1&&Math.max(...live)>0?`<div class="gfoot"><small>Average <b>${+(live.reduce((x,y)=>x+y,0)/live.length).toFixed(1)}</b> ${esc(i.unit)} a week</small><small>Best week <b>${+Math.max(...live).toFixed(1)}</b> ${esc(i.unit)}</small></div>`:'';
-  body=`<div class="g mg" style="grid-template-columns:34px repeat(7,minmax(0,1fr))"><span></span>${ws.map(w=>`<small class="wk${w===mon?' cur':''}">${w===mon?'This wk':fmt(w)}</small>`).join('')}${days.map((n,k)=>`<small class="dn">${n}</small>`+ws.map(w=>{const d=add(w,k);return cell(i,d,cellVal(i,val(i,d)))}).join('')).join('')}<small class="dn tot">Total</small>${tot.map((n,k)=>`<b class="tot${ws[k]===mon?' cur':''}">${unit8(i,n)}</b>`).join('')}</div>${foot}`}
+  body=`<div class="g mg" style="grid-template-columns:34px repeat(${ws.length},minmax(0,1fr))"><span></span>${ws.map(w=>`<small class="wk${w===mon?' cur':''}">${w===mon?'This wk':fmt(w)}</small>`).join('')}${days.map((n,k)=>`<small class="dn">${n}</small>`+ws.map(w=>{const d=add(w,k);return cell(i,d,cellVal(i,val(i,d)))}).join('')).join('')}<small class="dn tot">Total</small>${tot.map((n,k)=>`<b class="tot${ws[k]===mon?' cur':''}">${unit8(i,n)}</b>`).join('')}</div>${foot}`}
  else if(sub==='Tick'){const weeks=18,first=add(mon,-7*(weeks-1));let prev='',got=0,span=0;
   const cols=Array.from({length:weeks},(_,c)=>{const w=add(first,c*7),mo=fmt(w,{month:'short'}),start=mo!==prev,head=start&&c<weeks-1||c===0?mo:'';prev=mo;
    return `<small class="mo">${head}</small>`+W.map((_,k)=>{const d=add(w,k);if(d>t)return '<span></span>';
@@ -62,7 +62,7 @@ function todayRow(i){const t=today(),m=i.type==='measure',dn=done(i,t),off=skipp
  else if(i.multi)ctl=`<button data-a="minus" ${at(i,t)} class="icon tickb" aria-label="Remove one">${svg('remove')}</button><span class="amt">${x}<small>/${i.target}</small></span><button data-a="tick" ${at(i,t)} class="icon tickb${dn?' ok':''}" aria-label="Add one">${svg(dn?'check':'add')}</button>`;
  else ctl=`<button data-a="tick" ${at(i,t)} class="icon tickb${dn?' ok':''}" aria-pressed="${dn}" aria-label="${dn?'Mark not done':'Mark done'}: ${esc(i.title)}">${dn?svg('check'):''}</button>`;
  return `<div class="trow${dn&&!i.avoid?' isdone':''}${off?' isoff':''}${i.avoid&&!dn&&!off?' over':''}" style="${tintStyle(i)||`--c:${i.color}`}"><span class="ico${tint(i)?' tint':''}">${glyph(i.icon)}</span><button class="tmain" data-x="menu" data-id="${i.id}" aria-label="Options for ${esc(i.title)}"><b>${esc(i.title)}</b><small>${esc(info)}</small>${off?'':`<span class="tprog" aria-hidden="true"><i style="width:${Math.round(pr*100)}%"></i></span>`}</button>${ctl}</div>`}
-function todayView(all){const t=today(),live=all.filter(i=>i.date<=t),act=live.filter(i=>due(i,t)||done(i,t)),off=live.filter(i=>!(due(i,t)||done(i,t))&&skipped(i,t)),h=habitsToday(t),pct=h.total?Math.round(h.done/h.total*100):0;
+function todayView(all){const t=today(),live=all.filter(i=>i.date<=t&&(db.todayAvoid!==false||!i.avoid)),act=live.filter(i=>due(i,t)||done(i,t)),off=live.filter(i=>!(due(i,t)||done(i,t))&&skipped(i,t)),h=habitsToday(t),pct=h.total?Math.round(h.done/h.total*100):0;
  const head=h.total?`<div class="todayhead"><div class="row"><b class="grow">${h.done===h.total?'All done for today 🎉':`${h.done} of ${h.total} done`}</b><small>${pct}%</small></div><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`
   :act.some(i=>i.avoid)?`<div class="todayhead"><b>Keep it up</b><p><small>Stay clear of what you are avoiding today.</small></p></div>`:`<div class="todayhead"><b>Nothing due today</b><p><small>Enjoy the day, or open another tab to see your history.</small></p></div>`;
  return head+act.map(todayRow).join('')+(off.length?`<h3 class="sechead">Skipped or paused</h3>`+off.map(todayRow).join(''):'')}
@@ -70,12 +70,13 @@ function todayView(all){const t=today(),live=all.filter(i=>i.date<=t),act=live.f
 // ---- Plan ----
 // The days that have a note (a plan note, or a task or slot with notes written in it): the week strip marks them with a dot.
 const noteDays=()=>new Set(db.items.filter(i=>i.repeat==='once'&&(i.note||(i.notes&&i.notes.trim()))).map(i=>i.date));
-function plan(){const l=db.items.filter(i=>due(i,sel)),nd=noteDays(),now=new Date(),nm=now.getHours()*60+now.getMinutes();
+function plan(){const l=db.items.filter(i=>(db.showHabits||i.repeat==='once')&&due(i,sel)),   // habits show here only if Settings says so
+  nd=noteDays(),now=new Date(),nm=now.getHours()*60+now.getMinutes();
  const nodes=[{time:db.wake,icon:'i:alarm',title:'Wake up',a:'wake'},...l.filter(i=>i.time),{time:db.sleep,icon:'i:dark_mode',title:'Wind down',a:'sleep'}].sort((a,b)=>pos(a)-pos(b));
  let end=null,marked=sel!==today(),h='';const mark=()=>{marked=true;return `<div class="nowline">${clock(nm)}</div>`};
  // Items that overlap in time are grouped and drawn side by side; wake up / wind down always stand alone.
  const groups=[];for(const i of nodes){const s=pos(i),g=groups[groups.length-1];
-  if(g&&!i.a&&!g.a&&(s<g.end||s===g.start)){g.items.push(i);g.end=Math.max(g.end,s+(+i.dur||0))}else groups.push({a:!!i.a,items:[i],start:s,end:s+(+i.dur||0)})}
+  if(db.planSide!==false&&g&&!i.a&&!g.a&&(s<g.end||s===g.start)){g.items.push(i);g.end=Math.max(g.end,s+(+i.dur||0))}else groups.push({a:!!i.a,items:[i],start:s,end:s+(+i.dur||0)})}
  const cell=(i,G)=>{const len=+i.dur||0,s=pos(i),own=tint(i),top=Math.min(80,Math.round((s-G.start)*.8)),hgt=56+Math.min(len,360)*1.5;   // length and start show in the card: longer = taller, later = lower
   return `<div class="slot scell" style="${own?tintStyle(i)+';':''}min-height:${Math.round(hgt)}px;margin-top:${top}px"><span class="pill${own?' tint':''}">${glyph(i.icon)}</span><div data-x="menu" data-id="${i.id}"><small>${i.time}${len?'–'+clock(s+len):''}</small><br><b>${esc(i.title)}</b>${eye(i)}</div>${i.note?'':tick(i,sel)}</div>`};
  for(const G of groups){const s=G.start;if(!marked&&nm<s)h+=mark();
@@ -96,7 +97,7 @@ const swipeLayer=(side,a,i,d)=>{const x=SWIPE[a];if(!x||a==='none')return '';con
 const swipeWrap=(i,d,h)=>`<div class="swipe" data-id="${i.id}" data-d="${d}" data-open="${!done(i,d)?1:0}">${swipeLayer('l',db.swipeR,i,d)}${swipeLayer('r',db.swipeL,i,d)}${h}</div>`;
 const task=(i,d)=>i.repeat==='once'?swipeWrap(i,d,taskCard(i,d)):taskCard(i,d);
 const group=(name,l,d)=>l.length?`<details open><summary><small>${esc(name)} ${l.length}</small></summary>${l.map(i=>task(i,d||i.date)).join('')}</details>`:'';
-function list(){const all=db.items.filter(i=>!i.slot&&!i.note&&(i.repeat==='once'||view==='Timeline')&&i.title.toLowerCase().includes(q.toLowerCase()));
+function list(){const all=db.items.filter(i=>!i.slot&&!i.note&&(i.repeat==='once'||(view==='Timeline'&&db.showHabits))&&i.title.toLowerCase().includes(q.toLowerCase()));
  if(view==='All tasks'){const open_=all.filter(i=>!done(i,i.date));return ['High','Medium','Low','No'].map((n,k)=>group(n+' priority',open_.filter(i=>(+i.priority||0)===3-k))).join('')+group('Completed',all.filter(i=>done(i,i.date)))||'<p>No tasks yet. Tap + to add one.</p>'}
  const t=today(),days=[...new Set([0,1,2,3,4,5,6].map(n=>add(t,n)).concat(all.filter(i=>i.repeat==='once').map(i=>i.date)))].sort();
  return days.map(d=>{const l=all.filter(i=>due(i,d)),o=l.filter(i=>!done(i,d)),x=l.filter(i=>done(i,d)),names=[...new Set(o.map(i=>i.list||'My Tasks'))];

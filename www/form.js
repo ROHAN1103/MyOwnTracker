@@ -59,7 +59,7 @@ function moveSub(k){commitSub();const l=subs();if(k>0&&k<l.length){[l[k-1],l[k]]
 // ---- open / slot / submit ----
 function open(i,time,day){editing=i;subEdit=-1;const f=F();form.reset();const habitForm=i?i.repeat!=='once':tab==='Habits';
  $('#wd').innerHTML=W.map((_,n)=>`<span><input type="checkbox" name="wd" value="${n}" ${i?.days?.includes(n)?'checked':''}>${fmt(add('2024-01-01',n),{weekday:'short'})} </span>`).join('');
- const v=i||{icon:'⭐',color:'#8f8cff',type:'check',repeat:tab==='Habits'?'daily':'once',target:1,times:5,date:day||[habitForm?today():sel,db.start].sort()[1],time:time||''};
+ const v=i||{icon:'⭐',color:'#8f8cff',type:'check',repeat:tab==='Habits'?'daily':'once',target:1,times:5,date:day||[habitForm?today():sel,db.start].sort()[1],time:time||'',remind:i?'':db.remindDefault};
  for(const k of ['title','icon','color','type','target','unit','repeat','times','date','time','cat','dur','remind','list','priority','notes','multi','recur'])f[k].value=v[k]??'';
  f.title.placeholder='Name';f.notes.placeholder='Write a note';f.subs.value=(i?.subs||[]).join('\n');$('#del').hidden=!i;sync();dlg.showModal();
  f.note.checked=!!i?.note;f.avoid.checked=!!i?.avoid;avoidLab.hidden=!habitForm;sync();noteLab.hidden=!(i&&(i.note||i.slot));   // only offered when editing a plan note or slot, so it can be switched back to a task

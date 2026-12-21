@@ -38,7 +38,7 @@ const themeById=id=>THEMES.find(t=>t.id===id);
 const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
 
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',showHabits:false,remindDefault:'',startTab:'Habits',startSub:'Today',planSide:true,mweeks:7,todayAvoid:true,cheer:true,money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
 let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
@@ -104,7 +104,7 @@ function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new 
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
   backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items:items.concat(migrateQuits(Array.isArray(o.quits)?o.quits.slice(0,100):[],items.concat(archive))),archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
-  lock:cleanLock(o.lock),currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
+  lock:cleanLock(o.lock),showHabits:o.showHabits===true,remindDefault:['','0','5','30','60','1440'].includes(o.remindDefault)?o.remindDefault:'',startTab:['Habits','Plan','Tasks'].includes(o.startTab)?o.startTab:'Habits',startSub:['Today','Measure','Tick','Weekly'].includes(o.startSub)?o.startSub:'Today',planSide:o.planSide!==false,mweeks:[4,5,7].includes(+o.mweeks)?+o.mweeks:7,todayAvoid:o.todayAvoid!==false,cheer:o.cheer!==false,currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
 // ---- habits to avoid ----
 // A habit with avoid:true counts what happened instead of what was done: log[day] is how many slips (or how many used), and the day is
 // "done" (on track) while that stays within the limit: none for a Yes/No habit, at most `target` for a measurable or multiple-a-day one.

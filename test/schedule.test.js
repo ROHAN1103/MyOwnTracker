@@ -949,3 +949,10 @@ test('streak wording is singular for one', () => {
   assert.equal(run("unitName({n:2,unit:'days'})"), 'days');
   assert.equal(run("unitName({n:0,unit:'days'})"), 'days');
 });
+
+test('Settings: new options survive sanitize and bad values fall back', () => {
+  const o = JSON.parse(run(`JSON.stringify(sanitize({items:[],mweeks:5,startTab:'Plan',startSub:'Tick',remindDefault:'30',planSide:false,todayAvoid:false,cheer:false}).data)`));
+  assert.deepEqual([o.mweeks, o.startTab, o.startSub, o.remindDefault, o.planSide, o.todayAvoid, o.cheer], [5, 'Plan', 'Tick', '30', false, false, false]);
+  const b = JSON.parse(run(`JSON.stringify(sanitize({items:[],mweeks:9,startTab:'x',remindDefault:'7'}).data)`));
+  assert.deepEqual([b.mweeks, b.startTab, b.remindDefault, b.planSide], [7, 'Habits', '', true]);
+});

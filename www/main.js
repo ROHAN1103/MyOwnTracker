@@ -4,7 +4,7 @@ async function share(name,text,file){try{if(!P)return alert(text);if(!file)retur
 document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const {a,id,d,t,n,v}=b.dataset,i=db.items.find(x=>x.id===id);
  if(b.closest('#drawer'))$('#drawer').close();
  if(a==='new')return open(null,t,v);if(a==='edit')return open(i);if(a==='close')return $('#dlg').close();if(a==='shut')return $('#set').close();
- if(a==='settings'){if(typeof settingsRefresh==='function')settingsRefresh();$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;$('#currency').value=db.currency;$('#swipeR').value=db.swipeR;$('#swipeL').value=db.swipeL;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
+ if(a==='settings'){if(typeof settingsRefresh==='function')settingsRefresh();$('#start').value=db.start;$('#wake').value=db.wake;$('#sleep').value=db.sleep;$('#currency').value=db.currency;$('#swipeR').value=db.swipeR;$('#showhab').checked=!!db.showHabits;PREFS.forEach(([id,k,t])=>{const e=$('#'+id);if(e)t==='b'?e.checked=!!db[k]:e.value=String(db[k])});$('#swipeL').value=db.swipeL;const tv=$('#themeval');if(tv)tv.textContent=(themeById(db.theme)||THEMES[0]).name+' ›';$('#week').value=db.week||0;enhance();return $('#set').showModal()}
  if(a==='backup')return share('daytrack-backup.json',JSON.stringify(db),true);
  if(a==='share')return dayCardSheet(sel);
  if(a==='del'){const it=editing;return ask('Delete this?',`"${it.title}" and all its history will be removed.`,'Delete',true).then(ok=>{if(!ok)return;$('#dlg').close();undoable('Deleted',()=>{db.items=db.items.filter(x=>x!==it)})})}
@@ -29,6 +29,8 @@ document.onchange=e=>{const x=e.target;
  if(x.id==='pfcn'){pfRead();planEditSheet();return}
  if(x.id==='pfdate'){pf.start=x.value;planEditSheet();return}
  if(x.id==='pfauto'){pf.auto=x.checked;pfRead();planEditSheet();return}
+ {const p=PREFS.find(p=>p[0]===x.id);if(p){db[p[1]]=p[2]==='b'?x.checked:p[2]==='n'?+x.value:x.value;save();render();return}}
+ if(x.id==='showhab'){db.showHabits=x.checked;save();render();return}
  if(x.id==='currency'){db.currency=x.value;save();render();return}
  if(x.id==='mdate'){mf.date=x.value;moneyRender();return}
  if(x.id==='cardhabits'){cardOpts.habits=x.checked;dayCardSheet(cardDay);return}
@@ -41,7 +43,7 @@ document.onchange=e=>{const x=e.target;
  if(x.id==='restore'&&x.files[0])x.files[0].text().then(async s=>{const {data,skipped}=sanitize(JSON.parse(s));if(!await ask('Replace all data?',`This backup has ${data.items.length} items. Your current data will be replaced.`,'Replace',true))return;const prev=JSON.stringify(db),keepLock=db.lock;db=data;if(!db.lock)db.lock=keepLock;broken=false;save();theme();render();toast(skipped?`Restored. Skipped ${skipped} invalid item${skipped>1?'s':''}.`:'Backup restored',{label:'Undo',fn:()=>{db=JSON.parse(prev);save();theme();render()}})}).catch(()=>alert('Not a Daytrack backup.'))};
 
 // A small, once-a-day acknowledgement when every habit due today is finished.
-function celebrate(){const t=today(),h=habitsToday(t);if(h.total&&h.done===h.total&&db.celebrated!==t){db.celebrated=t;save();toast('All done for today 🎉')}}
+function celebrate(){if(db.cheer===false)return;const t=today(),h=habitsToday(t);if(h.total&&h.done===h.total&&db.celebrated!==t){db.celebrated=t;save();toast('All done for today 🎉')}}
 
 // ---- swipe sideways to move around ----
 // Habits: Today / Measure / Tick / Weekly. Plan: previous / next day. Tasks: Timeline / All tasks. Expenses: Add / Stats / Entries / Repeat.
@@ -87,4 +89,4 @@ const gear=$('[data-a=settings]');gear.className='icon';gear.innerHTML=svg('sett
 function backupNudge(){const age=db.backedUp?(date(today())-date(db.backedUp))/864e5:Infinity,seen=db.nudged?(date(today())-date(db.nudged))/864e5:Infinity;
  if(!P||!db.items.length||age<30||seen<7)return;db.nudged=today();save();
  toast('You have not backed up your data in a while.',{label:'Back up',fn:()=>share('daytrack-backup.json',JSON.stringify(db),true)})}
-load().then(()=>{autoPostPlans();timerTick();scheduleReminders(1000);setTimeout(backupNudge,2500);firstRun()});
+load().then(()=>{tab=db.startTab||tab;sub=db.startSub||sub;render();autoPostPlans();timerTick();scheduleReminders(1000);setTimeout(backupNudge,2500);firstRun()});
