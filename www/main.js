@@ -68,7 +68,7 @@ swipeNav($('#money'),dir=>{const n=MTABS.indexOf(mv.tab)+dir;if(MTABS[n]){mv.tab
 
 // Back button: close the top-most sheet, step back through the wizard, return to Habits, then double-tap to exit.
 let quit=0;const App=P&&Capacitor.Plugins.App;
-function goBack(){for(const id of ['#ask','#opt','#icons','#wheel','#pop','#share','#timer','#money','#drawer','#set'])if($(id).open)return $(id).close();
+function goBack(){for(const id of ['#ask','#opt','#icons','#wheel','#pop','#goalpg','#share','#timer','#money','#drawer','#set'])if($(id).open)return $(id).close();
  if(dlg.open){if(dlg.classList.contains('expand'))return dlg.classList.remove('expand');if(wizard&&step){step--;return steps()}
   if(F().title.value&&shot()!==snap)return void ask('Discard changes?','What you entered will be lost.','Discard',true).then(ok=>ok&&dlg.close());return dlg.close()}
  if(tab!=='Habits'){tab='Habits';return render()}if(sub!=='Today'){sub='Today';return render()}

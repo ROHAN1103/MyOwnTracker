@@ -38,7 +38,7 @@ const themeById=id=>THEMES.find(t=>t.id===id);
 const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
 
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',showHabits:false,remindDefault:'',startTab:'Habits',startSub:'Today',planSide:true,mweeks:7,todayAvoid:true,cheer:true,money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',showHabits:false,goals:[],remindDefault:'',startTab:'Habits',startSub:'Today',planSide:true,mweeks:7,todayAvoid:true,cheer:true,money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
 let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
@@ -94,17 +94,54 @@ function cleanSession(r,seen){r=obj(r);const ms=Math.round(+r.ms);
  let id=str(r.id);if(!/^[\w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
  return {id,label:str(r.label).trim().slice(0,80)||'Timer',taskId:/^[\w-]{1,64}$/.test(str(r.taskId))?str(r.taskId):'',date:r.date,ms,end:Number.isFinite(+r.end)?+r.end:0,
   laps:(Array.isArray(r.laps)?r.laps:[]).map(obj).filter(l=>Number.isFinite(+l.ms)&&+l.ms>=0&&+l.ms<=ms+1000).map(l=>({ms:Math.round(+l.ms),note:str(l.note).trim().slice(0,60)})).sort((a,b)=>a.ms-b.ms).slice(0,200)}}
+// ---- goals ----
+// A goal runs from a start date for some days, months, quarters (3 months) or years. It may have steps: smaller targets, each
+// with an optional due date, that lead up to it. A goal with no steps is simply done or not done.
+const GOAL_FRAMES=[['d','Days',999],['m','Months',120],['q','Quarters',40],['y','Years',30]],GOAL_MAX_STEPS=30;
+const goalSpan=(f,n)=>f==='d'?n+'d':f==='m'?n+'m':f==='q'?n*3+'m':n+'y';
+const goalEnd=(start,f,n)=>stepDate(start,goalSpan(f,n));
+const dayDiff=(a,b)=>Math.round((date(b)-date(a))/864e5);
+const goodDate=s=>DATE.test(str(s))&&!isNaN(date(s))&&s>='2000-01-01'&&s<='2100-12-31';
+// Dated steps in date order, then the steps without a date in the order they were written.
+const sortSteps=l=>[...l.filter(s=>s.due).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0),...l.filter(s=>!s.due)];
+function cleanGoal(r,seen){r=obj(r);const title=str(r.title).trim().slice(0,80),f=GOAL_FRAMES.find(x=>x[0]===r.frame),n=Math.round(+r.n);
+ if(!title||!f||!(n>=1&&n<=f[2])||!goodDate(r.start))return null;
+ let id=str(r.id);if(!/^[w-]{1,64}$/.test(id)||seen.has(id))id=uid();seen.add(id);
+ const start=r.start,end=goalEnd(start,f[0],n),sseen=new Set(),
+ steps=(Array.isArray(r.steps)?r.steps:[]).slice(0,GOAL_MAX_STEPS).map(s=>{s=obj(s);const t=str(s.title).trim().slice(0,80);if(!t)return null;
+  let sid=str(s.id);if(!/^[w-]{1,64}$/.test(sid)||sseen.has(sid))sid=uid();sseen.add(sid);
+  return {id:sid,title:t,due:goodDate(s.due)&&s.due>=start&&s.due<=end?s.due:'',done:goodDate(s.done)?s.done:''}}).filter(Boolean);
+ return {id,title,icon:str(r.icon).slice(0,16)||'🎯',color:/^#[0-9a-fA-F]{6}$/.test(str(r.color))?r.color:'#8f8cff',frame:f[0],n,start,end,notes:str(r.notes).trim().slice(0,500),
+  steps:sortSteps(steps),done:goodDate(r.done)?r.done:'',ts:Number.isFinite(+r.ts)?+r.ts:0}}
+// Where a goal stands today: time used, steps finished, and a state (upcoming, active, overdue or done).
+function goalStats(g,t=today()){const total=dayDiff(g.start,g.end),el=dayDiff(g.start,t),st=g.steps.length,dn=g.steps.filter(s=>s.done).length;
+ return {total,elapsed:Math.max(0,Math.min(total,el)),timePct:Math.round(Math.max(0,Math.min(1,el/total))*100),left:dayDiff(t,g.end),steps:st,stepsDone:dn,
+  pct:g.done?100:st?Math.round(dn/st*100):0,state:g.done?'done':t<g.start?'upcoming':t>g.end?'overdue':'active'}}
+const stepState=(s,t=today())=>s.done?'done':!s.due?'open':s.due<t?'late':s.due===t?'today':'soon';
+// Where each step sits on the timeline, 0 (start) to 1 (end). Steps with no date are spread over the stretch after the last dated step.
+function goalMarks(g){const total=Math.max(1,dayDiff(g.start,g.end)),und=g.steps.filter(s=>!s.due),
+ last=g.steps.filter(s=>s.due).reduce((m,s)=>Math.max(m,dayDiff(g.start,s.due)/total),0);
+ return g.steps.map(s=>({step:s,pos:Math.max(0,Math.min(1,s.due?dayDiff(g.start,s.due)/total:last+(1-last)*(und.indexOf(s)+1)/(und.length+1)))}))}
+function goalAddStep(g,title,due=''){title=str(title).trim().slice(0,80);if(!title)return 'Write the step first.';if(g.steps.length>=GOAL_MAX_STEPS)return 'A goal can have up to '+GOAL_MAX_STEPS+' steps.';
+ if(due&&(!goodDate(due)||due<g.start||due>g.end))return 'The step date must fall between the start and the end of the goal.';
+ g.steps=sortSteps([...g.steps,{id:uid(),title,due:due||'',done:''}]);return ''}
+const goalToggleStep=(g,sid,t=today())=>{const s=g.steps.find(x=>x.id===sid);if(s)s.done=s.done?'':t;return s};
+const goalToggleDone=(g,t=today())=>{g.done=g.done?'':t};
+function goalSetStepDue(g,sid,due){const s=g.steps.find(x=>x.id===sid);if(!s)return 'No such step.';if(due&&(!goodDate(due)||due<g.start||due>g.end))return 'The step date must fall between the start and the end of the goal.';
+ s.due=due||'';g.steps=sortSteps(g.steps);return ''}
+
 function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new Set(),arch=Array.isArray(o.archive)?o.archive:[],fix=l=>l.map(i=>cleanItem(i,seen)).filter(Boolean),
  items=fix(o.items),archive=fix(arch),anchors={},
  moneySeen=new Set(),accSeen=new Set(),accounts=(Array.isArray(o.accounts)?o.accounts:[]).map(a=>cleanAccount(a,accSeen)).filter(Boolean).slice(0,30),
  accIds=new Set((accounts.length?accounts:(accounts.push({id:'main',name:'Main account',icon:'💰',open:0}),accounts)).map(a=>a.id)),
  money=(Array.isArray(o.money)?o.money:[]).map(m=>cleanMoney(m,moneySeen,accIds,accounts[0].id)).filter(Boolean).slice(-MONEY_CAP),
  planSeen=new Set(),plans=(Array.isArray(o.plans)?o.plans:[]).map(p=>cleanPlan(p,planSeen,accIds,accounts[0].id)).filter(Boolean).slice(0,200),
- sessSeen=new Set(),sessions=(Array.isArray(o.sessions)?o.sessions:[]).map(m=>cleanSession(m,sessSeen)).filter(Boolean).slice(-2000);
+ sessSeen=new Set(),sessions=(Array.isArray(o.sessions)?o.sessions:[]).map(m=>cleanSession(m,sessSeen)).filter(Boolean).slice(-2000),
+ goalSeen=new Set(),goals=(Array.isArray(o.goals)?o.goals:[]).map(g=>cleanGoal(g,goalSeen)).filter(Boolean).slice(0,200);
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
   backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items:items.concat(migrateQuits(Array.isArray(o.quits)?o.quits.slice(0,100):[],items.concat(archive))),archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
-  lock:cleanLock(o.lock),showHabits:o.showHabits===true,remindDefault:['','0','5','30','60','1440'].includes(o.remindDefault)?o.remindDefault:'',startTab:['Habits','Plan','Tasks'].includes(o.startTab)?o.startTab:'Habits',startSub:['Today','Measure','Tick','Weekly'].includes(o.startSub)?o.startSub:'Today',planSide:o.planSide!==false,mweeks:[4,5,7].includes(+o.mweeks)?+o.mweeks:7,todayAvoid:o.todayAvoid!==false,cheer:o.cheer!==false,currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
+  lock:cleanLock(o.lock),goals,showHabits:o.showHabits===true,remindDefault:['','0','5','30','60','1440'].includes(o.remindDefault)?o.remindDefault:'',startTab:['Habits','Plan','Tasks'].includes(o.startTab)?o.startTab:'Habits',startSub:['Today','Measure','Tick','Weekly'].includes(o.startSub)?o.startSub:'Today',planSide:o.planSide!==false,mweeks:[4,5,7].includes(+o.mweeks)?+o.mweeks:7,todayAvoid:o.todayAvoid!==false,cheer:o.cheer!==false,currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
 // ---- habits to avoid ----
 // A habit with avoid:true counts what happened instead of what was done: log[day] is how many slips (or how many used), and the day is
 // "done" (on track) while that stays within the limit: none for a Yes/No habit, at most `target` for a measurable or multiple-a-day one.
@@ -128,7 +165,7 @@ function migrateQuits(list,items){const seen=new Set(items.map(i=>i.id)),out=[];
 // browser's localStorage holds about 5 MB for all three copies. Past MONEY_CAP entries, the oldest are dropped when a backup is restored.
 const MONEY_CAP=20000,SIZE_WARN=2*1024*1024,SIZE_HIGH=4*1024*1024;
 function storageInfo(){const s=JSON.stringify(db),bytes=typeof TextEncoder==='function'?new TextEncoder().encode(s).length:s.length,money=db.money.length;
- return {bytes,money,items:db.items.length,sessions:db.sessions.length,plans:db.plans.length,
+ return {bytes,money,items:db.items.length,sessions:db.sessions.length,goals:db.goals.length,plans:db.plans.length,
   level:bytes>=SIZE_HIGH||money>=MONEY_CAP?'full':bytes>=SIZE_WARN||money>=MONEY_CAP*.8?'warn':'ok',
   fill:Math.min(1,Math.max(bytes/SIZE_HIGH,money/MONEY_CAP))}}
 const sizeText=b=>b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1)+' MB';
@@ -161,10 +198,11 @@ function clearData(kind,acc){
  else if(kind==='archive')db.archive=[];
  else if(kind==='sessions'){db.sessions=[];db.timer=null}
  else if(kind==='plans')db.plans=[];
+ else if(kind==='goals')db.goals=[];
  else if(kind==='money')dropMoney(acc&&acc!=='all'?new Set([acc]):null);
- else if(kind==='all'){Object.assign(db,{items:[],archive:[],anchors:{},snoozes:[],money:[],sessions:[],timer:null,plans:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],moneyAcc:'all',lastAcc:'main',celebrated:'',backedUp:''})}}
+ else if(kind==='all'){Object.assign(db,{items:[],archive:[],anchors:{},snoozes:[],money:[],sessions:[],timer:null,plans:[],goals:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],moneyAcc:'all',lastAcc:'main',celebrated:'',backedUp:''})}}
 // Fills in anything missing on items loaded from older versions. Runs on every render, so it must stay cheap.
-function repair(){if(db.quits?.length){db.items.push(...migrateQuits(db.quits,[...db.items,...(db.archive||[])]))}delete db.quits;if(!db.accounts?.length||!db.plans)migrateMoney();db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
+function repair(){if(db.quits?.length){db.items.push(...migrateQuits(db.quits,[...db.items,...(db.archive||[])]))}delete db.quits;if(!db.accounts?.length||!db.plans)migrateMoney();db.archive=db.archive||[];db.money=db.money||[];db.sessions=db.sessions||[];db.goals=db.goals||[];db.currency=db.currency||'Rs.';db.moneyPeriod=db.moneyPeriod||'month';for(const i of [...db.items,...db.archive]){i.log=i.log||{};i.sd=i.sd||{};i.days=i.days||[];i.subs=i.subs||[];i.type=i.type==='measure'?'measure':'check';if(i.type==='measure'){i.multi='';i.target=+i.target||1}if(typeof i.cat!=='string')i.cat=''}}
 
 // ---- schedule logic ----
 // ---- repeating tasks ----

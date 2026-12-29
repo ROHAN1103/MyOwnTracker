@@ -32,6 +32,12 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 - A grip handle on each open task drags it at once; pressing and holding the card works too.
 - **Start timer** on any task; the tracked time shows on the card.
 
+**Goals** (the fourth tab)
+- A goal runs over **days, months, quarters or years** from a start date you choose; its end date is worked out for you.
+- A goal can have **steps** on the way (a 3-month certification with two basic certifications before the exam), each with an optional date, or none at all.
+- Each goal has a progress bar for its steps (or for the time used when it has none), with a marker for where today falls, and a timeline of start, steps, today and end. Steps can be ticked, dated, removed (with Undo) and added at any time.
+- **Active** and **Done** lists, mark a goal done or reopen it, edit its length or start date, and delete with a confirmation and Undo. Goals are part of backups and of Clear data.
+
 **Tools** (the ☰ menu, in collapsible groups)
 - **Timer**: a stopwatch for quick tasks, with pause and resume, **laps and marks** (an optional note per lap, the split and total, fastest and slowest tagged, saved with the session), saved sessions, daily and weekly totals, and a live chip in the header. It keeps running if the app is closed.
 - **Expenses**: record what you spend and what you receive, per **account** (cash, a bank, a credit card, a savings trust). With more than one account, a picker opens first and the account bar at the top switches between them or shows everything together, with each account's balance (opening balance plus received minus spent). The screen has four tabs so nothing needs a long scroll: **Add** (due recurring payments, today and this month, a compact form and your latest entries), **Stats** (spent, received and net for a day, week or month, by category, by payment method and per day), **Entries** (tap one to edit or delete) and **Repeat** (recurring payments). Amounts use small symbols instead of words and are shortened (Rs.1.25L) so they always fit. **Recurring payments** (a weekly saving, rent, a subscription) are created in the Repeat tab and track every occurrence as paid, due or skipped, with Pay early, Skip, Undo and an optional automatic mode. They are not tied to one account: you choose the account when you pay. In the Add form, **Paid to** lists them; picking one fills in the details and settles that occurrence. A recurring payment can start with an amount already paid before you began tracking it. When one month costs more, use **Other amount** on that payment: pay a different amount just this time, or make it the usual amount from now on. Categories are shown with a dot instead of an emoji, and accounts are chosen from square tiles. **Export** produces a CSV for today, this week, this month, this year or a custom range, for the current account or all of them. The currency is set in Settings.
@@ -101,6 +107,7 @@ www/            the whole app (plain scripts; load order is in index.html)
   templates.js  starter habits
   form.js       the add/edit dialog and new-habit wizard
   views.js      Habits, Plan and Tasks HTML and render()
+  goals.js      the Goals tab: list, timeline, goal and step sheets (the rules are in core.js)
   settings.js   themes and the settings dialog
   reminders.js  local notifications, Done and Snooze actions
   main.js       page-level events, back button, startup

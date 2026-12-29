@@ -59,11 +59,11 @@ function clearSheet(){const c=clearCounts(),row=(k,label,n,sub='')=>`<button cla
   <p class="muted">Pick what to remove. Undo is offered straight after. Your settings and passcode are kept.</p>
   <h3 class="sechead">Habits and tasks</h3>${row('habits','Habits and their history',c.habits)}${row('tasks','Tasks',c.tasks)}${row('plan','Plan slots and day notes',c.plan)}${row('archive','Archived items',c.archive)}
   <h3 class="sechead">Expenses, by account</h3>${accs}${db.accounts.length>1?row('money:all','All accounts: every entry',c.money):''}${row('plans','Recurring payments',c.plans)}
-  <h3 class="sechead">Other</h3>${row('sessions','Timer sessions',c.sessions)}
+  <h3 class="sechead">Other</h3>${row('sessions','Timer sessions',c.sessions)}${row('goals','Goals and their steps',c.goals)}
   <button class="danger clrow" data-x="clear" data-v="all"><span class="grow">Clear all data<small>Habits, tasks, expenses, accounts and timer</small></span></button>`)}
 const CLEAR_TEXT={habits:['Clear all habits?','Every habit and its history will be removed.'],tasks:['Clear all tasks?','Every task will be removed.'],plan:['Clear plan slots and notes?','All slots and day notes in the Plan tab will be removed.'],
- archive:['Clear the archive?','Archived items will be removed.'],sessions:['Clear timer sessions?','All saved timer sessions will be removed.'],plans:['Clear recurring payments?','The payments already recorded stay in your entries.'],
- all:['Clear ALL data?','Habits, tasks, notes, expenses, accounts, recurring payments and timer sessions will all be removed. Settings and the passcode are kept. Share a backup first if you may want this back.']};
+ archive:['Clear the archive?','Archived items will be removed.'],sessions:['Clear timer sessions?','All saved timer sessions will be removed.'],goals:['Clear all goals?','Every goal and its steps will be removed.'],plans:['Clear recurring payments?','The payments already recorded stay in your entries.'],
+ all:['Clear ALL data?','Habits, tasks, notes, goals, expenses, accounts, recurring payments and timer sessions will all be removed. Settings and the passcode are kept. Share a backup first if you may want this back.']};
 function clearAsk(v){let kind=v,acc;if(v.startsWith('money:')){kind='money';acc=v.slice(6)}
  const a=db.accounts.find(z=>z.id===acc),t=kind==='money'?(acc==='all'?['Clear all expenses?','Every entry in every account will be removed. The accounts themselves stay.']:[`Clear expenses of ${a?a.name:'this account'}?`,'Every entry in this account will be removed. The account itself stays.']):CLEAR_TEXT[kind];
  if(!t||(kind==='money'&&acc!=='all'&&!a))return;

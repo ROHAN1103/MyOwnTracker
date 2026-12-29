@@ -108,8 +108,8 @@ function tasks(){return `<div class="row tabs" role="tablist">${['Timeline','All
 let last='';
 function render(){repair();theme();
  $('#title').textContent='Today, '+fmt(today());
- $('#nav').innerHTML=['Habits','Plan','Tasks'].map(t=>`<button data-a="tab" data-v="${t}" aria-label="${t}"${t===tab?' aria-current="page"':''} class="${t===tab?'on':''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg> ${t===tab?t:''}</button>`).join('');
- const m=$('#main');m.innerHTML={Habits:habits,Plan:plan,Tasks:tasks}[tab]();
+ $('#nav').innerHTML=['Habits','Plan','Tasks','Goals'].map(t=>`<button data-a="tab" data-v="${t}" aria-label="${t}"${t===tab?' aria-current="page"':''} class="${t===tab?'on':''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg> ${t===tab?t:''}</button>`).join('');
+ const m=$('#main');m.innerHTML={Habits:habits,Plan:plan,Tasks:tasks,Goals:goalsView}[tab]();
  const key=tab+sub+view+sel;if(key!==last){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');last=key}
  enhance();
  if(!m.querySelector('.card,.slot,.tcard,.rail,.empty'))m.querySelectorAll(':scope>p:not(:empty):not(.row)').forEach(p=>p.style.cssText='text-align:center;margin-top:30vh;color:var(--mute)');

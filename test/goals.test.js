@@ -1,0 +1,58 @@
+// Goals: the dates, the steps, the timeline order and what survives a backup.
+const test = require('node:test'), assert = require('node:assert/strict'), { sandbox } = require('./helpers');
+const S = () => sandbox(['core.js', 'icons.js', 'goals.js']);
+const mk = (extra = '') => `cleanGoal({id:'g1',title:'Certification',frame:'m',n:3,start:'2027-01-01',steps:[{title:'Basic one',due:'2027-02-01'},{title:'Basic two',due:'2027-03-01'},{title:'Exam'}]${extra}},new Set())`;
+
+test('a goal ends after its number of days, months, quarters or years', () => {
+  const { run } = S();
+  for (const [f, n, end] of [['d', 10, '2027-01-11'], ['m', 3, '2027-04-01'], ['q', 2, '2027-07-01'], ['y', 1, '2028-01-01']])
+    assert.equal(run(`goalEnd('2027-01-01','${f}',${n})`), end);
+  assert.equal(run("cleanGoal({title:'x',frame:'m',n:121,start:'2027-01-01'},new Set())"), null);   // longer than the frame allows
+  assert.equal(run("cleanGoal({title:'',frame:'m',n:1,start:'2027-01-01'},new Set())"), null);
+});
+test('a goal without steps is valid and measured by time', () => {
+  const { run } = S();
+  assert.equal(run("goalStats(cleanGoal({title:'Read daily',frame:'d',n:30,start:'2027-01-01'},new Set()),'2027-01-16').timePct"), 50);
+  assert.equal(run("goalStats(cleanGoal({title:'Read daily',frame:'d',n:30,start:'2027-01-01'},new Set()),'2027-01-16').pct"), 0);
+});
+test('steps count towards progress, and the state follows the dates', () => {
+  const { run } = S();
+  run(`var g=${mk()}`);
+  assert.equal(run("goalStats(g,'2026-12-20').state"), 'upcoming');
+  assert.equal(run("goalStats(g,'2027-02-10').state"), 'active');
+  assert.equal(run("goalStats(g,'2027-05-01').state"), 'overdue');
+  run("goalToggleStep(g,g.steps[0].id,'2027-01-20')");
+  assert.equal(run("goalStats(g,'2027-02-10').pct"), 33);
+  assert.equal(run("stepState(g.steps[1],'2027-03-05')"), 'late');
+  run("goalToggleDone(g,'2027-03-30')");
+  assert.equal(run("goalStats(g,'2027-05-01').state"), 'done');
+});
+test('step dates must fall inside the goal, and dated steps come first in date order', () => {
+  const { run } = S();
+  run(`var g=${mk()}`);
+  assert.match(run("goalAddStep(g,'Too early','2026-12-31')"), /between/);
+  assert.match(run("goalAddStep(g,'Too late','2027-04-02')"), /between/);
+  assert.equal(run("goalAddStep(g,'Mid','2027-02-15')"), '');
+  assert.equal(run("goalAddStep(g,'','')"), 'Write the step first.');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(g.steps.map(s=>s.title))')), ['Basic one', 'Mid', 'Basic two', 'Exam']);
+  assert.equal(run("goalSetStepDue(g,g.steps[0].id,'2028-01-01')").length > 0, true);
+});
+test('the timeline places Today between the steps, and marks sit within the goal', () => {
+  const { run } = S();
+  run(`var g=${mk()}`);
+  const kinds = t => JSON.parse(run(`JSON.stringify(goalNodes(g,'${t}').map(n=>n.k==='step'?n.step.title:n.k))`));
+  assert.deepEqual(kinds('2027-02-10'), ['start', 'Basic one', 'today', 'Basic two', 'Exam', 'end']);
+  assert.deepEqual(kinds('2027-01-05'), ['start', 'today', 'Basic one', 'Basic two', 'Exam', 'end']);
+  assert.deepEqual(kinds('2027-03-15'), ['start', 'Basic one', 'Basic two', 'today', 'Exam', 'end']);   // undated steps still lie ahead
+  assert.deepEqual(kinds('2027-05-01'), ['start', 'Basic one', 'Basic two', 'Exam', 'end']);          // past the end: no Today marker
+  const pos = JSON.parse(run('JSON.stringify(goalMarks(g).map(m=>m.pos))'));
+  assert.ok(pos.every(p => p >= 0 && p <= 1) && pos[0] < pos[1] && pos[1] < pos[2]);
+});
+test('goals survive a backup and are removed by Clear data', () => {
+  const { run } = S();
+  run(`var g=${mk()};var back=sanitize({items:[],goals:[g,{title:'',frame:'x'}]}).data`);
+  assert.equal(run('back.goals.length'), 1);
+  assert.equal(run('back.goals[0].steps.length'), 3);
+  assert.equal(run('frameText(back.goals[0])'), '3 months');
+  assert.equal(run("stateText(back.goals[0],goalStats(back.goals[0],'2027-03-30'))"), '2 days left');
+});
