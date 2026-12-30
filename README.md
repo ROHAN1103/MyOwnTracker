@@ -33,7 +33,7 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 - **Start timer** on any task; the tracked time shows on the card.
 
 **Goals** (the fourth tab)
-- A goal runs over **days, months, quarters or years** from a start date you choose; its end date is worked out for you.
+- A goal runs over **days, months, quarters or years** from a start date you choose (its end date is worked out for you), or between a **custom start and end date**. Icons, emojis and colours are one tap in a single row, with the full sets under More.
 - A goal can have **steps** on the way (a 3-month certification with two basic certifications before the exam), each with an optional date, or none at all.
 - Each goal has a progress bar for its steps (or for the time used when it has none), with a marker for where today falls, and a timeline of start, steps, today and end. Steps can be ticked, dated, removed (with Undo) and added at any time.
 - **Active** and **Done** lists, mark a goal done or reopen it, edit its length or start date, and delete with a confirmation and Undo. Goals are part of backups and of Clear data.

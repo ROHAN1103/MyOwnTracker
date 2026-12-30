@@ -8,6 +8,9 @@ test('a goal ends after its number of days, months, quarters or years', () => {
   for (const [f, n, end] of [['d', 10, '2027-01-11'], ['m', 3, '2027-04-01'], ['q', 2, '2027-07-01'], ['y', 1, '2028-01-01']])
     assert.equal(run(`goalEnd('2027-01-01','${f}',${n})`), end);
   assert.equal(run("cleanGoal({title:'x',frame:'m',n:121,start:'2027-01-01'},new Set())"), null);   // longer than the frame allows
+  assert.equal(run("goalEnd('2027-01-01','d',400)"), '2028-02-05');   // a custom end date is a number of days
+  assert.ok(run("cleanGoal({title:'x',frame:'d',n:3660,start:'2027-01-01'},new Set())") && !run("cleanGoal({title:'x',frame:'d',n:3661,start:'2027-01-01'},new Set())"));
+  assert.equal(run("cleanGoal({title:'x',icon:'i:sports_gymnastics',frame:'d',n:3,start:'2027-01-01'},new Set()).icon"), 'i:sports_gymnastics');
   assert.equal(run("cleanGoal({title:'',frame:'m',n:1,start:'2027-01-01'},new Set())"), null);
 });
 test('a goal without steps is valid and measured by time', () => {

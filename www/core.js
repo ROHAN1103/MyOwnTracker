@@ -97,9 +97,9 @@ function cleanSession(r,seen){r=obj(r);const ms=Math.round(+r.ms);
 // ---- goals ----
 // A goal runs from a start date for some days, months, quarters (3 months) or years. It may have steps: smaller targets, each
 // with an optional due date, that lead up to it. A goal with no steps is simply done or not done.
-const GOAL_FRAMES=[['d','Days',999],['m','Months',120],['q','Quarters',40],['y','Years',30]],GOAL_MAX_STEPS=30;
+const GOAL_FRAMES=[['d','Days',3660],['m','Months',120],['q','Quarters',40],['y','Years',30]],GOAL_MAX_STEPS=30;
 const goalSpan=(f,n)=>f==='d'?n+'d':f==='m'?n+'m':f==='q'?n*3+'m':n+'y';
-const goalEnd=(start,f,n)=>stepDate(start,goalSpan(f,n));
+const goalEnd=(start,f,n)=>f==='d'?add(start,n):stepDate(start,goalSpan(f,n));   // days can run past the 3 digits a repeat rule allows
 const dayDiff=(a,b)=>Math.round((date(b)-date(a))/864e5);
 const goodDate=s=>DATE.test(str(s))&&!isNaN(date(s))&&s>='2000-01-01'&&s<='2100-12-31';
 // Dated steps in date order, then the steps without a date in the order they were written.
@@ -111,7 +111,7 @@ function cleanGoal(r,seen){r=obj(r);const title=str(r.title).trim().slice(0,80),
  steps=(Array.isArray(r.steps)?r.steps:[]).slice(0,GOAL_MAX_STEPS).map(s=>{s=obj(s);const t=str(s.title).trim().slice(0,80);if(!t)return null;
   let sid=str(s.id);if(!/^[w-]{1,64}$/.test(sid)||sseen.has(sid))sid=uid();sseen.add(sid);
   return {id:sid,title:t,due:goodDate(s.due)&&s.due>=start&&s.due<=end?s.due:'',done:goodDate(s.done)?s.done:''}}).filter(Boolean);
- return {id,title,icon:str(r.icon).slice(0,16)||'🎯',color:/^#[0-9a-fA-F]{6}$/.test(str(r.color))?r.color:'#8f8cff',frame:f[0],n,start,end,notes:str(r.notes).trim().slice(0,500),
+ return {id,title,icon:str(r.icon).slice(0,40)||'🎯',color:/^#[0-9a-fA-F]{6}$/.test(str(r.color))?r.color:'#8f8cff',frame:f[0],n,start,end,notes:str(r.notes).trim().slice(0,500),
   steps:sortSteps(steps),done:goodDate(r.done)?r.done:'',ts:Number.isFinite(+r.ts)?+r.ts:0}}
 // Where a goal stands today: time used, steps finished, and a state (upcoming, active, overdue or done).
 function goalStats(g,t=today()){const total=dayDiff(g.start,g.end),el=dayDiff(g.start,t),st=g.steps.length,dn=g.steps.filter(s=>s.done).length;
