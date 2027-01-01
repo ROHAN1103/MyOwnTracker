@@ -59,3 +59,61 @@ test('goals survive a backup and are removed by Clear data', () => {
   assert.equal(run('frameText(back.goals[0])'), '3 months');
   assert.equal(run("stateText(back.goals[0],goalStats(back.goals[0],'2027-03-30'))"), '2 days left');
 });
+
+test('steps can be reordered, but dated steps must stay in date order', () => {
+  const { run } = S();
+  run(`var g=${mk()}`);                                                      // Basic one (1 Feb), Basic two (1 Mar), Exam (no date)
+  const order = () => JSON.parse(run('JSON.stringify(g.steps.map(s=>s.title))'));
+  assert.match(run('goalMoveStep(g,g.steps[1].id,0)'), /can't come after/);   // 1 Mar before 1 Feb
+  assert.deepEqual(order(), ['Basic one', 'Basic two', 'Exam']);              // nothing changed
+  assert.equal(run('goalMoveStep(g,g.steps[2].id,0)'), '');                   // an undated step may go anywhere
+  assert.deepEqual(order(), ['Exam', 'Basic one', 'Basic two']);
+  assert.equal(run('goalMoveStep(g,g.steps[0].id,1)'), '');
+  assert.deepEqual(order(), ['Basic one', 'Exam', 'Basic two']);
+  assert.match(run('goalMoveStep(g,g.steps[0].id,2)'), /can't come after/);   // Basic one after Basic two
+  assert.equal(run("goalMoveStep(g,'nope',0)"), 'No such step.');
+  assert.equal(run('goalMoveStep(g,g.steps[0].id,0)'), '');
+});
+test('adding or dating a step keeps the order logical', () => {
+  const { run } = S();
+  run(`var g=${mk()}`);
+  run("goalAddStep(g,'Between','2027-02-20')");
+  run("goalAddStep(g,'Plain','')");
+  assert.deepEqual(JSON.parse(run('JSON.stringify(g.steps.map(s=>s.title))')), ['Basic one', 'Between', 'Basic two', 'Exam', 'Plain']);
+  const plain = run("g.steps.find(s=>s.title==='Plain').id");
+  assert.match(run(`goalSetStepDue(g,'${plain}','2027-01-05')`), /can't come after/);   // later in the list than a 20 Feb step
+  assert.equal(run("g.steps.find(s=>s.title==='Plain').due"), '');                      // unchanged
+  assert.equal(run(`goalSetStepDue(g,'${plain}','2027-03-20')`), '');
+});
+test('imported steps that are out of order are put in date order; swipe settings are checked', () => {
+  const { run } = S();
+  const s = run("cleanGoal({title:'x',frame:'m',n:3,start:'2027-01-01',steps:[{title:'late',due:'2027-03-01'},{title:'early',due:'2027-02-01'}]},new Set()).steps.map(x=>x.title).join()");
+  assert.equal(s, 'early,late');
+  assert.equal(run("sanitize({items:[],stepSwipeR:'bogus',stepSwipeL:'none'}).data.stepSwipeR"), 'complete');
+  assert.equal(run("sanitize({items:[],stepSwipeR:'bogus',stepSwipeL:'none'}).data.stepSwipeL"), 'none');
+});
+
+test('goal reminders: 7 days before a goal ends, 3 days before a dated step, none once done', () => {
+  const { run } = sandbox();
+  run(`db.goals=[${mk()}]`);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(goalAlerts(db.goals[0]).map(a=>[a.title,a.date]))')),
+    [['Certification', '2027-03-25'], ['Basic one', '2027-01-29'], ['Basic two', '2027-02-26']]);
+  const titles = () => JSON.parse(run("JSON.stringify(upcoming(new Date('2027-01-10T08:00')).map(x=>x.title))"));
+  assert.deepEqual(titles(), ['Basic one', 'Basic two', 'Certification']);
+  run('goalToggleStep(db.goals[0],db.goals[0].steps[0].id,"2027-01-12")');
+  assert.deepEqual(titles(), ['Basic two', 'Certification']);
+  assert.equal(JSON.parse(run("JSON.stringify(upcoming(new Date('2027-03-26T08:00')))")).length, 0);   // those dates have passed
+  run('goalToggleDone(db.goals[0],"2027-01-13")');
+  assert.deepEqual(titles(), []);
+});
+test('"show in Tasks" defaults to on, can be off, and survives a backup', () => {
+  const { run } = S();
+  run(`var g=${mk()}`);
+  assert.equal(run('g.tasks'), true);
+  assert.equal(run("g.steps.every(s=>s.task)"), true);
+  run("goalAddStep(g,'Hidden','2027-03-10',false)");
+  assert.equal(run("g.steps.find(s=>s.title==='Hidden').task"), false);
+  run('g.tasks=false');
+  assert.equal(run('sanitize({items:[],goals:[g]}).data.goals[0].tasks'), false);
+  assert.equal(run("sanitize({items:[],goals:[g]}).data.goals[0].steps.find(s=>s.title==='Hidden').task"), false);
+});

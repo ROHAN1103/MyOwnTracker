@@ -540,3 +540,6 @@ nav{width:min(300px,calc(100vw - 92px));grid-template-columns:repeat(4,1fr)}
 .gsw button{border-radius:50%;height:auto;aspect-ratio:1;border:0}.gmorehead{margin-top:6px}.gmore{min-height:34px;padding:0 10px;font-size:12px;display:flex;align-items:center;gap:4px}.gmore .ic{width:16px;height:16px}
 .gpanel{background:var(--card);border-radius:16px;padding:10px;margin:0 0 14px;max-height:240px;overflow:auto}.gpanel h4{margin:10px 0 6px;color:var(--mute);font-size:12px}.gpanel .gpick{margin:6px 0}
 .gh{display:block;margin:6px 0}.gframes{margin-bottom:12px}.gframes button{font-size:12px;padding:0 4px}.gdates{gap:12px;align-items:flex-end}.gdates>div button{width:100%;margin-top:4px}.gactions{margin-top:14px;gap:12px}.gactions button{min-height:52px}
+.gswipe{margin:6px 0}.gswipe .tcard.gstep{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 10px;border-radius:16px;border-left:4px solid var(--mute);background:var(--card)}.gstep .grip{width:34px;min-width:34px;height:34px;min-height:34px;font-size:20px;color:var(--mute);background:none;border:0;touch-action:none;cursor:grab}
+#goalpg .dropline{z-index:60}
+.gtog{display:flex;align-items:center;gap:12px;margin:10px 0 2px}.gtogh{display:block;margin:0 0 10px;color:var(--mute)}.gtrow{margin:6px 0;padding:10px 12px;border-radius:16px}.gtrow .ic{width:12px;height:12px;vertical-align:-1px}

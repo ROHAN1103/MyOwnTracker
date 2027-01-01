@@ -125,6 +125,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-a
  { const ar=typeof avoidAct==='function'?avoidAct(x,v,id):false;if(ar!==false)return ar }   // habits to avoid live in avoid.js   // passcode and clear data live in safety.js                                    // accounts and recurring payments live in money.js
  if(x==='d-menu')return drawerSheet();
  if(x==='close-drawer')return $('#drawer').close();
+ if(x==='d-goals'){$('#drawer').close();tab='Goals';GS.tab='Active';return render()}
  if(x==='d-timer')return timerSheet();
  if(x==='d-money')return moneyOpen();
  if(x==='d-card')return dayCardSheet(today());

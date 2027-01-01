@@ -32,10 +32,17 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 - A grip handle on each open task drags it at once; pressing and holding the card works too.
 - **Start timer** on any task; the tracked time shows on the card.
 
+**Building the APK on GitHub:** the build is defined in `.github/workflows/build.yml` (a hidden folder). Keep it in the repository: after a push, open the Actions tab, open the latest run and download `test-apk` from Artifacts. With the `KEYSTORE_B64` and `KEYSTORE_PASSWORD` secrets set it also makes `play-bundle` (the .aab for Google Play).
+
 **Goals** (the fourth tab)
 - A goal runs over **days, months, quarters or years** from a start date you choose (its end date is worked out for you), or between a **custom start and end date**. Icons, emojis and colours are one tap in a single row, with the full sets under More.
 - A goal can have **steps** on the way (a 3-month certification with two basic certifications before the exam), each with an optional date, or none at all.
 - Each goal has a progress bar for its steps (or for the time used when it has none), with a marker for where today falls, and a timeline of start, steps, today and end. Steps can be ticked, dated, removed (with Undo) and added at any time.
+- **Reorder steps** by dragging the grip (or pressing and holding a step), or with Move up / Move down in the step menu. Steps with dates must stay in date order; a move that would break that is refused with a message saying which two steps clash. Steps without a date can go anywhere.
+- **Swipe a step** to complete or delete it; what each direction does is set in Settings, under Goal steps (Complete, Delete or Nothing). Removing a step can be undone.
+- **Reminders:** a notification at 09:00, 7 days before a goal ends and 3 days before each dated step (none once it is done). Tapping it opens the goal. They are scheduled together with the task reminders.
+- **Show in Tasks:** a switch in the goal sheet (for the end date) and when adding a step (for its date, on by default). The goal or step then appears in the Tasks timeline on its day, where it can be ticked or tapped to open. A step's or goal's menu can turn it off later.
+- Goals are also in the ☰ menu, under Plan and tasks.
 - **Active** and **Done** lists, mark a goal done or reopen it, edit its length or start date, and delete with a confirmation and Undo. Goals are part of backups and of Clear data.
 
 **Tools** (the ☰ menu, in collapsible groups)

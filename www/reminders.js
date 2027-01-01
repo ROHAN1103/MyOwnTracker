@@ -9,6 +9,7 @@ function upcoming(now=new Date()){const want=[],start=iso(now);
    const at=new Date(new Date(d+'T'+i.time)-i.remind*6e4);if(at>now)want.push({title:i.title,body:i.avoid?'Check in: how is it going?':'Planned for '+i.time,schedule:{at,allowWhileIdle:true},actionTypeId:i.avoid?undefined:ACTIONS,extra:{id:i.id,d}})}}
  // Snoozed reminders come back at the time chosen, unless the item has been finished meanwhile.
  for(const z of db.snoozes||[]){const i=db.items.find(x=>x.id===z.id);if(i&&z.at>+now&&!done(i,z.d))want.push({title:i.title,body:'Snoozed reminder',schedule:{at:new Date(z.at),allowWhileIdle:true},actionTypeId:ACTIONS,extra:{id:z.id,d:z.d}})}
+ for(const g of db.goals||[])for(const a of goalAlerts(g)){const at=new Date(a.date+'T'+GOAL_ALERT_TIME);if(at>now)want.push({title:a.title,body:a.body,schedule:{at,allowWhileIdle:true},extra:{goal:a.goal}})}
  return want.sort((a,b)=>a.schedule.at-b.schedule.at).slice(0,MAX_NOTIFICATIONS)}
 
 // Checks (and, when `prompt` is true, asks for) notification permission.
@@ -29,7 +30,7 @@ $('#form').addEventListener('change',e=>{if(e.target.name==='remind'&&e.target.v
 
 // ---- notification buttons: Done and Snooze ----
 // The notification carries the item id and day. Android may bring the app forward to handle a button; the work happens here.
-async function onNotification(actionId,extra){await loaded;const i=db.items.find(x=>x.id===extra?.id);if(!i)return;const d=extra.d||today();
+async function onNotification(actionId,extra){await loaded;if(extra?.goal){const g=goalById(extra.goal);tab='Goals';render();if(g)goalDetail(g.id);return}const i=db.items.find(x=>x.id===extra?.id);if(!i)return;const d=extra.d||today();
  if(actionId==='done')return undoable('Done: '+i.title,()=>complete(i,d));
  if(actionId==='snooze'){db.snoozes=[...(db.snoozes||[]).filter(z=>!(z.id===i.id&&z.d===d)),{id:i.id,d,at:Date.now()+SNOOZE_MIN*6e4}];save();scheduleReminders(0);return toast(`Snoozed for ${SNOOZE_MIN} minutes`)}
  sel=d;tab='Plan';render()}                                   // tapping the notification itself opens that day

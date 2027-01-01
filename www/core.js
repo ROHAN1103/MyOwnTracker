@@ -35,10 +35,11 @@ const THEMES=[
 const themeById=id=>THEMES.find(t=>t.id===id);
 
 // ---- task swipe actions (chosen in Settings) ----
+const STEP_SWIPE=['none','complete','delete'];   // what a swipe on a goal step can do
 const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
 
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',showHabits:false,goals:[],remindDefault:'',startTab:'Habits',startSub:'Today',planSide:true,mweeks:7,todayAvoid:true,cheer:true,money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',stepSwipeR:'complete',stepSwipeL:'delete',showHabits:false,goals:[],remindDefault:'',startTab:'Habits',startSub:'Today',planSide:true,mweeks:7,todayAvoid:true,cheer:true,money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
 let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
@@ -103,6 +104,15 @@ const goalEnd=(start,f,n)=>f==='d'?add(start,n):stepDate(start,goalSpan(f,n));  
 const dayDiff=(a,b)=>Math.round((date(b)-date(a))/864e5);
 const goodDate=s=>DATE.test(str(s))&&!isNaN(date(s))&&s>='2000-01-01'&&s<='2100-12-31';
 // Dated steps in date order, then the steps without a date in the order they were written.
+// The order of the steps is the person's own. The only rule: steps that have dates stay in date order (steps without a date can sit anywhere).
+function stepOrderError(l){let p=null;for(const s of l){if(!s.due)continue;if(p&&s.due<p.due)return `"${s.title}" (${fmt(s.due)}) can't come after "${p.title}" (${fmt(p.due)}). Change a date first, or drop it somewhere else.`;p=s}return ''}
+const insertStep=(l,s)=>{const i=s.due?l.findIndex(x=>x.due&&x.due>s.due):-1;return i<0?[...l,s]:[...l.slice(0,i),s,...l.slice(i)]};
+// Reminders for goals: 7 days before a goal ends and 3 days before a dated step is due (none once it is done).
+const GOAL_ALERT_DAYS=7,STEP_ALERT_DAYS=3,GOAL_ALERT_TIME='09:00';
+function goalAlerts(g){if(g.done)return [];const out=[{date:add(g.end,-GOAL_ALERT_DAYS),title:g.title,body:`Goal ends in ${GOAL_ALERT_DAYS} days (${fmt(g.end)})`,goal:g.id}];
+ for(const s of g.steps)if(s.due&&!s.done)out.push({date:add(s.due,-STEP_ALERT_DAYS),title:s.title,body:`Step for "${g.title}" is due in ${STEP_ALERT_DAYS} days (${fmt(s.due)})`,goal:g.id});return out}
+function goalMoveStep(g,sid,to){const from=g.steps.findIndex(s=>s.id===sid);if(from<0)return 'No such step.';to=Math.max(0,Math.min(g.steps.length-1,Math.round(+to)||0));if(to===from)return '';
+ const l=[...g.steps],[s]=l.splice(from,1);l.splice(to,0,s);const e=stepOrderError(l);if(e)return e;g.steps=l;return ''}
 const sortSteps=l=>[...l.filter(s=>s.due).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0),...l.filter(s=>!s.due)];
 function cleanGoal(r,seen){r=obj(r);const title=str(r.title).trim().slice(0,80),f=GOAL_FRAMES.find(x=>x[0]===r.frame),n=Math.round(+r.n);
  if(!title||!f||!(n>=1&&n<=f[2])||!goodDate(r.start))return null;
@@ -110,9 +120,9 @@ function cleanGoal(r,seen){r=obj(r);const title=str(r.title).trim().slice(0,80),
  const start=r.start,end=goalEnd(start,f[0],n),sseen=new Set(),
  steps=(Array.isArray(r.steps)?r.steps:[]).slice(0,GOAL_MAX_STEPS).map(s=>{s=obj(s);const t=str(s.title).trim().slice(0,80);if(!t)return null;
   let sid=str(s.id);if(!/^[w-]{1,64}$/.test(sid)||sseen.has(sid))sid=uid();sseen.add(sid);
-  return {id:sid,title:t,due:goodDate(s.due)&&s.due>=start&&s.due<=end?s.due:'',done:goodDate(s.done)?s.done:''}}).filter(Boolean);
+  return {id:sid,title:t,due:goodDate(s.due)&&s.due>=start&&s.due<=end?s.due:'',done:goodDate(s.done)?s.done:'',task:s.task!==false}}).filter(Boolean);
  return {id,title,icon:str(r.icon).slice(0,40)||'🎯',color:/^#[0-9a-fA-F]{6}$/.test(str(r.color))?r.color:'#8f8cff',frame:f[0],n,start,end,notes:str(r.notes).trim().slice(0,500),
-  steps:sortSteps(steps),done:goodDate(r.done)?r.done:'',ts:Number.isFinite(+r.ts)?+r.ts:0}}
+  tasks:r.tasks!==false,steps:stepOrderError(steps)?sortSteps(steps):steps,done:goodDate(r.done)?r.done:'',ts:Number.isFinite(+r.ts)?+r.ts:0}}
 // Where a goal stands today: time used, steps finished, and a state (upcoming, active, overdue or done).
 function goalStats(g,t=today()){const total=dayDiff(g.start,g.end),el=dayDiff(g.start,t),st=g.steps.length,dn=g.steps.filter(s=>s.done).length;
  return {total,elapsed:Math.max(0,Math.min(total,el)),timePct:Math.round(Math.max(0,Math.min(1,el/total))*100),left:dayDiff(t,g.end),steps:st,stepsDone:dn,
@@ -122,13 +132,13 @@ const stepState=(s,t=today())=>s.done?'done':!s.due?'open':s.due<t?'late':s.due=
 function goalMarks(g){const total=Math.max(1,dayDiff(g.start,g.end)),und=g.steps.filter(s=>!s.due),
  last=g.steps.filter(s=>s.due).reduce((m,s)=>Math.max(m,dayDiff(g.start,s.due)/total),0);
  return g.steps.map(s=>({step:s,pos:Math.max(0,Math.min(1,s.due?dayDiff(g.start,s.due)/total:last+(1-last)*(und.indexOf(s)+1)/(und.length+1)))}))}
-function goalAddStep(g,title,due=''){title=str(title).trim().slice(0,80);if(!title)return 'Write the step first.';if(g.steps.length>=GOAL_MAX_STEPS)return 'A goal can have up to '+GOAL_MAX_STEPS+' steps.';
+function goalAddStep(g,title,due='',task=true){title=str(title).trim().slice(0,80);if(!title)return 'Write the step first.';if(g.steps.length>=GOAL_MAX_STEPS)return 'A goal can have up to '+GOAL_MAX_STEPS+' steps.';
  if(due&&(!goodDate(due)||due<g.start||due>g.end))return 'The step date must fall between the start and the end of the goal.';
- g.steps=sortSteps([...g.steps,{id:uid(),title,due:due||'',done:''}]);return ''}
+ g.steps=insertStep(g.steps,{id:uid(),title,due:due||'',done:'',task:task!==false});return ''}
 const goalToggleStep=(g,sid,t=today())=>{const s=g.steps.find(x=>x.id===sid);if(s)s.done=s.done?'':t;return s};
 const goalToggleDone=(g,t=today())=>{g.done=g.done?'':t};
 function goalSetStepDue(g,sid,due){const s=g.steps.find(x=>x.id===sid);if(!s)return 'No such step.';if(due&&(!goodDate(due)||due<g.start||due>g.end))return 'The step date must fall between the start and the end of the goal.';
- s.due=due||'';g.steps=sortSteps(g.steps);return ''}
+ const was=s.due;s.due=due||'';const e=due?stepOrderError(g.steps):'';if(e){s.due=was;return e+' (or move the step first)'}return ''}
 
 function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new Set(),arch=Array.isArray(o.archive)?o.archive:[],fix=l=>l.map(i=>cleanItem(i,seen)).filter(Boolean),
  items=fix(o.items),archive=fix(arch),anchors={},
@@ -140,7 +150,7 @@ function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new 
  goalSeen=new Set(),goals=(Array.isArray(o.goals)?o.goals:[]).map(g=>cleanGoal(g,goalSeen)).filter(Boolean).slice(0,200);
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
-  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items:items.concat(migrateQuits(Array.isArray(o.quits)?o.quits.slice(0,100):[],items.concat(archive))),archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
+  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',stepSwipeR:STEP_SWIPE.includes(o.stepSwipeR)?o.stepSwipeR:'complete',stepSwipeL:STEP_SWIPE.includes(o.stepSwipeL)?o.stepSwipeL:'delete',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items:items.concat(migrateQuits(Array.isArray(o.quits)?o.quits.slice(0,100):[],items.concat(archive))),archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
   lock:cleanLock(o.lock),goals,showHabits:o.showHabits===true,remindDefault:['','0','5','30','60','1440'].includes(o.remindDefault)?o.remindDefault:'',startTab:['Habits','Plan','Tasks'].includes(o.startTab)?o.startTab:'Habits',startSub:['Today','Measure','Tick','Weekly'].includes(o.startSub)?o.startSub:'Today',planSide:o.planSide!==false,mweeks:[4,5,7].includes(+o.mweeks)?+o.mweeks:7,todayAvoid:o.todayAvoid!==false,cheer:o.cheer!==false,currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
 // ---- habits to avoid ----
 // A habit with avoid:true counts what happened instead of what was done: log[day] is how many slips (or how many used), and the day is
