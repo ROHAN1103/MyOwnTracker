@@ -32,7 +32,7 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 - A grip handle on each open task drags it at once; pressing and holding the card works too.
 - **Start timer** on any task; the tracked time shows on the card.
 
-**Building the APK on GitHub:** the build is defined in `.github/workflows/build.yml` (a hidden folder). Keep it in the repository: after a push, open the Actions tab, open the latest run and download `test-apk` from Artifacts. With the `KEYSTORE_B64` and `KEYSTORE_PASSWORD` secrets set it also makes `play-bundle` (the .aab for Google Play).
+**Building the APK on GitHub:** push the project to a GitHub repository (keep the hidden `.github` folder). Open the repository's **Actions** tab, open the latest run called *build*, wait for the green tick and download **test-apk** under Artifacts (a zip with the APK inside). The build is defined in `.github/workflows/build.yml`; it installs the packages, syncs the web files into the Android project, runs the unit tests (a failing test never blocks the APK) and builds the APK. With the `KEYSTORE_B64` and `KEYSTORE_PASSWORD` secrets set it also makes `play-bundle` (the .aab for Google Play).
 
 **Design system** (`www/styles/`)
 - `tokens.css` holds the fonts (Manrope for headings, Inter for text, both bundled so they work offline), the type scale, spacing, radii, motion and the semantic colour tokens (`--surface`, `--text`, `--primary`, `--success`, `--warning`, `--chart-1`..). The older short names (`--bg --card --ink --acc`) are kept and mapped onto the tokens, so the classic themes keep working.

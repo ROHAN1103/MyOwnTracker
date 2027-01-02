@@ -63,6 +63,7 @@ swipeNav($('#main'),(dir,t)=>{
  if(tab==='Habits'){const n=TABS.indexOf(sub)+dir;if(TABS[n]){sub=TABS[n];render();return true}return false}
  if(tab==='Plan'){sel=add(sel,dir);render();return true}
  if(tab==='Tasks'){const n=VIEWS.indexOf(view)+dir;if(VIEWS[n]){view=VIEWS[n];render();return true}}
+ if(tab==='Goals'){const G=['Active','Done'],n=G.indexOf(GS.tab)+dir;if(G[n]){GS.tab=G[n];render();return true}return false}      // swipe left: Done, swipe right: Active
  return false});
 swipeNav($('#money'),dir=>{const n=MTABS.indexOf(mv.tab)+dir;if(MTABS[n]){mv.tab=MTABS[n];moneyRender();return true}return false});
 
