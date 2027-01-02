@@ -2,8 +2,8 @@
 const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: light)');
 // Resolves "Follow phone" to light or dark, then sets the palette (data-theme), the light/dark mode, the browser colour
 // and the Android status-bar icon style. The choice is mirrored to localStorage so boot.js can apply it before first paint.
-function theme(){const id=themeById(db.theme)?db.theme:'system',t=themeById(id==='system'?(mq.matches?'light':'dark'):id),mode=t.dark?'dark':'light';
- root.dataset.theme=t.id;root.dataset.mode=mode;
+function theme(){const id=themeById(db.theme)?db.theme:'system',t=themeById(id==='system'?(mq.matches?'sage':'midnight'):id),mode=t.dark?'dark':'light';
+ root.dataset.theme=t.id;root.dataset.mode=mode;root.dataset.motion=db.reduceMotion?'reduce':'';
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',t.bg);
  try{localStorage.setItem('daytrack.theme',id+':'+mode)}catch(e){}
  try{P&&Capacitor.Plugins.SystemBars?.setStyle({style:t.dark?'DARK':'LIGHT'})?.catch(()=>{})}catch(e){}}
@@ -19,10 +19,10 @@ const srow=(ic,name,inner,open='<label',close='</label>')=>`${open} class="srow"
 const btn=(attr,ic,name)=>srow(ic,name,'',`<button ${attr}`,'</button>'),opts=l=>l.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
 const sw=(ic,name,id)=>`<label class="srow swrow"><span class="tile">${svg(ic)}</span><span class="grow">${name}</span><input type="checkbox" id="${id}" class="tg"></label>`;
 // [element id, db key, b=switch / n=number / s=text]: read and written by main.js
-const PREFS=[['mweeks','mweeks','n'],['todayavoid','todayAvoid','b'],['cheer','cheer','b'],['starttab','startTab','s'],['startsub','startSub','s'],['remdef','remindDefault','s'],['planside','planSide','b'],['stepR','stepSwipeR','s'],['stepL','stepSwipeL','s']];
+const PREFS=[['mweeks','mweeks','n'],['todayavoid','todayAvoid','b'],['cheer','cheer','b'],['starttab','startTab','s'],['startsub','startSub','s'],['remdef','remindDefault','s'],['planside','planSide','b'],['reducemotion','reduceMotion','b'],['stepR','stepSwipeR','s'],['stepL','stepSwipeL','s']];
 const sgroup=(title,rows)=>`<small>${title}</small><div class="group">${rows.join('')}</div>`;
 $('#set').innerHTML=`<div class="row"><button type="button" data-a="shut" class="icon" aria-label="Back">${svg('arrow_back')}</button><h2 class="grow">Settings</h2></div>`+
- sgroup('Look',[srow('palette','Appearance','<span class="val" id="themeval"></span>','<button type="button" data-x="themes"','</button>')])+
+ sgroup('Look',[srow('palette','Appearance','<span class="val" id="themeval"></span>','<button type="button" data-x="themes"','</button>'),sw('visibility','Reduce motion','reducemotion')])+
  sgroup('Calendar',[srow('event','Week starts on',`<select id="week">${opts(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((n,k)=>[k,n]))}</select>`),
   srow('today','Schedule start date','<input type="date" id="start">'),srow('alarm','Wake up','<input type="time" id="wake">'),srow('bed','Wind down','<input type="time" id="sleep">')])+
  sgroup('Tasks',[srow('check','Swipe a task right',`<select id="swipeR">${opts(Object.entries(SWIPE).map(([k,v])=>[k,v.label]))}</select>`),srow('redo','Swipe a task left',`<select id="swipeL">${opts(Object.entries(SWIPE).map(([k,v])=>[k,v.label]))}</select>`),`<label class="srow swrow"><span class="tile">${svg('visibility')}</span><span class="grow">Show habits in Plan and Timeline</span><input type="checkbox" id="showhab" class="tg"></label>`])+

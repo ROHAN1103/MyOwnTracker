@@ -34,6 +34,12 @@ Built with plain HTML, CSS and JavaScript (no framework, no bundler) and package
 
 **Building the APK on GitHub:** the build is defined in `.github/workflows/build.yml` (a hidden folder). Keep it in the repository: after a push, open the Actions tab, open the latest run and download `test-apk` from Artifacts. With the `KEYSTORE_B64` and `KEYSTORE_PASSWORD` secrets set it also makes `play-bundle` (the .aab for Google Play).
 
+**Design system** (`www/styles/`)
+- `tokens.css` holds the fonts (Manrope for headings, Inter for text, both bundled so they work offline), the type scale, spacing, radii, motion and the semantic colour tokens (`--surface`, `--text`, `--primary`, `--success`, `--warning`, `--chart-1`..). The older short names (`--bg --card --ink --acc`) are kept and mapped onto the tokens, so the classic themes keep working.
+- `themes.css` defines **Sage, Midnight, Lavender and Ocean**. "Follow phone" uses Sage by day and Midnight at night. Some greys and status colours are a little darker than the skill's starting palette so they reach 4.5:1; `test/design.test.js` checks this for every theme.
+- `components.css` styles buttons (primary, secondary, ghost, destructive), inputs, cards, progress, badges, navigation and dialogs from the tokens only, and holds the responsive shell: a bottom bar on phones, an icon rail on tablets and a sidebar from 1024 px, with centred dialogs and multi-column cards on wide screens.
+- Settings has a **Reduce motion** switch; the phone's own setting is respected too.
+
 **Goals** (the fourth tab)
 - A goal runs over **days, months, quarters or years** from a start date you choose (its end date is worked out for you), or between a **custom start and end date**. Icons, emojis and colours are one tap in a single row, with the full sets under More.
 - A goal can have **steps** on the way (a 3-month certification with two basic certifications before the exam), each with an optional date, or none at all.

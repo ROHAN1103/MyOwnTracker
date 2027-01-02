@@ -21,11 +21,15 @@ const pos=i=>mins(i.time)+(i.a==='sleep'&&mins(i.time)<=mins(db.wake)?1440:0);
 // id, display name, dark?, and the four colours shown in the picker. theme.css holds the full palette for each id.
 const THEMES=[
  {id:'system',name:'Follow phone'},
- {id:'light',name:'Light',dark:false,bg:'#FFFFFF',card:'#F3F3F3',ink:'#2B2B2B',acc:'#1F1F1F'},
- {id:'dark',name:'Dark',dark:true,bg:'#2B2B2B',card:'#353535',ink:'#FFFFFF',acc:'#D4D4D4'},
+ {id:'sage',name:'Sage',dark:false,bg:'#F5F7F2',card:'#FFFFFF',ink:'#202820',acc:'#4F725C'},
+ {id:'midnight',name:'Midnight',dark:true,bg:'#111713',card:'#19221C',ink:'#F0F4EF',acc:'#9BC7A5'},
+ {id:'lavender',name:'Lavender',dark:false,bg:'#F7F5FA',card:'#FFFFFF',ink:'#292435',acc:'#775E9C'},
+ {id:'clarity',name:'Ocean',dark:false,bg:'#F2F7F8',card:'#FFFFFF',ink:'#1D2B31',acc:'#26767C'},
+ {id:'light',name:'Classic light',dark:false,bg:'#FFFFFF',card:'#F3F3F3',ink:'#2B2B2B',acc:'#1F1F1F'},
+ {id:'dark',name:'Classic dark',dark:true,bg:'#2B2B2B',card:'#353535',ink:'#FFFFFF',acc:'#D4D4D4'},
  {id:'white',name:'Pure white',dark:false,bg:'#FFFFFF',card:'#F5F5F5',ink:'#000000',acc:'#000000'},
  {id:'black',name:'Pure black',dark:true,bg:'#000000',card:'#0F0F0F',ink:'#FFFFFF',acc:'#FFFFFF'},
- {id:'ocean',name:'Ocean',dark:true,bg:'#0B1622',card:'#13263B',ink:'#E8F1FA',acc:'#5CB8FF'},
+ {id:'ocean',name:'Deep ocean',dark:true,bg:'#0B1622',card:'#13263B',ink:'#E8F1FA',acc:'#5CB8FF'},
  {id:'forest',name:'Forest',dark:true,bg:'#0D1A12',card:'#14281C',ink:'#E9F5EC',acc:'#6FD79A'},
  {id:'sunset',name:'Sunset',dark:true,bg:'#1C1210',card:'#2B1B17',ink:'#FBEEE8',acc:'#FF9A6B'},
  {id:'violet',name:'Violet',dark:true,bg:'#15111F',card:'#211A31',ink:'#F1ECFB',acc:'#B79CFF'},
@@ -39,7 +43,7 @@ const STEP_SWIPE=['none','complete','delete'];   // what a swipe on a goal step 
 const SWIPE={none:{label:'Nothing'},complete:{label:'Complete',icon:'check',bg:'var(--good)',fg:'var(--on-good)'},next:{label:'Next day',icon:'redo',bg:'#f59f4a',fg:'#2a1600'},archive:{label:'Archive',icon:'archive',bg:'#5b8def',fg:'#fff'},delete:{label:'Delete',icon:'delete',bg:'var(--bad)',fg:'var(--on-bad)'}};
 
 // ---- state ----
-let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',stepSwipeR:'complete',stepSwipeL:'delete',showHabits:false,goals:[],remindDefault:'',startTab:'Habits',startSub:'Today',planSide:true,mweeks:7,todayAvoid:true,cheer:true,money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
+let db={v:1,start:today(),wake:'07:00',sleep:'22:00',anchors:{},items:[],archive:[],snoozes:[],week:0,theme:'system',reduceMotion:false,onboarded:false,celebrated:'',swipeR:'complete',swipeL:'next',stepSwipeR:'complete',stepSwipeL:'delete',showHabits:false,goals:[],remindDefault:'',startTab:'Habits',startSub:'Today',planSide:true,mweeks:7,todayAvoid:true,cheer:true,money:[],currency:'Rs.',moneyPeriod:'month',timer:null,sessions:[],accounts:[{id:'main',name:'Main account',icon:'💰',open:0}],plans:[],moneyAcc:'all',lastAcc:'main',lock:null},broken=false;
 let tab='Habits',sub='Today',view='Timeline',q='',cat='',sel=today(),editing=null;
 
 // ---- storage ----
@@ -150,7 +154,7 @@ function sanitize(o){o=obj(o);if(!Array.isArray(o.items))throw 0;const seen=new 
  goalSeen=new Set(),goals=(Array.isArray(o.goals)?o.goals:[]).map(g=>cleanGoal(g,goalSeen)).filter(Boolean).slice(0,200);
  for(const [k,v] of Object.entries(obj(o.anchors)))if(/^\d{4}-\d\d-\d\d(wake|sleep)$/.test(k)&&v===true)anchors[k]=true;
  return {skipped:o.items.length+arch.length-items.length-archive.length,data:{v:1,start:DATE.test(o.start)?o.start:today(),wake:HM.test(o.wake)?o.wake:'07:00',sleep:HM.test(o.sleep)?o.sleep:'22:00',
-  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',stepSwipeR:STEP_SWIPE.includes(o.stepSwipeR)?o.stepSwipeR:'complete',stepSwipeL:STEP_SWIPE.includes(o.stepSwipeL)?o.stepSwipeL:'delete',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items:items.concat(migrateQuits(Array.isArray(o.quits)?o.quits.slice(0,100):[],items.concat(archive))),archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
+  backedUp:DATE.test(o.backedUp)?o.backedUp:'',theme:themeById(o.theme)?o.theme:'system',reduceMotion:o.reduceMotion===true,swipeR:Object.keys(SWIPE).includes(o.swipeR)?o.swipeR:'complete',swipeL:Object.keys(SWIPE).includes(o.swipeL)?o.swipeL:'next',stepSwipeR:STEP_SWIPE.includes(o.stepSwipeR)?o.stepSwipeR:'complete',stepSwipeL:STEP_SWIPE.includes(o.stepSwipeL)?o.stepSwipeL:'delete',week:[0,1,2,3,4,5,6].includes(+o.week)?+o.week:0,anchors,items:items.concat(migrateQuits(Array.isArray(o.quits)?o.quits.slice(0,100):[],items.concat(archive))),archive,money,sessions,timer:null,accounts,plans,moneyAcc:o.moneyAcc==='all'||accIds.has(o.moneyAcc)?o.moneyAcc:'all',lastAcc:accIds.has(o.lastAcc)?o.lastAcc:accounts[0].id,   // a timer that was running is not restored
   lock:cleanLock(o.lock),goals,showHabits:o.showHabits===true,remindDefault:['','0','5','30','60','1440'].includes(o.remindDefault)?o.remindDefault:'',startTab:['Habits','Plan','Tasks'].includes(o.startTab)?o.startTab:'Habits',startSub:['Today','Measure','Tick','Weekly'].includes(o.startSub)?o.startSub:'Today',planSide:o.planSide!==false,mweeks:[4,5,7].includes(+o.mweeks)?+o.mweeks:7,todayAvoid:o.todayAvoid!==false,cheer:o.cheer!==false,currency:CURRENCIES.includes(o.currency)?o.currency:'Rs.',moneyPeriod:['day','week','month'].includes(o.moneyPeriod)?o.moneyPeriod:'month'}}}
 // ---- habits to avoid ----
 // A habit with avoid:true counts what happened instead of what was done: log[day] is how many slips (or how many used), and the day is

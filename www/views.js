@@ -63,7 +63,7 @@ function todayRow(i){const t=today(),m=i.type==='measure',dn=done(i,t),off=skipp
  else ctl=`<button data-a="tick" ${at(i,t)} class="icon tickb${dn?' ok':''}" aria-pressed="${dn}" aria-label="${dn?'Mark not done':'Mark done'}: ${esc(i.title)}">${dn?svg('check'):''}</button>`;
  return `<div class="trow${dn&&!i.avoid?' isdone':''}${off?' isoff':''}${i.avoid&&!dn&&!off?' over':''}" style="${tintStyle(i)||`--c:${i.color}`}"><span class="ico${tint(i)?' tint':''}">${glyph(i.icon)}</span><button class="tmain" data-x="menu" data-id="${i.id}" aria-label="Options for ${esc(i.title)}"><b>${esc(i.title)}</b><small>${esc(info)}</small>${off?'':`<span class="tprog" aria-hidden="true"><i style="width:${Math.round(pr*100)}%"></i></span>`}</button>${ctl}</div>`}
 function todayView(all){const t=today(),live=all.filter(i=>i.date<=t&&(db.todayAvoid!==false||!i.avoid)),act=live.filter(i=>due(i,t)||done(i,t)),off=live.filter(i=>!(due(i,t)||done(i,t))&&skipped(i,t)),h=habitsToday(t),pct=h.total?Math.round(h.done/h.total*100):0;
- const head=h.total?`<div class="todayhead"><div class="row"><b class="grow">${h.done===h.total?'All done for today 🎉':`${h.done} of ${h.total} done`}</b><small>${pct}%</small></div><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`
+ const head=h.total?`<div class="todayhead"><div class="row"><span class="ring" style="--p:${pct}" role="img" aria-label="${pct}% of today's habits done"></span><div class="grow"><b>${h.done===h.total?'All done for today':`${h.done} of ${h.total} completed`}</b><br><small>${h.done?"You're building consistency.":'A small step is a good start.'}</small></div><b>${pct}%</b></div></div>`
   :act.some(i=>i.avoid)?`<div class="todayhead"><b>Keep it up</b><p><small>Stay clear of what you are avoiding today.</small></p></div>`:`<div class="todayhead"><b>Nothing due today</b><p><small>Enjoy the day, or open another tab to see your history.</small></p></div>`;
  return head+act.map(todayRow).join('')+(off.length?`<h3 class="sechead">Skipped or paused</h3>`+off.map(todayRow).join(''):'')}
 
@@ -108,7 +108,7 @@ function tasks(){return `<div class="row tabs" role="tablist">${['Timeline','All
 let last='';
 function render(){repair();theme();
  $('#title').textContent='Today, '+fmt(today());
- $('#nav').innerHTML=['Habits','Plan','Tasks','Goals'].map(t=>`<button data-a="tab" data-v="${t}" aria-label="${t}"${t===tab?' aria-current="page"':''} class="${t===tab?'on':''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg> ${t===tab?t:''}</button>`).join('');
+ $('#nav').innerHTML=['Habits','Plan','Tasks','Goals'].map(t=>`<button data-a="tab" data-v="${t}" aria-label="${t}"${t===tab?' aria-current="page"':''} class="${t===tab?'on':''}"><svg viewBox="0 0 24 24">${ICON[t]}</svg><span class=\"nl\">${t}</span></button>`).join('');
  const m=$('#main');m.innerHTML={Habits:habits,Plan:plan,Tasks:tasks,Goals:goalsView}[tab]();
  const key=tab+sub+view+sel;if(key!==last){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');last=key}
  enhance();

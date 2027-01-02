@@ -1,0 +1,18 @@
+/* themes.css: the four design-system themes. Colours follow the design skill; values marked "tuned" were darkened slightly so
+   text-subtle, the status colours and primary reach 4.5:1 on their own tinted backgrounds (checked by test/design.test.js).
+   The last block maps the short names used across the app onto these tokens. */
+:root[data-theme=sage]{color-scheme:light;--bg:#F5F7F2;--surface:#FFFFFF;--surface-raised:#FFFFFF;--surface-muted:#EDF1E9;--text:#202820;--text-muted:#647064;--text-subtle:#667065;--border:#E1E7DE;--border-strong:#C7D2C3;
+ --primary:#4F725C;--primary-hover:#42664F;--primary-soft:#E5EEE6;--on-primary:#FFFFFF;--success:#337957;--success-soft:#E5F2E9;--warning:#97601F;--warning-soft:#F8EEDC;--danger:#AF4B47;--danger-soft:#F8E8E6;--info:#427190;--info-soft:#E7F0F6;
+ --chart-1:#557B63;--chart-2:#D69A55;--chart-3:#7899B5;--chart-4:#9B83B5;--chart-5:#C77970;--chart-6:#A3AD72}
+:root[data-theme=midnight]{color-scheme:dark;--bg:#111713;--surface:#19221C;--surface-raised:#202B24;--surface-muted:#222E26;--text:#F0F4EF;--text-muted:#AAB7AA;--text-subtle:#87968A;--border:#303D33;--border-strong:#46584A;
+ --primary:#9BC7A5;--primary-hover:#B4D8BA;--primary-soft:#293D30;--on-primary:#111713;--success:#80C99B;--success-soft:#203A2B;--warning:#E6B56D;--warning-soft:#403321;--danger:#E58B83;--danger-soft:#422A2A;--info:#83B9D8;--info-soft:#203746;
+ --chart-1:#9BC7A5;--chart-2:#E6B56D;--chart-3:#83B9D8;--chart-4:#B69AD8;--chart-5:#E58B83;--chart-6:#C4CC83;--shadow-float:0 12px 32px rgb(0 0 0/.5),0 2px 6px rgb(0 0 0/.3)}
+:root[data-theme=lavender]{color-scheme:light;--bg:#F7F5FA;--surface:#FFFFFF;--surface-raised:#FFFFFF;--surface-muted:#F0ECF6;--text:#292435;--text-muted:#716B7E;--text-subtle:#6F6978;--border:#E8E2EF;--border-strong:#D2C8DF;
+ --primary:#775E9C;--primary-hover:#6D5294;--primary-soft:#EEE8F6;--on-primary:#FFFFFF;--success:#447760;--success-soft:#E8F3EC;--warning:#90652E;--warning-soft:#F8F0E3;--danger:#A05361;--danger-soft:#F8E9ED;--info:#4C7092;--info-soft:#E9F0F7;
+ --chart-1:#8065A8;--chart-2:#D39A72;--chart-3:#6F9C9A;--chart-4:#B87591;--chart-5:#7891C4;--chart-6:#A2A66B}
+/* "Ocean" in the design system; the id is clarity because the older dark blue palette already uses ocean. */
+:root[data-theme=clarity]{color-scheme:light;--bg:#F2F7F8;--surface:#FFFFFF;--surface-raised:#FFFFFF;--surface-muted:#E8F1F3;--text:#1D2B31;--text-muted:#60737A;--text-subtle:#626F74;--border:#DCE7E9;--border-strong:#BED0D4;
+ --primary:#26767C;--primary-hover:#20676D;--primary-soft:#E0F0F0;--on-primary:#FFFFFF;--success:#37785E;--success-soft:#E5F2EB;--warning:#966227;--warning-soft:#F8EFDF;--danger:#AC4B4B;--danger-soft:#F8E8E8;--info:#36719D;--info-soft:#E6F0F7;
+ --chart-1:#287C83;--chart-2:#D49B55;--chart-3:#648DB7;--chart-4:#8F79B2;--chart-5:#C66F70;--chart-6:#8CA96E}
+:root[data-theme=sage],:root[data-theme=midnight],:root[data-theme=lavender],:root[data-theme=clarity]{
+ --card:var(--surface);--ink:var(--text);--mute:var(--text-muted);--line:var(--border);--acc:var(--primary);--on:var(--on-primary);--btn:var(--surface-muted);--bline:var(--border-strong)}

@@ -1,0 +1,23 @@
+/* tokens.css: fonts, type, spacing, shape, motion and the semantic colour tokens every component uses.
+   The classic palettes in theme.css only define the short names (--bg --card --ink --mute --line --acc --on);
+   the defaults below derive the full token set from them so every theme, old or new, has every token. */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/inter-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(../fonts/manrope-latin-wght-normal.woff2) format('woff2')}
+:root{
+ --font-heading:"Manrope","Inter",system-ui,sans-serif;--font-body:"Inter",system-ui,sans-serif;--font-mono:ui-monospace,"JetBrains Mono",monospace;
+ --fs-display:32px;--fs-title:28px;--fs-section:20px;--fs-card:16px;--fs-body:15px;--fs-label:13px;--fs-caption:12px;--fs-button:14px;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;
+ --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:20px;--radius-2xl:24px;--radius-pill:999px;
+ --control-height:42px;--control-height-compact:36px;--control-height-large:48px;--touch:44px;
+ --content-max:1440px;--sidebar-width:248px;--rail-width:84px;
+ --duration-fast:120ms;--duration-normal:200ms;--duration-slow:320ms;--ease-standard:cubic-bezier(.2,0,0,1);--ease-emphasized:cubic-bezier(.2,.8,.2,1);
+ --shadow-float:0 12px 32px rgb(0 0 0/.16),0 2px 6px rgb(0 0 0/.08);
+ --surface:var(--card);--surface-raised:var(--card);--surface-muted:color-mix(in srgb,var(--card) 65%,var(--bg));
+ --text:var(--ink);--text-muted:var(--mute);--text-subtle:var(--mute);--border:var(--line);--border-strong:var(--bline);
+ --primary:var(--acc);--primary-hover:color-mix(in srgb,var(--acc) 82%,var(--ink));--primary-soft:color-mix(in srgb,var(--acc) 16%,var(--card));--on-primary:var(--on);
+ --success:#2F7552;--success-soft:#E5F2E9;--warning:#95601F;--warning-soft:#F8EEDC;--danger:#AC4945;--danger-soft:#F8E8E6;--info:#3F6F8E;--info-soft:#E7F0F6;
+ --chart-1:#557B63;--chart-2:#D69A55;--chart-3:#7899B5;--chart-4:#9B83B5;--chart-5:#C77970;--chart-6:#A3AD72;
+ --control-border:color-mix(in srgb,var(--text) 42%,var(--surface));--focus-ring:var(--primary);
+}
+:root[data-mode=dark]{--success:#80C99B;--success-soft:#203A2B;--warning:#E6B56D;--warning-soft:#403321;--danger:#E58B83;--danger-soft:#422A2A;--info:#83B9D8;--info-soft:#203746;
+ --chart-1:#9BC7A5;--chart-2:#E6B56D;--chart-3:#83B9D8;--chart-4:#B69AD8;--chart-5:#E58B83;--chart-6:#C4CC83;--shadow-float:0 12px 32px rgb(0 0 0/.5),0 2px 6px rgb(0 0 0/.3)}

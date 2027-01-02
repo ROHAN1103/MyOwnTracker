@@ -1,0 +1,86 @@
+/* components.css: the shared look of cards, buttons, inputs, navigation, progress and dialogs, and the responsive shell.
+   Everything here uses tokens from tokens.css and themes.css; there are no colours of its own. */
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:400 var(--fs-body)/1.55 var(--font-body);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font-family:var(--font-body)}
+h1,h2,h3,.sechead,#title,#ft,.todayhead b,dialog h2,dialog h3{font-family:var(--font-heading);font-weight:700;letter-spacing:-.01em}
+.seg button,.tabs button{font-family:var(--font-body);font-weight:600}
+#title,#ft{font:700 var(--fs-title)/1.2 var(--font-heading)}h2{font-size:var(--fs-section);line-height:1.3}h3,.sechead{font-size:var(--fs-card);font-weight:650;line-height:1.35}
+small,.muted,.lbl{font-size:var(--fs-caption);line-height:1.4;color:var(--text-muted)}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+@media(min-width:768px){:root{--fs-display:40px;--fs-title:32px;--fs-section:22px}}
+
+/* surfaces */
+.card,.tcard,.gcard,.group,.glass,.todayhead,.gpanel,.accbar,.mstats>section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:none}
+.card{margin:var(--space-3) 0;padding:var(--space-4)}.card .ico,.tcard .ico{box-shadow:none}
+.ico{background:color-mix(in srgb,var(--c,var(--primary)) 14%,var(--surface));color:var(--c,var(--primary));border:0;filter:none}
+:root[data-mode=light] .ico{color:color-mix(in srgb,var(--c,var(--primary)) 72%,black)}
+.gcard,.interactive-card{transition:transform var(--duration-normal) var(--ease-standard),border-color var(--duration-normal) var(--ease-standard)}
+.gcard:hover{border-color:var(--border-strong)}.gcard:active{transform:scale(.995)}
+.tcard{border-radius:var(--radius-lg);border-left:4px solid var(--c,var(--border-strong))}
+dialog{background:var(--surface-raised);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-2xl);box-shadow:var(--shadow-float)}
+dialog::backdrop{background:color-mix(in srgb,var(--bg) 40%,black 60%);backdrop-filter:none}
+.toast{background:var(--text);color:var(--bg);border-radius:var(--radius-md);box-shadow:var(--shadow-float)}
+.empty{color:var(--text-muted)}.empty h3{color:var(--text)}
+
+/* buttons: primary (.on) / secondary (default) / ghost / destructive */
+button{min-height:var(--touch);border-radius:var(--radius-md);font:600 var(--fs-button)/1 var(--font-body);background:var(--surface-muted);color:var(--text);border:1px solid var(--border);transition:background-color var(--duration-fast) var(--ease-standard),border-color var(--duration-fast) var(--ease-standard),transform var(--duration-fast) var(--ease-standard)}
+button:active{transform:scale(.98)}button:disabled{opacity:.5;cursor:not-allowed}
+button.on,button.btn-save,#add{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+@media(hover:hover){button:not(.on):not(.btn-save):not(:disabled):hover{border-color:var(--border-strong)}button.on:hover,button.btn-save:hover,#add:hover{background:var(--primary-hover);border-color:var(--primary-hover)}}
+button.icon,.ghost{background:transparent;border-color:transparent}button.icon{color:var(--text)}header .icon{background:var(--surface);border:1px solid var(--border)}
+button.danger,.danger{color:var(--danger)}button.danger:not(.on){background:var(--danger-soft);border-color:transparent}
+.tabs button{background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--text-muted)}.tabs button.sel{color:var(--primary);border-bottom-color:var(--primary);font-weight:700}
+.seg{background:var(--surface-muted);border-radius:var(--radius-pill);padding:3px;border:0}.seg button{border:0;background:transparent;border-radius:var(--radius-pill);color:var(--text-muted)}.seg button.sel{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border)}
+.chips button,.chip,.chipb{border-radius:var(--radius-pill)}.chips .sel,.chipb.sel,.chip.sel{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-hover)}
+:root[data-mode=dark] .chips .sel,:root[data-mode=dark] .chipb.sel{color:var(--primary)}
+/* inputs */
+input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{min-height:var(--control-height);background:var(--surface);color:var(--text);border:1px solid var(--control-border);border-radius:var(--radius-md)}
+input::placeholder,textarea::placeholder{color:var(--text-subtle)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{border-color:var(--primary);outline:2px solid var(--focus-ring);outline-offset:1px}
+label.swrow>input.tg:checked{background:var(--primary);border-color:var(--primary)}label.swrow>input.tg:checked::after{background:var(--on-primary)}
+/* progress */
+.bar,.gbar{height:8px;border-radius:var(--radius-pill);background:var(--surface-muted);overflow:hidden}.bar i,.gbar span{display:block;height:100%;border-radius:inherit;background:var(--c,var(--primary));transition:width 420ms var(--ease-emphasized)}
+.gbar{overflow:visible}.gbar i{background:var(--text)}
+.todayhead{display:block;padding:var(--space-4) var(--space-5);margin:var(--space-3) 0}.todayhead b{font-size:var(--fs-card)}
+.ring{width:56px;height:56px;border-radius:50%;flex:none;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--surface-muted) 0);mask:radial-gradient(circle 20px at center,transparent 97%,black 100%);-webkit-mask:radial-gradient(circle 20px at center,transparent 97%,black 100%)}
+/* status badges always carry text and an icon, never colour alone */
+.badge{display:inline-flex;align-items:center;gap:var(--space-1);min-height:24px;padding:0 var(--space-2);border-radius:var(--radius-pill);font:600 var(--fs-caption)/1 var(--font-body);background:var(--info-soft);color:var(--info)}
+.badge .ic{width:14px;height:14px}.badge.bk-ok{background:var(--success-soft);color:var(--success)}.badge.bk-warn{background:var(--warning-soft);color:var(--warning)}.badge.bk-idle{background:var(--surface-muted);color:var(--text-muted)}
+.insight{display:flex;gap:var(--space-3);align-items:flex-start;background:var(--primary-soft);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4);margin:var(--space-3) 0}.insight small{color:var(--text)}
+/* calm status colours: a late step is "needs attention" in the warning colour, not red */
+.gdot.late,.gstep.late{border-color:var(--warning)}.gstep.late .gdue{color:var(--warning)}.gdot.done,.gstep.done{border-color:var(--c,var(--primary))}
+.gstep.today,.gdot.today{border-color:var(--text)}
+
+/* navigation and the add button (mobile: a floating bar at the bottom) */
+nav{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-float)}nav button{background:transparent;border:0;color:var(--text-muted);gap:var(--space-1);font-size:var(--fs-caption);font-weight:600}
+nav button.on{background:var(--primary-soft);color:var(--primary-hover)}:root[data-mode=dark] nav button.on{color:var(--primary)}nav .ic,nav svg{width:22px;height:22px;flex:none}
+nav button:not(.on) .nl{display:none}#add{border-radius:var(--radius-xl);box-shadow:var(--shadow-float)}#brand,#navx{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+:root[data-motion=reduce] *,:root[data-motion=reduce] *::before,:root[data-motion=reduce] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(prefers-reduced-motion:no-preference){.enter{animation:rise var(--duration-slow) var(--ease-emphasized)}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
+
+/* tablet and up: a left rail, multi-column card grids, centred dialogs */
+@media(min-width:768px){
+ body{padding:var(--space-6) var(--space-6) 120px calc(var(--rail-width) + var(--space-6))}
+ header.row,#main{max-width:var(--content-max);margin-inline:auto}
+ nav{left:0;top:0;bottom:0;right:auto;width:var(--rail-width);height:100dvh;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-5) var(--space-2);border-radius:0;border-width:0 1px 0 0;box-shadow:none;z-index:20}
+ nav button{display:flex;align-items:center;width:100%;height:64px;flex:none;flex-direction:column;justify-content:center;border-radius:var(--radius-lg)}nav button .nl,nav button:not(.on) .nl{display:block}
+ #add{right:var(--space-6);bottom:var(--space-6)}
+ #main{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 var(--space-4);align-items:start;align-content:start}
+ #main[data-view=Measure],#main[data-view=Tick]{grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+ #main[data-view=Plan],#main[data-view=Tasks]{display:block;max-width:760px}
+ #main>*{grid-column:1/-1}#main>.card,#main>.gcard{grid-column:auto;margin:var(--space-2) 0}
+ dialog:not(#drawer){position:fixed;inset:0;margin:auto;width:min(640px,92vw)!important;max-width:none;height:auto!important;max-height:88vh!important;border-radius:var(--radius-2xl)!important;border:1px solid var(--border)!important}
+ dialog:not(#drawer)[open]{animation:pop var(--duration-normal) var(--ease-emphasized)}@keyframes pop{from{opacity:0;transform:scale(.98)}}
+ #opt,#wheel{width:min(420px,92vw)!important}
+}
+@media(min-width:1024px){
+ :root{--rail-width:var(--sidebar-width)}
+ #brand{display:flex;position:fixed;left:0;top:0;width:var(--sidebar-width);height:72px;align-items:center;gap:var(--space-3);padding:0 var(--space-5);z-index:21;font:800 20px var(--font-heading);color:var(--text)}
+ #brand i{width:32px;height:32px;border-radius:var(--radius-md);background:var(--primary);display:grid;place-items:center;color:var(--on-primary);font-style:normal;font-size:18px}
+ nav{padding-top:88px}nav button{height:48px;flex-direction:row;justify-content:flex-start;gap:var(--space-3);padding:0 var(--space-4);font-size:var(--fs-body)}nav .nl{font-size:var(--fs-body)}
+ #navx{display:flex;flex-direction:column;gap:var(--space-1);position:fixed;left:0;bottom:0;width:var(--sidebar-width);padding:var(--space-4) var(--space-2);z-index:21;border-top:1px solid var(--border)}
+ #navx button{display:flex;align-items:center;justify-content:flex-start;gap:var(--space-3);padding:0 var(--space-4);height:44px;background:transparent;border:0;color:var(--text-muted);font-size:var(--fs-body)}#navx button:hover{background:var(--surface-muted);color:var(--text)}
+ #menubtn{display:none}
+}

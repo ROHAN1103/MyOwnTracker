@@ -3,12 +3,19 @@ const { sandbox } = require('./helpers');
 const css = fs.readFileSync(path.join(__dirname, '..', 'www', 'theme.css'), 'utf8');
 const s = sandbox();
 const THEMES = JSON.parse(s.run('JSON.stringify(THEMES)')).filter(t => t.id !== 'system');
+const dcss = fs.readFileSync(path.join(__dirname, '..', 'www', 'styles', 'themes.css'), 'utf8');
+const TOKEN = { bg: 'bg', card: 'surface', ink: 'text', mute: 'text-muted', line: 'border', acc: 'primary', on: 'on-primary', btn: 'surface-muted', bline: 'border-strong' };
 const VARS = ['bg', 'card', 'ink', 'mute', 'line', 'acc', 'on', 'btn', 'bline'];
 
 // Reads the --vars of one theme block from theme.css.
 function palette(id) {
   const sel = id === 'dark' ? ':root,:root[data-theme=dark]' : `:root[data-theme=${id}]`;
   const m = css.split('\n').find(l => l.startsWith(sel + '{'));
+  const d = new RegExp(`:root\\[data-theme=${id}\\]\\{([^}]*)\\}`).exec(dcss);
+  if (!m && d) {   // one of the design-system themes: read its tokens from styles/themes.css
+    const tok = Object.fromEntries([...d[1].matchAll(/--([a-z-]+):(#[0-9a-f]{6})/gi)].map(x => [x[1], x[2].toUpperCase()]));
+    const p = Object.fromEntries(Object.entries(TOKEN).map(([k, v]) => [k, tok[v]])); p.scheme = /color-scheme:(\w+)/.exec(d[1])[1]; return p;
+  }
   assert.ok(m, `theme.css has a block for ${id}`);
   const p = Object.fromEntries([...m.matchAll(/--([a-z]+):(#[0-9a-f]{6})/gi)].map(x => [x[1], x[2].toUpperCase()]));
   p.scheme = /color-scheme:(\w+)/.exec(m)[1];
@@ -68,8 +75,8 @@ function boot(stored, prefersLight) {
 test('boot.js applies the saved theme immediately', () => {
   assert.deepEqual(boot('black:dark', true), { theme: 'black', mode: 'dark' });          // an explicit choice wins over the phone setting
   assert.deepEqual(boot('white:light', false), { theme: 'white', mode: 'light' });
-  assert.deepEqual(boot('system:dark', true), { theme: 'light', mode: 'light' });         // "Follow phone" resolves at boot
-  assert.deepEqual(boot('system:light', false), { theme: 'dark', mode: 'dark' });
+  assert.deepEqual(boot('system:dark', true), { theme: 'sage', mode: 'light' });          // "Follow phone" resolves at boot: Sage by day
+  assert.deepEqual(boot('system:light', false), { theme: 'midnight', mode: 'dark' });   // Midnight at night
   assert.deepEqual(boot(null, true), {});                                                  // nothing saved yet: CSS defaults apply
   assert.deepEqual(boot('garbage', false), { theme: 'garbage', mode: 'dark' });            // unknown id falls back to the CSS default palette
 });
